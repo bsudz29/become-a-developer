@@ -14,6 +14,10 @@ export type RemoteSet = {
 	PublishGame: RemoteEvent,
 	HostingStateUpdated: RemoteEvent,
 	GetHostingState: RemoteFunction,
+	RequestPurchase: RemoteFunction,
+	RequestPlaceItem: RemoteFunction,
+	CarriedItemUpdated: RemoteEvent,
+	GetCarriedItem: RemoteFunction,
 }
 
 local cachedRemotes: RemoteSet? = nil
@@ -60,6 +64,10 @@ local function getRemotes(): RemoteSet
 		PublishGame = getOrCreateChild(folder, "RemoteEvent", "PublishGame") :: RemoteEvent,
 		HostingStateUpdated = getOrCreateChild(folder, "RemoteEvent", "HostingStateUpdated") :: RemoteEvent,
 		GetHostingState = getOrCreateChild(folder, "RemoteFunction", "GetHostingState") :: RemoteFunction,
+		RequestPurchase = getOrCreateChild(folder, "RemoteFunction", "RequestPurchase") :: RemoteFunction,
+		RequestPlaceItem = getOrCreateChild(folder, "RemoteFunction", "RequestPlaceItem") :: RemoteFunction,
+		CarriedItemUpdated = getOrCreateChild(folder, "RemoteEvent", "CarriedItemUpdated") :: RemoteEvent,
+		GetCarriedItem = getOrCreateChild(folder, "RemoteFunction", "GetCarriedItem") :: RemoteFunction,
 	}
 
 	cachedRemotes = remotes

@@ -53,4 +53,11 @@ export type HostingSnapshot = {
 	cashPerTick: number,
 }
 
+export type CarriedItemSnapshot = {
+	ownedItemId: string,
+	itemId: string,
+	name: string,
+	deviceType: DeviceType,
+}
+
 return {}

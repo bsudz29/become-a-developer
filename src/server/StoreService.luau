@@ -1,0 +1,367 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+local EconomyService = require(script.Parent.EconomyService)
+local PlotService = require(script.Parent.PlotService)
+local WiringService = require(script.Parent.WiringService)
+
+type OwnedItem = {
+	ownedItemId: string,
+	itemId: string,
+	placed: boolean,
+}
+
+local StoreService = {}
+
+local ownedItemsByUserId: { [number]: { OwnedItem } } = {}
+local carriedItemByUserId: { [number]: OwnedItem } = {}
+local carriedVisualByUserId: { [number]: Model } = {}
+local purchaseInFlight: { [number]: boolean } = {}
+local deviceSeqByUserId: { [number]: number } = {}
+local nextOwnedSeq = 0
+local initialized = false
+
+local function getDisplayPosition(instance: Instance): Vector3?
+	if instance:IsA("BasePart") then
+		return instance.Position
+	elseif instance:IsA("Model") then
+		return instance:GetPivot().Position
+	end
+	return nil
+end
+
+local function isNearDisplay(player: Player, itemId: string): boolean
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return false
+	end
+
+	for _, display in CollectionService:GetTagged(Config.STORE_DISPLAY_TAG) do
+		if display:GetAttribute(Config.ATTR_ITEM_ID) == itemId then
+			local pos = getDisplayPosition(display)
+			if pos and (root.Position - pos).Magnitude <= Config.STORE_INTERACT_DISTANCE then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function getCarriedSnapshot(userId: number): Types.CarriedItemSnapshot?
+	local item = carriedItemByUserId[userId]
+	if not item then
+		return nil
+	end
+	local catalogItem = Catalog[item.itemId]
+	if not catalogItem then
+		return nil
+	end
+	return {
+		ownedItemId = item.ownedItemId,
+		itemId = item.itemId,
+		name = catalogItem.name,
+		deviceType = catalogItem.deviceType,
+	}
+end
+
+local function broadcastCarried(player: Player)
+	Remotes.Get().CarriedItemUpdated:FireClient(player, getCarriedSnapshot(player.UserId))
+end
+
+local function clearCarryVisual(userId: number)
+	local visual = carriedVisualByUserId[userId]
+	if visual then
+		visual:Destroy()
+		carriedVisualByUserId[userId] = nil
+	end
+end
+
+local function attachCarryVisual(player: Player, catalogItem: Catalog.CatalogItem)
+	clearCarryVisual(player.UserId)
+
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (character and root and root:IsA("BasePart")) then
+		return
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "CarriedHardware"
+
+	local box = Instance.new("Part")
+	box.Name = "Body"
+	box.Size = if catalogItem.deviceType == "Server"
+		then Vector3.new(2, 2.4, 2)
+		elseif catalogItem.deviceType == "Switch" then Vector3.new(2, 0.7, 1.4)
+		else Vector3.new(1.6, 0.5, 0.8)
+	box.Color = if catalogItem.deviceType == "Server"
+		then Color3.fromRGB(92, 102, 120)
+		elseif catalogItem.deviceType == "Switch" then Color3.fromRGB(58, 118, 196)
+		else Color3.fromRGB(215, 178, 72)
+	box.Material = Enum.Material.Metal
+	box.CanCollide = false
+	box.CanQuery = false
+	box.CanTouch = false
+	box.Massless = true
+	box.CFrame = root.CFrame * CFrame.new(0, 0.4, -2.1)
+	box.Parent = model
+
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = box
+	weld.Parent = box
+
+	model.PrimaryPart = box
+	model.Parent = character
+	carriedVisualByUserId[player.UserId] = model
+end
+
+local function addPortAttachment(parent: BasePart, portId: string, portType: Types.PortType, offset: Vector3)
+	local att = Instance.new("Attachment")
+	att.Name = portId
+	att.Position = offset
+	att:SetAttribute(Config.ATTR_PORT_ID, portId)
+	att:SetAttribute(Config.ATTR_PORT_TYPE, portType)
+	CollectionService:AddTag(att, Config.PORT_TAG)
+	att.Parent = parent
+end
+
+local function buildFallbackDeviceModel(catalogItem: Catalog.CatalogItem): Model
+	warn(
+		`[StoreService] Missing ServerStorage.{Config.HARDWARE_TEMPLATES_FOLDER_NAME}.{catalogItem.templateName}. `
+			.. "Using a placeholder model until Studio art is added."
+	)
+
+	local model = Instance.new("Model")
+	model.Name = catalogItem.templateName
+
+	local body = Instance.new("Part")
+	body.Name = "Body"
+	body.Anchored = true
+	body.Material = Enum.Material.Metal
+	if catalogItem.deviceType == "Server" then
+		body.Size = Vector3.new(2.2, 3.0, 2.2)
+		body.Color = Color3.fromRGB(92, 102, 120)
+		addPortAttachment(body, "pwr_in", "Power", Vector3.new(-0.6, -0.3, 1.15))
+		addPortAttachment(body, "eth_1", "Ethernet", Vector3.new(0.6, -0.3, 1.15))
+	elseif catalogItem.deviceType == "Switch" then
+		body.Size = Vector3.new(2.2, 0.8, 1.6)
+		body.Color = Color3.fromRGB(58, 118, 196)
+		addPortAttachment(body, "pwr_in", "Power", Vector3.new(-0.7, 0, 0.85))
+		addPortAttachment(body, "eth_1", "Ethernet", Vector3.new(-0.1, 0, 0.85))
+		addPortAttachment(body, "eth_2", "Ethernet", Vector3.new(0.3, 0, 0.85))
+		addPortAttachment(body, "eth_3", "Ethernet", Vector3.new(0.7, 0, 0.85))
+	else
+		body.Size = Vector3.new(1.8, 0.5, 0.8)
+		body.Color = Color3.fromRGB(215, 178, 72)
+		addPortAttachment(body, "pwr_1", "Power", Vector3.new(-0.5, 0.28, 0))
+		addPortAttachment(body, "pwr_2", "Power", Vector3.new(0, 0.28, 0))
+		addPortAttachment(body, "pwr_3", "Power", Vector3.new(0.5, 0.28, 0))
+	end
+	body.Parent = model
+	model.PrimaryPart = body
+	return model
+end
+
+local function cloneDeviceTemplate(catalogItem: Catalog.CatalogItem): Model
+	local templates = ServerStorage:FindFirstChild(Config.HARDWARE_TEMPLATES_FOLDER_NAME)
+	local template = if templates then templates:FindFirstChild(catalogItem.templateName) else nil
+	if template and template:IsA("Model") then
+		return template:Clone()
+	end
+	return buildFallbackDeviceModel(catalogItem)
+end
+
+local function isPositionInsidePlot(plot: PlotService.PlotRecord, worldPos: Vector3): boolean
+	local bounds = plot.model:FindFirstChild(Config.PLACEMENT_BOUNDS_NAME, true)
+	if bounds and bounds:IsA("BasePart") then
+		local localPos = bounds.CFrame:PointToObjectSpace(worldPos)
+		local half = bounds.Size * 0.5
+		return math.abs(localPos.X) <= half.X and math.abs(localPos.Z) <= half.Z
+	end
+
+	local localPos = plot.marker.CFrame:PointToObjectSpace(worldPos)
+	return math.abs(localPos.X) <= Config.PLOT_PLACE_HALF_EXTENT_X
+		and math.abs(localPos.Z) <= Config.PLOT_PLACE_HALF_EXTENT_Z
+end
+
+local function handlePurchaseRequest(player: Player, itemId: any): Types.ActionResult
+	if typeof(itemId) ~= "string" then
+		return { ok = false, error = "Invalid item." }
+	end
+
+	local catalogItem = Catalog[itemId]
+	if not catalogItem then
+		return { ok = false, error = "Unknown hardware item." }
+	end
+
+	-- Guard against duplicate/rapid confirmation calls
+	if purchaseInFlight[player.UserId] then
+		return { ok = false, error = "Purchase already processing." }
+	end
+	purchaseInFlight[player.UserId] = true
+
+	local ok, result = pcall(function(): Types.ActionResult
+		if carriedItemByUserId[player.UserId] ~= nil then
+			return { ok = false, error = "Place the item you're carrying first." }
+		end
+
+		if not isNearDisplay(player, itemId) then
+			return { ok = false, error = "Move closer to the store display." }
+		end
+
+		if catalogItem.unlockRequirement ~= nil then
+			return { ok = false, error = `Locked: {catalogItem.unlockRequirement}` }
+		end
+
+		if not EconomyService.TrySpend(player, catalogItem.price) then
+			return { ok = false, error = `Not enough cash (${catalogItem.price} needed).` }
+		end
+
+		nextOwnedSeq += 1
+		local owned: OwnedItem = {
+			ownedItemId = `owned_{nextOwnedSeq}`,
+			itemId = catalogItem.id,
+			placed = false,
+		}
+
+		local ownedList = ownedItemsByUserId[player.UserId]
+		if not ownedList then
+			ownedList = {}
+			ownedItemsByUserId[player.UserId] = ownedList
+		end
+		table.insert(ownedList, owned)
+
+		carriedItemByUserId[player.UserId] = owned
+		attachCarryVisual(player, catalogItem)
+		broadcastCarried(player)
+
+		return { ok = true }
+	end)
+
+	purchaseInFlight[player.UserId] = nil
+
+	if not ok then
+		warn(`[StoreService] Purchase error for {player.Name}: {result}`)
+		return { ok = false, error = "Purchase failed." }
+	end
+	return result
+end
+
+local function handlePlaceRequest(player: Player, targetPosition: any, rotationSteps: any): Types.ActionResult
+	local carried = carriedItemByUserId[player.UserId]
+	if not carried or carried.placed then
+		return { ok = false, error = "You aren't carrying any hardware." }
+	end
+
+	local catalogItem = Catalog[carried.itemId]
+	if not catalogItem then
+		return { ok = false, error = "Unknown carried item." }
+	end
+
+	local plot = PlotService.GetPlot(player)
+	if not plot then
+		return { ok = false, error = "You do not have an assigned plot." }
+	end
+
+	if typeof(targetPosition) ~= "Vector3" then
+		return { ok = false, error = "Invalid placement position." }
+	end
+
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return { ok = false, error = "Character not ready." }
+	end
+	if (root.Position - targetPosition).Magnitude > Config.PLACEMENT_MAX_DISTANCE then
+		return { ok = false, error = "Move closer to your plot to place that." }
+	end
+
+	if not isPositionInsidePlot(plot, targetPosition) then
+		return { ok = false, error = "Place hardware inside your own plot." }
+	end
+
+	local yawSteps = if typeof(rotationSteps) == "number" then math.floor(rotationSteps) % 4 else 0
+	local yaw = math.rad(yawSteps * 90)
+
+	local placedModel = cloneDeviceTemplate(catalogItem)
+	local _, size = placedModel:GetBoundingBox()
+	local floorY = plot.marker.Position.Y
+	local finalCFrame = CFrame.new(targetPosition.X, floorY + size.Y * 0.5, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
+	placedModel:PivotTo(finalCFrame)
+
+	local nextSeq = (deviceSeqByUserId[player.UserId] or 1) + 1
+	deviceSeqByUserId[player.UserId] = nextSeq
+	local prefix = string.lower(catalogItem.deviceType)
+	local deviceId = `{prefix}_{nextSeq}`
+
+	placedModel:SetAttribute(Config.ATTR_DEVICE_ID, deviceId)
+	placedModel:SetAttribute(Config.ATTR_DEVICE_TYPE, catalogItem.deviceType)
+	placedModel:SetAttribute(Config.ATTR_OWNER_USER_ID, player.UserId)
+	if catalogItem.slotCapacity ~= nil then
+		placedModel:SetAttribute(Config.ATTR_SLOT_CAPACITY, catalogItem.slotCapacity)
+	end
+	CollectionService:AddTag(placedModel, Config.DEVICE_TAG)
+	placedModel.Parent = plot.model
+
+	carried.placed = true
+	carriedItemByUserId[player.UserId] = nil
+	clearCarryVisual(player.UserId)
+	broadcastCarried(player)
+
+	WiringService.RegisterDevice(player, placedModel)
+	return { ok = true }
+end
+
+local function onPlayerAdded(player: Player)
+	ownedItemsByUserId[player.UserId] = {}
+	player.CharacterAdded:Connect(function()
+		local carried = carriedItemByUserId[player.UserId]
+		if carried then
+			local catalogItem = Catalog[carried.itemId]
+			if catalogItem then
+				task.defer(attachCarryVisual, player, catalogItem)
+			end
+		end
+	end)
+end
+
+local function onPlayerRemoving(player: Player)
+	clearCarryVisual(player.UserId)
+	ownedItemsByUserId[player.UserId] = nil
+	carriedItemByUserId[player.UserId] = nil
+	purchaseInFlight[player.UserId] = nil
+	deviceSeqByUserId[player.UserId] = nil
+end
+
+function StoreService.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+
+	local remotes = Remotes.Get()
+	remotes.RequestPurchase.OnServerInvoke = handlePurchaseRequest
+	remotes.RequestPlaceItem.OnServerInvoke = handlePlaceRequest
+	remotes.GetCarriedItem.OnServerInvoke = function(player: Player): Types.CarriedItemSnapshot?
+		return getCarriedSnapshot(player.UserId)
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+end
+
+return StoreService

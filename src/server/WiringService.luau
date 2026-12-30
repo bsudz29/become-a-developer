@@ -573,6 +573,44 @@ local function handleDisconnectRequest(player: Player, deviceId: any, portId: an
 	end
 end
 
+function WiringService.RegisterDevice(player: Player, model: Model)
+	local state = statesByUserId[player.UserId]
+	if not state then
+		return
+	end
+
+	local device = registerDevice(state, model)
+	if not device then
+		return
+	end
+
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Attachment") and CollectionService:HasTag(descendant, Config.PORT_TAG) then
+			local portIdAttr = descendant:GetAttribute(Config.ATTR_PORT_ID)
+			local portTypeAttr = descendant:GetAttribute(Config.ATTR_PORT_TYPE)
+			local portId = if typeof(portIdAttr) == "string" and portIdAttr ~= "" then portIdAttr else descendant.Name
+			if typeof(portTypeAttr) ~= "string" or not isValidPortType(portTypeAttr) then
+				warn(`[WiringService] Port '{descendant:GetFullName()}' is missing a valid PortType attribute.`)
+				continue
+			end
+
+			descendant:SetAttribute(Config.ATTR_DEVICE_ID, device.deviceId)
+			descendant:SetAttribute(Config.ATTR_PORT_ID, portId)
+			descendant:SetAttribute(Config.ATTR_OWNER_USER_ID, state.plot.ownerUserId)
+
+			device.ports[portId] = {
+				deviceId = device.deviceId,
+				portId = portId,
+				portType = portTypeAttr :: Types.PortType,
+				attachment = descendant,
+				occupiedByConnectionId = nil,
+			}
+		end
+	end
+
+	recomputeAndBroadcast(state)
+end
+
 function WiringService.RemoveDevice(player: Player, deviceId: string)
 	local state = statesByUserId[player.UserId]
 	if not state then

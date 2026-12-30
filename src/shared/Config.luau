@@ -63,6 +63,16 @@ local Config = {
 	VIRAL_DEMAND_MULTIPLIER = 2.5,
 	MAX_QUEUED_PLAYERS = 24,
 	STATUS_INDICATOR_MAX_DISTANCE = 32,
+
+	-- Walk-in hardware store & placement (Phase 1 vertical slice)
+	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",
+	PLACEMENT_BOUNDS_NAME = "PlacementBounds",
+	STORE_DISPLAY_TAG = "StoreDisplay",
+	ATTR_ITEM_ID = "ItemId",
+	STORE_INTERACT_DISTANCE = 14,
+	PLOT_PLACE_HALF_EXTENT_X = 7.0,
+	PLOT_PLACE_HALF_EXTENT_Z = 6.0,
+	PLACEMENT_MAX_DISTANCE = 22,
 }
 
 Config.DEFAULT_POWER_SOURCES = {

@@ -1,0 +1,578 @@
+--!strict
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local PlacementController = {}
+
+local localPlayer = Players.LocalPlayer
+local initialized = false
+
+local carriedItem: Types.CarriedItemSnapshot? = nil
+local inspectedItem: Catalog.CatalogItem? = nil
+local purchaseBusy = false
+local rotationSteps = 0
+
+local inspectModal: Frame? = nil
+local itemNameLabel: TextLabel? = nil
+local itemPriceLabel: TextLabel? = nil
+local itemBenefitLabel: TextLabel? = nil
+local itemCompatLabel: TextLabel? = nil
+local itemUnlockLabel: TextLabel? = nil
+local buyButton: TextButton? = nil
+local feedbackLabel: TextLabel? = nil
+
+local carryBar: Frame? = nil
+local carryText: TextLabel? = nil
+local ghostPart: Part? = nil
+local renderConn: RBXScriptConnection? = nil
+local lastPreviewPos: Vector3? = nil
+local lastPreviewValid = false
+
+local displayPrompts: { [Instance]: ProximityPrompt } = {}
+local toastToken = 0
+
+local function addCorner(parent: GuiObject, radius: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = parent
+end
+
+local function showFeedback(text: string, isError: boolean)
+	if not feedbackLabel then
+		return
+	end
+	toastToken += 1
+	local currentToken = toastToken
+	feedbackLabel.Text = text
+	feedbackLabel.TextColor3 = if isError then Color3.fromRGB(255, 130, 115) else Color3.fromRGB(115, 245, 155)
+	feedbackLabel.Visible = true
+	task.delay(3.5, function()
+		if toastToken == currentToken and feedbackLabel then
+			feedbackLabel.Visible = false
+		end
+	end)
+end
+
+local function getOwnPlotModel(): Model?
+	local activePlots = Workspace:FindFirstChild(Config.ACTIVE_PLOTS_FOLDER_NAME)
+	if not activePlots then
+		return nil
+	end
+	for _, child in activePlots:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute(Config.ATTR_OWNER_USER_ID) == localPlayer.UserId then
+			return child
+		end
+	end
+	return nil
+end
+
+local function isPositionInsideOwnPlot(plotModel: Model, worldPos: Vector3): boolean
+	local bounds = plotModel:FindFirstChild(Config.PLACEMENT_BOUNDS_NAME, true)
+	if bounds and bounds:IsA("BasePart") then
+		local localPos = bounds.CFrame:PointToObjectSpace(worldPos)
+		local half = bounds.Size * 0.5
+		return math.abs(localPos.X) <= half.X and math.abs(localPos.Z) <= half.Z
+	end
+
+	local plotPivot = plotModel:GetPivot()
+	local localPos = plotPivot:PointToObjectSpace(worldPos)
+	return math.abs(localPos.X) <= Config.PLOT_PLACE_HALF_EXTENT_X
+		and math.abs(localPos.Z) <= Config.PLOT_PLACE_HALF_EXTENT_Z
+end
+
+local function closeInspectModal()
+	inspectedItem = nil
+	if inspectModal then
+		inspectModal.Visible = false
+	end
+end
+
+local function openInspectModal(item: Catalog.CatalogItem)
+	inspectedItem = item
+	if itemNameLabel then
+		itemNameLabel.Text = item.name
+	end
+	if itemPriceLabel then
+		itemPriceLabel.Text = `Price: ${item.price}`
+	end
+	if itemBenefitLabel then
+		itemBenefitLabel.Text = `Benefit: {item.benefit}`
+	end
+	if itemCompatLabel then
+		itemCompatLabel.Text = `Compatibility: {item.compatibility}`
+	end
+	if itemUnlockLabel then
+		if item.unlockRequirement then
+			itemUnlockLabel.Text = `Unlock: {item.unlockRequirement}`
+			itemUnlockLabel.Visible = true
+		else
+			itemUnlockLabel.Visible = false
+		end
+	end
+	if buyButton then
+		buyButton.Active = not purchaseBusy and item.unlockRequirement == nil
+		buyButton.Text = if item.unlockRequirement then "Locked" else `Buy (${item.price})`
+		buyButton.BackgroundColor3 = if item.unlockRequirement
+			then Color3.fromRGB(95, 95, 108)
+			else Color3.fromRGB(58, 178, 106)
+	end
+	if inspectModal then
+		inspectModal.Visible = true
+	end
+end
+
+local function getGhostSize(deviceType: Types.DeviceType): Vector3
+	if deviceType == "Server" then
+		return Vector3.new(2.2, 3.0, 2.2)
+	elseif deviceType == "Switch" then
+		return Vector3.new(2.2, 0.8, 1.6)
+	end
+	return Vector3.new(1.8, 0.5, 0.8)
+end
+
+local function destroyGhost()
+	if renderConn then
+		renderConn:Disconnect()
+		renderConn = nil
+	end
+	if ghostPart then
+		ghostPart:Destroy()
+		ghostPart = nil
+	end
+	lastPreviewPos = nil
+	lastPreviewValid = false
+end
+
+local function updateCarryUI()
+	if not carryBar then
+		return
+	end
+	if carriedItem then
+		carryBar.Visible = true
+		if carryText then
+			carryText.Text = `Carrying: {carriedItem.name} (R to rotate)`
+		end
+	else
+		carryBar.Visible = false
+	end
+end
+
+local function startGhostPreview(item: Types.CarriedItemSnapshot)
+	destroyGhost()
+
+	local part = Instance.new("Part")
+	part.Name = "PlacementGhost"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 0.5
+	part.Material = Enum.Material.Neon
+	part.Size = getGhostSize(item.deviceType)
+	part.Parent = Workspace
+	ghostPart = part
+
+	renderConn = RunService.RenderStepped:Connect(function()
+		local currentGhost = ghostPart
+		local character = localPlayer.Character
+		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+		if not currentGhost or not root or not root:IsA("BasePart") then
+			return
+		end
+
+		local plotModel = getOwnPlotModel()
+		local targetPos: Vector3
+		local camera = Workspace.CurrentCamera
+
+		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+			targetPos = root.Position + root.CFrame.LookVector * 5
+		elseif camera then
+			local mousePos = UserInputService:GetMouseLocation()
+			local ray = camera:ViewportPointToRay(mousePos.X, mousePos.Y)
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			if character then
+				params.FilterDescendantsInstances = { character, currentGhost }
+			end
+			local hit = Workspace:Raycast(ray.Origin, ray.Direction * 40, params)
+			if hit then
+				targetPos = hit.Position
+			else
+				targetPos = root.Position + root.CFrame.LookVector * 5
+			end
+		else
+			targetPos = root.Position + root.CFrame.LookVector * 5
+		end
+
+		local floorY = if plotModel then plotModel:GetPivot().Position.Y else targetPos.Y
+		local valid = plotModel ~= nil
+			and isPositionInsideOwnPlot(plotModel, targetPos)
+			and (root.Position - targetPos).Magnitude <= Config.PLACEMENT_MAX_DISTANCE
+
+		lastPreviewPos = Vector3.new(targetPos.X, floorY, targetPos.Z)
+		lastPreviewValid = valid
+
+		local yaw = math.rad((rotationSteps % 4) * 90)
+		currentGhost.CFrame = CFrame.new(targetPos.X, floorY + currentGhost.Size.Y * 0.5, targetPos.Z)
+			* CFrame.Angles(0, yaw, 0)
+		currentGhost.Color = if valid then Config.HIGHLIGHT_COMPATIBLE_COLOR else Config.HIGHLIGHT_OCCUPIED_COLOR
+	end)
+end
+
+local function submitPlace()
+	if not carriedItem then
+		return
+	end
+	if not lastPreviewPos or not lastPreviewValid then
+		showFeedback("Move the preview inside your plot (green) to place.", true)
+		return
+	end
+
+	local result = Remotes.Get().RequestPlaceItem:InvokeServer(lastPreviewPos, rotationSteps) :: Types.ActionResult
+	if result.ok then
+		showFeedback("Placed! Wire Power & Ethernet to bring it online.", false)
+	else
+		showFeedback(result.error or "Could not place item.", true)
+	end
+end
+
+local function submitBuy()
+	local item = inspectedItem
+	if not item or purchaseBusy then
+		return
+	end
+
+	purchaseBusy = true
+	if buyButton then
+		buyButton.Active = false
+		buyButton.Text = "Buying..."
+	end
+
+	local ok, result = pcall(function(): Types.ActionResult
+		return Remotes.Get().RequestPurchase:InvokeServer(item.id) :: Types.ActionResult
+	end)
+
+	purchaseBusy = false
+	if buyButton and inspectedItem then
+		buyButton.Active = inspectedItem.unlockRequirement == nil
+		buyButton.Text = if inspectedItem.unlockRequirement then "Locked" else `Buy (${inspectedItem.price})`
+	end
+
+	if not ok then
+		showFeedback("Purchase failed. Try again.", true)
+		return
+	end
+
+	if result.ok then
+		closeInspectModal()
+		showFeedback(`Bought {item.name}! Carry it back to your shack.`, false)
+	else
+		showFeedback(result.error or "Purchase failed.", true)
+	end
+end
+
+local function buildUI()
+	local playerGui = localPlayer:WaitForChild("PlayerGui")
+	local existing = playerGui:FindFirstChild("StoreAndPlacementUI")
+	if existing then
+		existing:Destroy()
+	end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = "StoreAndPlacementUI"
+	screenGui.ResetOnSpawn = false
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screenGui.Parent = playerGui
+
+	-- Toast feedback label (top-center)
+	local toast = Instance.new("TextLabel")
+	toast.Name = "FeedbackToast"
+	toast.AnchorPoint = Vector2.new(0.5, 0)
+	toast.Position = UDim2.new(0.5, 0, 0, 18)
+	toast.Size = UDim2.fromOffset(380, 34)
+	toast.BackgroundColor3 = Color3.fromRGB(20, 23, 32)
+	toast.BackgroundTransparency = 0.1
+	toast.Font = Enum.Font.GothamBold
+	toast.TextSize = 13
+	toast.TextWrapped = true
+	toast.Visible = false
+	toast.Parent = screenGui
+	addCorner(toast, 8)
+	feedbackLabel = toast
+
+	-- Store display inspection modal (center)
+	local modal = Instance.new("Frame")
+	modal.Name = "InspectModal"
+	modal.AnchorPoint = Vector2.new(0.5, 0.5)
+	modal.Position = UDim2.fromScale(0.5, 0.5)
+	modal.Size = UDim2.fromOffset(320, 225)
+	modal.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+	modal.BorderSizePixel = 0
+	modal.Visible = false
+	modal.Parent = screenGui
+	addCorner(modal, 12)
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(78, 92, 122)
+	stroke.Thickness = 1.5
+	stroke.Parent = modal
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 14)
+	pad.PaddingBottom = UDim.new(0, 14)
+	pad.PaddingLeft = UDim.new(0, 16)
+	pad.PaddingRight = UDim.new(0, 16)
+	pad.Parent = modal
+
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = modal
+
+	local nameLbl = Instance.new("TextLabel")
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Size = UDim2.new(1, 0, 0, 24)
+	nameLbl.Font = Enum.Font.GothamBlack
+	nameLbl.TextColor3 = Color3.fromRGB(245, 247, 252)
+	nameLbl.TextSize = 16
+	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+	nameLbl.LayoutOrder = 1
+	nameLbl.Parent = modal
+	itemNameLabel = nameLbl
+
+	local priceLbl = Instance.new("TextLabel")
+	priceLbl.BackgroundTransparency = 1
+	priceLbl.Size = UDim2.new(1, 0, 0, 20)
+	priceLbl.Font = Enum.Font.GothamBold
+	priceLbl.TextColor3 = Config.CABLE_COLORS.Power
+	priceLbl.TextSize = 14
+	priceLbl.TextXAlignment = Enum.TextXAlignment.Left
+	priceLbl.LayoutOrder = 2
+	priceLbl.Parent = modal
+	itemPriceLabel = priceLbl
+
+	local benefitLbl = Instance.new("TextLabel")
+	benefitLbl.BackgroundTransparency = 1
+	benefitLbl.Size = UDim2.new(1, 0, 0, 38)
+	benefitLbl.Font = Enum.Font.GothamMedium
+	benefitLbl.TextColor3 = Color3.fromRGB(210, 220, 235)
+	benefitLbl.TextSize = 12
+	benefitLbl.TextWrapped = true
+	benefitLbl.TextXAlignment = Enum.TextXAlignment.Left
+	benefitLbl.TextYAlignment = Enum.TextYAlignment.Top
+	benefitLbl.LayoutOrder = 3
+	benefitLbl.Parent = modal
+	itemBenefitLabel = benefitLbl
+
+	local compatLbl = Instance.new("TextLabel")
+	compatLbl.BackgroundTransparency = 1
+	compatLbl.Size = UDim2.new(1, 0, 0, 34)
+	compatLbl.Font = Enum.Font.GothamMedium
+	compatLbl.TextColor3 = Color3.fromRGB(165, 180, 205)
+	compatLbl.TextSize = 12
+	compatLbl.TextWrapped = true
+	compatLbl.TextXAlignment = Enum.TextXAlignment.Left
+	compatLbl.TextYAlignment = Enum.TextYAlignment.Top
+	compatLbl.LayoutOrder = 4
+	compatLbl.Parent = modal
+	itemCompatLabel = compatLbl
+
+	local unlockLbl = Instance.new("TextLabel")
+	unlockLbl.BackgroundTransparency = 1
+	unlockLbl.Size = UDim2.new(1, 0, 0, 18)
+	unlockLbl.Font = Enum.Font.GothamBold
+	unlockLbl.TextColor3 = Color3.fromRGB(255, 160, 105)
+	unlockLbl.TextSize = 12
+	unlockLbl.TextXAlignment = Enum.TextXAlignment.Left
+	unlockLbl.Visible = false
+	unlockLbl.LayoutOrder = 5
+	unlockLbl.Parent = modal
+	itemUnlockLabel = unlockLbl
+
+	local btnRow = Instance.new("Frame")
+	btnRow.BackgroundTransparency = 1
+	btnRow.Size = UDim2.new(1, 0, 0, 34)
+	btnRow.LayoutOrder = 6
+	btnRow.Parent = modal
+
+	local buyBtn = Instance.new("TextButton")
+	buyBtn.Size = UDim2.new(0.62, -4, 1, 0)
+	buyBtn.BackgroundColor3 = Color3.fromRGB(58, 178, 106)
+	buyBtn.Font = Enum.Font.GothamBold
+	buyBtn.Text = "Buy"
+	buyBtn.TextColor3 = Color3.new(1, 1, 1)
+	buyBtn.TextSize = 14
+	buyBtn.Parent = btnRow
+	addCorner(buyBtn, 8)
+	buyBtn.Activated:Connect(submitBuy)
+	buyButton = buyBtn
+
+	local closeBtn = Instance.new("TextButton")
+	closeBtn.AnchorPoint = Vector2.new(1, 0)
+	closeBtn.Position = UDim2.new(1, 0, 0, 0)
+	closeBtn.Size = UDim2.new(0.38, -4, 1, 0)
+	closeBtn.BackgroundColor3 = Color3.fromRGB(68, 74, 92)
+	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.Text = "Close"
+	closeBtn.TextColor3 = Color3.new(1, 1, 1)
+	closeBtn.TextSize = 13
+	closeBtn.Parent = btnRow
+	addCorner(closeBtn, 8)
+	closeBtn.Activated:Connect(closeInspectModal)
+
+	inspectModal = modal
+
+	-- Carry & Placement bar (bottom-center)
+	local bar = Instance.new("Frame")
+	bar.Name = "CarryBar"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.new(0.5, 0, 1, -24)
+	bar.Size = UDim2.fromOffset(390, 50)
+	bar.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+	bar.BackgroundTransparency = 0.08
+	bar.BorderSizePixel = 0
+	bar.Visible = false
+	bar.Parent = screenGui
+	addCorner(bar, 10)
+
+	local barText = Instance.new("TextLabel")
+	barText.BackgroundTransparency = 1
+	barText.Position = UDim2.fromOffset(12, 0)
+	barText.Size = UDim2.new(0.52, -12, 1, 0)
+	barText.Font = Enum.Font.GothamBold
+	barText.TextColor3 = Color3.fromRGB(245, 247, 252)
+	barText.TextSize = 12
+	barText.TextWrapped = true
+	barText.TextXAlignment = Enum.TextXAlignment.Left
+	barText.Parent = bar
+	carryText = barText
+
+	local rotateBtn = Instance.new("TextButton")
+	rotateBtn.AnchorPoint = Vector2.new(1, 0.5)
+	rotateBtn.Position = UDim2.new(0.76, -4, 0.5, 0)
+	rotateBtn.Size = UDim2.fromOffset(82, 34)
+	rotateBtn.BackgroundColor3 = Color3.fromRGB(68, 78, 102)
+	rotateBtn.Font = Enum.Font.GothamBold
+	rotateBtn.Text = "Rotate 90°"
+	rotateBtn.TextColor3 = Color3.new(1, 1, 1)
+	rotateBtn.TextSize = 11
+	rotateBtn.Parent = bar
+	addCorner(rotateBtn, 8)
+	rotateBtn.Activated:Connect(function()
+		rotationSteps = (rotationSteps + 1) % 4
+	end)
+
+	local placeBtn = Instance.new("TextButton")
+	placeBtn.AnchorPoint = Vector2.new(1, 0.5)
+	placeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+	placeBtn.Size = UDim2.fromOffset(80, 34)
+	placeBtn.BackgroundColor3 = Color3.fromRGB(58, 178, 106)
+	placeBtn.Font = Enum.Font.GothamBold
+	placeBtn.Text = "Place"
+	placeBtn.TextColor3 = Color3.new(1, 1, 1)
+	placeBtn.TextSize = 13
+	placeBtn.Parent = bar
+	addCorner(placeBtn, 8)
+	placeBtn.Activated:Connect(submitPlace)
+
+	carryBar = bar
+end
+
+local function attachDisplayPrompt(display: Instance)
+	if displayPrompts[display] then
+		return
+	end
+	local itemIdAttr = display:GetAttribute(Config.ATTR_ITEM_ID)
+	if typeof(itemIdAttr) ~= "string" then
+		return
+	end
+	local item = Catalog[itemIdAttr]
+	if not item then
+		warn(`[PlacementController] Display '{display:GetFullName()}' has unknown ItemId '{itemIdAttr}'.`)
+		return
+	end
+
+	local parentPart: BasePart? = if display:IsA("BasePart")
+		then display
+		elseif display:IsA("Model") then (display.PrimaryPart or display:FindFirstChildWhichIsA("BasePart", true))
+		else nil
+	if not parentPart then
+		return
+	end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Inspect"
+	prompt.ObjectText = `{item.name} (${item.price})`
+	prompt.MaxActivationDistance = Config.STORE_INTERACT_DISTANCE
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = parentPart
+
+	prompt.Triggered:Connect(function()
+		openInspectModal(item)
+	end)
+
+	displayPrompts[display] = prompt
+end
+
+local function applyCarriedState(snapshot: Types.CarriedItemSnapshot?)
+	carriedItem = snapshot
+	rotationSteps = 0
+	updateCarryUI()
+	if snapshot then
+		startGhostPreview(snapshot)
+	else
+		destroyGhost()
+	end
+end
+
+function PlacementController.Init()
+	if initialized then
+		return
+	end
+	initialized = true
+
+	buildUI()
+
+	local remotes = Remotes.Get()
+	remotes.CarriedItemUpdated.OnClientEvent:Connect(applyCarriedState)
+
+	task.spawn(function()
+		local initial = remotes.GetCarriedItem:InvokeServer()
+		applyCarriedState(initial :: Types.CarriedItemSnapshot?)
+	end)
+
+	for _, display in CollectionService:GetTagged(Config.STORE_DISPLAY_TAG) do
+		attachDisplayPrompt(display)
+	end
+	CollectionService:GetInstanceAddedSignal(Config.STORE_DISPLAY_TAG):Connect(attachDisplayPrompt)
+	CollectionService:GetInstanceRemovedSignal(Config.STORE_DISPLAY_TAG):Connect(function(display)
+		local prompt = displayPrompts[display]
+		if prompt then
+			prompt:Destroy()
+			displayPrompts[display] = nil
+		end
+	end)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+		if gameProcessed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.R and carriedItem then
+			rotationSteps = (rotationSteps + 1) % 4
+		elseif input.KeyCode == Enum.KeyCode.Escape and inspectModal and inspectModal.Visible then
+			closeInspectModal()
+		end
+	end)
+end
+
+return PlacementController
