@@ -15,7 +15,7 @@ Every new player starts with their own run-down wooden shack, a working computer
 ### Develop, publish, and expand
 
 - [ ] Start with the potato powering the PC and a small battery powering the rusty server. Teach wiring by having the player plug an Ethernet cable directly between the two to bring their first game online.
-- [ ] Let players develop and publish a playable minigame. Show NPC players arriving and earning the developer money as they play. When a release goes viral, show new arrivals waiting for a free slot.
+- [ ] Let players develop and publish a playable minigame from the computer on their plot, then return to the same computer to release updates and apply in-game upgrades. Show NPC players arriving and earning the developer money as they play. When a release goes viral, show new arrivals waiting for a free slot.
 - [ ] Let the player spend earnings to buy another server, carry it to the plot, place it, and connect power and Ethernet. Admit waiting NPCs as soon as the new server comes online and adds capacity.
 
 ### Buy hardware at the store
@@ -27,6 +27,12 @@ Every new player starts with their own run-down wooden shack, a working computer
 ## UI & UX
 
 <!-- Screens, HUD elements, menus, onboarding, notifications, and polish tasks. -->
+
+### Interactive computer screen
+
+- [ ] Let players walk up to their plot's computer and interact with the physical monitor using mouse or touch. Put the **Publish Game** button on the monitor and replace the HUD's **Publish First Game** button with a prompt to use the computer.
+- [ ] After publishing succeeds, show the game title on the monitor with its live active NPC player count directly below it. Update the count as players join or leave, and show zero when nobody is playing.
+- [ ] Put the controls to release updates and apply game upgrades in the published game's screen. Keep physical hardware purchases and installation in the existing store and plot flow.
 
 ### Equipment and wiring feedback
 
@@ -67,6 +73,7 @@ Every new player starts with their own run-down wooden shack, a working computer
 - [ ] In `src/client`, add placement, rotation, and pickup previews. Start with a sagging Beam between attachments and a plug that follows the pointer during a drag. Test the interactions in the shack before adding cable motion, floor and desk contact, and cable management accessories.
 - [ ] In `src/server`, validate plot ownership, placement bounds, port compatibility, occupancy, and cable reach. Track connections by equipment and port ID. Disconnect affected cables when equipment is removed and restore valid connections when a plot is loaded.
 - [ ] Count each server toward simulated player capacity once it has power and a network path to the developer PC. Test connecting power and Ethernet in either order, unplugging Ethernet while the server stays powered, and reconnecting without counting the server twice.
+- [ ] Reuse the hosting service to publish from the monitor and supply the game title and active player count. Validate plot ownership and action requirements on the server for publishing, updates, and game upgrades. Test that the monitor switches to the published view and the count follows hosting changes.
 
 ### Hardware upgrades
 
