@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -68,6 +69,157 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	return value
 end
 
+local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: TextLabel)
+	local overlay = Instance.new("TextButton")
+	overlay.Name = "StudioRenameMenu"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.fromRGB(20, 26, 28)
+	overlay.BackgroundTransparency = 0.42
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
+	overlay.Modal = true
+	overlay.Selectable = false
+	overlay.Visible = false
+	overlay.ZIndex = 5
+	overlay.Parent = screenGui
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Dialog"
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.new(1, -32, 0, 190)
+	panel.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	panel.Parent = overlay
+	addCorner(panel, 12)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(350, 190)
+	limit.Parent = panel
+
+	local heading = Instance.new("TextLabel")
+	heading.Position = UDim2.fromOffset(16, 13)
+	heading.Size = UDim2.new(1, -32, 0, 26)
+	heading.BackgroundTransparency = 1
+	heading.Font = Enum.Font.SourceSansBold
+	heading.Text = "Rename studio"
+	heading.TextSize = 22
+	heading.TextColor3 = Color3.fromRGB(34, 36, 40)
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	heading.Parent = panel
+
+	local entry = Instance.new("TextBox")
+	entry.Name = "StudioNameInput"
+	entry.Position = UDim2.fromOffset(16, 50)
+	entry.Size = UDim2.new(1, -32, 0, 38)
+	entry.BackgroundColor3 = Color3.fromRGB(252, 250, 245)
+	entry.ClearTextOnFocus = false
+	entry.PlaceholderText = "Studio name"
+	entry.Font = Enum.Font.SourceSansSemibold
+	entry.Text = ""
+	entry.TextSize = 19
+	entry.TextColor3 = Color3.fromRGB(34, 36, 40)
+	entry.TextXAlignment = Enum.TextXAlignment.Left
+	entry.ClipsDescendants = true
+	entry.Parent = panel
+	addCorner(entry, 6)
+	local inset = Instance.new("UIPadding")
+	inset.PaddingLeft = UDim.new(0, 10)
+	inset.PaddingRight = UDim.new(0, 10)
+	inset.Parent = entry
+
+	local feedback = Instance.new("TextLabel")
+	feedback.Name = "Feedback"
+	feedback.Position = UDim2.fromOffset(16, 94)
+	feedback.Size = UDim2.new(1, -32, 0, 43)
+	feedback.BackgroundTransparency = 1
+	feedback.TextWrapped = true
+	feedback.Font = Enum.Font.SourceSans
+	feedback.TextSize = 16
+	feedback.TextColor3 = Color3.fromRGB(87, 83, 77)
+	feedback.TextXAlignment = Enum.TextXAlignment.Left
+	feedback.TextYAlignment = Enum.TextYAlignment.Top
+	feedback.Parent = panel
+
+	local function makeButton(name: string, offset: number, background: Color3, textColor: Color3): TextButton
+		local action = Instance.new("TextButton")
+		action.Name = name
+		action.AnchorPoint = Vector2.new(1, 1)
+		action.Position = UDim2.new(1, -offset, 1, -14)
+		action.Size = UDim2.fromOffset(78, 34)
+		action.BackgroundColor3 = background
+		action.Font = Enum.Font.SourceSansBold
+		action.Text = name
+		action.TextColor3 = textColor
+		action.TextSize = 16
+		action.Parent = panel
+		addCorner(action, 6)
+		return action
+	end
+
+	local save = makeButton("Save", 16, Color3.fromRGB(55, 100, 83), Color3.new(1, 1, 1))
+	local cancel = makeButton("Cancel", 102, Color3.fromRGB(220, 217, 209), Color3.fromRGB(34, 36, 40))
+	local submitting = false
+	local function studioName(): string
+		local name = localPlayer:GetAttribute(Config.ATTR_STUDIO_NAME)
+		return if typeof(name) == "string" then name else Config.DEFAULT_STUDIO_NAME
+	end
+	local function refreshTitle()
+		title.Text = studioName()
+	end
+	refreshTitle()
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_STUDIO_NAME):Connect(refreshTitle)
+
+	local function close()
+		if not submitting then
+			overlay.Visible = false
+			entry:ReleaseFocus()
+		end
+	end
+	local function submit()
+		if submitting or not overlay.Visible then
+			return
+		end
+		local name = string.match(entry.Text, "^%s*(.-)%s*$") or ""
+		local length = utf8.len(name)
+		if not length or length == 0 or length > Config.MAX_STUDIO_NAME_LENGTH then
+			feedback.Text = `Enter a name of 1–{Config.MAX_STUDIO_NAME_LENGTH} characters.`
+			return
+		end
+		submitting = true
+		entry.TextEditable = false
+		save.Text = "Saving…"
+		local ok, result = pcall(function(): Types.ActionResult
+			return Remotes.Get().RenameStudio:InvokeServer(name)
+		end)
+		submitting = false
+		entry.TextEditable = true
+		save.Text = "Save"
+		if ok and result.ok then
+			close()
+		else
+			feedback.Text = if ok and result.error then result.error else "Couldn't rename your studio. Try again."
+		end
+	end
+
+	button.Activated:Connect(function()
+		entry.Text = studioName()
+		feedback.Text = `Up to {Config.MAX_STUDIO_NAME_LENGTH} characters. This name appears on your entrance sign.`
+		overlay.Visible = true
+		entry:CaptureFocus()
+	end)
+	cancel.Activated:Connect(close)
+	save.Activated:Connect(submit)
+	entry.FocusLost:Connect(function(enterPressed)
+		if enterPressed then
+			submit()
+		end
+	end)
+	UserInputService.InputBegan:Connect(function(input)
+		if overlay.Visible and input.KeyCode == Enum.KeyCode.Escape then
+			close()
+		end
+	end)
+end
+
 local function buildHUD()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
 	local existing = playerGui:FindFirstChild("BecomeADevHUD")
@@ -83,12 +235,14 @@ local function buildHUD()
 
 	local card = Instance.new("Frame")
 	card.Name = "StatusCard"
-	card.Position = UDim2.fromOffset(14, 14)
-	card.Size = UDim2.fromOffset(204, 134)
+	card.AnchorPoint = Vector2.new(1, 0)
+	card.Position = UDim2.new(1, -14, 0, 14)
+	card.Size = UDim2.fromOffset(236, 160)
 	card.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
 	card.BackgroundTransparency = 0.04
 	card.BorderSizePixel = 0
 	card.Parent = screenGui
+	addCorner(card, 12)
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(78, 80, 82)
@@ -108,25 +262,62 @@ local function buildHUD()
 	layout.Parent = card
 
 	local header = Instance.new("Frame")
+	header.Name = "StudioHeader"
 	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, 18)
+	header.Size = UDim2.new(1, 0, 0, 30)
 	header.LayoutOrder = 1
 	header.Parent = card
 
 	local title = Instance.new("TextLabel")
+	title.Name = "StudioTitle"
 	title.BackgroundTransparency = 1
-	title.Size = UDim2.new(0.65, 0, 1, 0)
+	title.Size = UDim2.new(1, -36, 1, 0)
 	title.Font = Enum.Font.SourceSansBold
-	title.Text = "My Studio"
+	title.Text = Config.DEFAULT_STUDIO_NAME
 	title.TextColor3 = Color3.fromRGB(34, 36, 40)
-	title.TextSize = 15
+	title.TextSize = 19
+	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Parent = header
+
+	local rename = Instance.new("TextButton")
+	rename.Name = "RenameStudio"
+	rename.AnchorPoint = Vector2.new(1, 0.5)
+	rename.Position = UDim2.new(1, 0, 0.5, 0)
+	rename.Size = UDim2.fromOffset(30, 28)
+	rename.BackgroundColor3 = Color3.fromRGB(218, 215, 207)
+	rename.Text = ""
+	rename.Parent = header
+	addCorner(rename, 6)
+
+	local pencil = Instance.new("Frame")
+	pencil.Name = "PencilIcon"
+	pencil.AnchorPoint = Vector2.new(0.5, 0.5)
+	pencil.Position = UDim2.fromScale(0.5, 0.5)
+	pencil.Size = UDim2.fromOffset(15, 5)
+	pencil.Rotation = -45
+	pencil.BackgroundTransparency = 1
+	pencil.Parent = rename
+	local shaft = Instance.new("Frame")
+	shaft.Position = UDim2.fromOffset(4, 0)
+	shaft.Size = UDim2.fromOffset(11, 5)
+	shaft.BackgroundColor3 = Color3.fromRGB(53, 63, 60)
+	shaft.BorderSizePixel = 0
+	shaft.Parent = pencil
+	addCorner(shaft, 1)
+	local tip = Instance.new("Frame")
+	tip.Position = UDim2.fromOffset(1, 1)
+	tip.Size = UDim2.fromOffset(4, 3)
+	tip.BackgroundColor3 = Color3.fromRGB(102, 92, 71)
+	tip.BorderSizePixel = 0
+	tip.Parent = pencil
+	addCorner(tip, 1)
+	buildRenameMenu(screenGui, rename, title)
 
 	local viral = Instance.new("TextLabel")
 	viral.Name = "ViralBadge"
 	viral.AnchorPoint = Vector2.new(1, 0.5)
-	viral.Position = UDim2.new(1, 0, 0.5, 0)
+	viral.Position = UDim2.new(1, -35, 0.5, 0)
 	viral.Size = UDim2.fromOffset(48, 16)
 	viral.BackgroundColor3 = Color3.fromRGB(186, 66, 58)
 	viral.Font = Enum.Font.SourceSansBold
@@ -135,6 +326,10 @@ local function buildHUD()
 	viral.TextSize = 12
 	viral.Visible = false
 	viral.Parent = header
+	addCorner(viral, 4)
+	viral:GetPropertyChangedSignal("Visible"):Connect(function()
+		title.Size = UDim2.new(1, if viral.Visible then -88 else -36, 1, 0)
+	end)
 	viralBadge = viral
 
 	cashLabel = makeStatRow(card, "Cash", "$0", 2)
@@ -153,6 +348,7 @@ local function buildHUD()
 	prompt.TextSize = 14
 	prompt.TextTruncate = Enum.TextTruncate.AtEnd
 	prompt.Parent = card
+	addCorner(prompt, 5)
 	computerPromptLabel = prompt
 end
 

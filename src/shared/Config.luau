@@ -8,6 +8,7 @@ local Config = {
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
 	ACTIVE_PLOTS_FOLDER_NAME = "ActivePlots",
 	ENTRANCE_SPAWN_NAME = "EntranceSpawn",
+	STUDIO_NAME_SIGN = "StudioNameSign",
 	CABLES_FOLDER_NAME = "Cables",
 
 	-- CollectionService tags
@@ -17,6 +18,7 @@ local Config = {
 	-- Instance attribute names
 	ATTR_PLOT_ID = "PlotId",
 	ATTR_OWNER_USER_ID = "OwnerUserId",
+	ATTR_STUDIO_NAME = "StudioName",
 	ATTR_DEVICE_ID = "DeviceId",
 	ATTR_DEVICE_TYPE = "DeviceType",
 	ATTR_IS_POWER_SOURCE = "IsPowerSource",
@@ -35,6 +37,8 @@ local Config = {
 	-- Gameplay tuning (Phase 1 vertical slice)
 	MAX_CABLE_REACH = 18,
 	DEFAULT_SERVER_SLOTS = 4,
+	DEFAULT_STUDIO_NAME = "Your Studio",
+	MAX_STUDIO_NAME_LENGTH = 24,
 
 	-- Visual settings (match game-plan: gold power, blue Ethernet)
 	CABLE_COLORS = {

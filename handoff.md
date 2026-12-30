@@ -19,6 +19,7 @@ Instead of copy-pasting prompts back and forth:
 | Starter plot template | `ServerStorage.StarterPlot` (Model) | The starter garage has a 24 × 20 stud floor, 11-stud walls, and a wide roll-up entrance. `Shack`, `Computer`, `Server`, and `EntranceSpawn` retain their names. The car battery is removed. |
 | Plot spawns | `Workspace.PlotSpawns` (Folder) | Anchored, transparent, non-collidable `BasePart` markers (`Plot1`, `Plot2`, ...) facing the doorway direction. |
 | Computer monitor | `Computer` → `Screen` (`BasePart`) | Local `-Z` front glass faces the doorway. `Computer.MonitorHousing` holds `pwr_in` and `eth_1` on the local `+Z` rear. The potato remains prewired to `pc_1:pwr_in`. |
+| Entrance nameplate | `StarterPlot.Shack.EntranceSign.StudioNameSign` | A front-facing `SurfaceGui` displays the plot owner's current studio name. `PlotService` updates the label and the owner's `StudioName` attribute together after text filtering. Names are scoped to the current session. |
 | Wall power | `StarterPlot.WallSources.PowerSource` | Grounded duplex and auxiliary socket. `DeviceType = Outlet`, `DeviceId = wall_power_1`, `IsPowerSource = true`. Power outputs `pwr_1`, `pwr_2`, `pwr_3` face into the room. The starter server spawns without power so the player can plug it in. |
 | Wall network | `StarterPlot.WallSources.NetworkSource` | `DeviceType = Switch`, `DeviceId = wall_network_1`. Power input `pwr_in`. Ethernet jacks `eth_1`, `eth_2`, `eth_3`. |
 | Device models | Attributes: `DeviceId` (`string`), `DeviceType` (`Computer` / `Potato` / `Battery` / `Server` / `Switch` / `Outlet`), optional `SlotCapacity` (`number`) | Server defaults to `4` NPC slots. |
@@ -74,6 +75,7 @@ Instead of copy-pasting prompts back and forth:
 
 ## Recent Handoff Log
 
+- **Team Create version 25:** Added the entrance nameplate. The top-right HUD now has a rename button. Solo-tested the filtered rename through the menu and verified that the name appears on both the HUD and entrance, with blank input and rapid repeat submissions rejected.
 - **Team Create version 23:** Added a sloped wooden roof with a genuine opening and exposed rafters. Added uneven, staggered boards and nailed repair patches to the sides and rear of `StarterPlot.Shack`. Verified the opening from inside and outside in a solo test and checked the starter power state.
 - **Team Create version 21 (Builder):** Saved the wall outlet and rear I/O. Solo-tested initial power state, manually wiring the server to the wall, direct and router Ethernet paths, and the rotated purchase template.
 - **Team Create version 18 (Builder):** Saved the softer hardware store and expanded starter garage. Solo-tested the store walk, wall-source route, and buying, placing, and moving a server beyond the old bounds. Dry-fit both garage clones with 16 studs between the floor edges.
