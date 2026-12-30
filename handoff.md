@@ -43,6 +43,9 @@ Instead of copy-pasting prompts back and forth:
 - [x] Refinished `Workspace.HardwareStore` with clearer glazing, lit display plinths, shelf lighting, and unobstructed aisles. Retained the three `StoreDisplay` tags and catalog IDs.
 - [x] Set and verified bottom pivots and local forward direction on all three hardware templates.
 
+**New Round 2.1 Builder tasks (from latest playtest):**
+- [ ] **Overhaul `Workspace.HardwareStore` lighting & look (urgent):** The store currently reads **way too bright / blown-out** and rough visually. Dial back interior `PointLight`/`SpotLight`/`SurfaceLight` brightness and range significantly, cut harsh white `Neon` strips/glare, and switch to a grounded modern tech-shop palette (matte charcoal/slate walls & floor, warm wood shelving/accents, subtle recessed soft lighting — think cozy Micro Center / clean PC shop, not a blinding white box). Check exterior & interior screenshots via Studio MCP before finishing! Keep `StoreDisplay` tags and `ItemId` attributes intact.
+
 ### Builder → Coder Queue (`src/` / Rojo)
 
 **Completed by Coder in Round 2:**

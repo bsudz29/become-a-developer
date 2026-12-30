@@ -227,7 +227,7 @@ local function updateCarryUI()
 	if carriedItem then
 		carryBar.Visible = true
 		if carryText then
-			carryText.Text = `Carrying: {carriedItem.name} • {degrees}° (R)`
+			carryText.Text = `Click to place {carriedItem.name} • {degrees}° (R)`
 		end
 		if rotateButton then
 			rotateButton.Visible = true
@@ -243,7 +243,7 @@ local function updateCarryUI()
 	elseif isEditMode and selectedMoveDeviceId then
 		carryBar.Visible = true
 		if carryText then
-			carryText.Text = `Moving: {selectedMoveDeviceName or selectedMoveDeviceId} • {degrees}° (R)`
+			carryText.Text = `Click to move {selectedMoveDeviceName or selectedMoveDeviceId} • {degrees}° (R)`
 		end
 		if rotateButton then
 			rotateButton.Visible = true
@@ -294,7 +294,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	part.Parent = model
 	model.PrimaryPart = part
 
-	-- Bright directional bar on the front/ports face so rotation is immediately obvious
+	-- Bright directional bar on the local -Z front/ports face (matches HardwareTemplates)
 	local stripe = Instance.new("Part")
 	stripe.Name = "FrontStripe"
 	stripe.Anchored = true
@@ -305,7 +305,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	stripe.Material = Enum.Material.Neon
 	stripe.Color = Color3.fromRGB(255, 255, 255)
 	stripe.Size = Vector3.new(size.X * 0.82, math.max(0.18, size.Y * 0.16), 0.16)
-	stripe.CFrame = part.CFrame * CFrame.new(0, size.Y * 0.22, size.Z * 0.5 + 0.08)
+	stripe.CFrame = part.CFrame * CFrame.new(0, size.Y * 0.22, -size.Z * 0.5 - 0.08)
 	stripe.Parent = model
 
 	local stripeWeld = Instance.new("WeldConstraint")
@@ -314,7 +314,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	stripeWeld.Parent = stripe
 	stripe.Anchored = false
 
-	-- Port preview dots (gold Power + blue Ethernet) on front/ports face
+	-- Port preview dots (gold Power + blue Ethernet) on local -Z front/ports face
 	local pwrDot = Instance.new("Part")
 	pwrDot.Name = "PowerPreviewDot"
 	pwrDot.Anchored = false
@@ -324,7 +324,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	pwrDot.Material = Enum.Material.Neon
 	pwrDot.Color = Config.CABLE_COLORS.Power
 	pwrDot.Size = Vector3.new(0.28, 0.28, 0.18)
-	pwrDot.CFrame = part.CFrame * CFrame.new(-size.X * 0.26, -size.Y * 0.12, size.Z * 0.5 + 0.09)
+	pwrDot.CFrame = part.CFrame * CFrame.new(size.X * 0.26, -size.Y * 0.12, -size.Z * 0.5 - 0.09)
 	pwrDot.Parent = model
 	local pwrWeld = Instance.new("WeldConstraint")
 	pwrWeld.Part0 = part
@@ -340,7 +340,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	ethDot.Material = Enum.Material.Neon
 	ethDot.Color = Config.CABLE_COLORS.Ethernet
 	ethDot.Size = Vector3.new(0.28, 0.28, 0.18)
-	ethDot.CFrame = part.CFrame * CFrame.new(size.X * 0.26, -size.Y * 0.12, size.Z * 0.5 + 0.09)
+	ethDot.CFrame = part.CFrame * CFrame.new(-size.X * 0.26, -size.Y * 0.12, -size.Z * 0.5 - 0.09)
 	ethDot.Parent = model
 	local ethWeld = Instance.new("WeldConstraint")
 	ethWeld.Part0 = part
@@ -841,12 +841,27 @@ end
 
 local function applyCarriedState(snapshot: Types.CarriedItemSnapshot?)
 	carriedItem = snapshot
+	localPlayer:SetAttribute("IsCarryingHardware", snapshot ~= nil)
 	rotationSteps = 0
 	updateCarryUI()
 	if snapshot then
 		startGhostPreview(snapshot)
 	else
 		destroyGhost()
+	end
+end
+
+local function handleWorldActivate(screenPos: Vector2)
+	if carriedItem then
+		submitPlace()
+		return
+	end
+	if isEditMode then
+		if selectedMoveDeviceId then
+			submitPlace()
+		else
+			trySelectMovableDevice(screenPos)
+		end
 	end
 end
 
@@ -885,20 +900,29 @@ function PlacementController.Init()
 		if input.KeyCode == Enum.KeyCode.R and (carriedItem or (isEditMode and selectedMoveDeviceId)) then
 			rotationSteps = (rotationSteps + 1) % 4
 			updateCarryUI()
-		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and not gameProcessed and isEditMode then
-			trySelectMovableDevice(UserInputService:GetMouseLocation())
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 and not gameProcessed then
+			handleWorldActivate(UserInputService:GetMouseLocation())
 		elseif not gameProcessed and input.KeyCode == Enum.KeyCode.Escape then
 			if inspectModal and inspectModal.Visible then
 				closeInspectModal()
 			elseif isEditMode then
-				setEditMode(false)
+				if selectedMoveDeviceId then
+					selectedMoveDeviceId = nil
+					selectedMoveDeviceType = nil
+					selectedMoveDeviceName = nil
+					destroyGhost()
+					refreshEditHighlights()
+					updateCarryUI()
+				else
+					setEditMode(false)
+				end
 			end
 		end
 	end)
 
 	UserInputService.TouchTapInWorld:Connect(function(touchPosition: Vector2, processedByUI: boolean)
-		if not processedByUI and isEditMode then
-			trySelectMovableDevice(touchPosition)
+		if not processedByUI then
+			handleWorldActivate(touchPosition)
 		end
 	end)
 end
