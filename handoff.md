@@ -18,11 +18,13 @@ Instead of copy-pasting prompts back and forth:
 | --- | --- | --- |
 | Starter plot template | `ServerStorage.StarterPlot` (Model) | Pivot centered on floor; contains `Shack`, `Computer`, `Server`, optional `Battery`, `EntranceSpawn`. |
 | Plot spawns | `Workspace.PlotSpawns` (Folder) | Anchored, transparent, non-collidable `BasePart` markers (`Plot1`, `Plot2`, ...) facing the doorway direction. |
-| Computer monitor | `Computer` → `Screen` (`BasePart`) | Front glass faces doorway; distinct from `MonitorBezel` and crack decal. |
+| Computer monitor | `Computer` → `Screen` (`BasePart`) | Front glass faces the doorway. The bezel and translucent corner crack are separate geometry. |
+| Wall power | `StarterPlot.WallSources.PowerSource` | `DeviceType = Outlet`, `DeviceId = wall_power_1`, `IsPowerSource = true`. Power outputs `pwr_1`, `pwr_2`, `pwr_3`. |
+| Wall network | `StarterPlot.WallSources.NetworkSource` | `DeviceType = Switch`, `DeviceId = wall_network_1`. Power input `pwr_in`. Ethernet jacks `eth_1`, `eth_2`, `eth_3`. |
 | Device models | Attributes: `DeviceId` (`string`), `DeviceType` (`Computer` / `Potato` / `Battery` / `Server` / `Switch` / `Outlet`), optional `SlotCapacity` (`number`) | Server defaults to `4` NPC slots. |
 | Wiring ports | Tag: `WiringPort` on `Attachment`; Attributes: `PortId` (`string`), `PortType` (`Power` / `Ethernet`) | Optional starter edge: `PrewiredTo = "deviceId:portId"` and `PrewiredLocked = true` on one end. Leave `Computer` ↔ `Server` Ethernet empty! |
 | Store displays | Tag: `StoreDisplay` on display `Part`/`Model`; Attribute: `ItemId` (`string`) | Valid IDs: `starter_server`, `network_switch`, `power_outlet` (from `src/shared/Catalog.luau`). Client auto-adds `ProximityPrompt`. |
-| Hardware templates | `ServerStorage.HardwareTemplates` (Folder) | Models: `StarterServer`, `BasicSwitch`, `SpareOutlet` (with `WiringPort` attachments). Document which local face is FRONT (`+Z` or `-Z`) below! |
+| Hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `StarterServer`, `BasicSwitch`, and `SpareOutlet` have bottom-center pivots and local `-Z` fronts. The server and switch jacks face `-Z`. The outlet's sockets face up (`+Y`), with its indicator on the `-Z` edge. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 10.7 × 6.05 stud walkable floor area inside `StarterPlot`. |
 
 ---
@@ -34,12 +36,12 @@ Instead of copy-pasting prompts back and forth:
 **Completed in Round 1:**
 - [x] `ServerStorage.StarterPlot`, `Workspace.PlotSpawns`, `Computer.Screen`, `Workspace.HardwareStore`, `StoreDisplay` tags, `ServerStorage.HardwareTemplates`, and `PlacementBounds`.
 
-**Next tasks for Builder (do while Coder works on `src/`):**
-- [ ] **Realistic Power & Network Sources ("Build an AI" style):** Add a distinct wall-mounted **Power Source** (breaker/outlet) and **Network Source** (router/modem) inside `StarterPlot`, and upgrade port geometry on devices to recessed physical **Power** sockets (gold/amber) and **RJ45-style Ethernet** jacks (blue) instead of bare abstract ports. Keep existing `WiringPort` tags and `PortId`/`PortType` attributes (note any newly added `DeviceId`/`PortId` names in the Coder queue below).
-- [ ] **Model upgrades:** Heavily detail the **Server** (bezel, vents, drive bays, LED strip, clear front vs. rear port panel so rotation is obvious), the **Potato** (organic lumpy multi-part shape, mismatched copper/zinc prongs, clip + curved power cord), and **Computer** (beveled monitor frame, keycap rows, subtle crack decal).
-- [ ] **Shack detail & lighting:** Upgrade wood plank relief, narrow gaps, crooked roof patch, mismatched repair board, and Studio **Lighting** (dim moody interior vs. warm doorway light + subtle screen glow).
-- [ ] **Hardware Store redesign:** Overhaul `Workspace.HardwareStore` into a clean, well-lit retail shop with realistic shelving, lit display plinths, glass storefront/signage, and clear aisles. Keep `StoreDisplay` tags and `ItemId` attributes (`starter_server`, `network_switch`, `power_outlet`).
-- [ ] **Template front & pivot check:** Confirm `StarterServer`, `BasicSwitch`, and `SpareOutlet` in `ServerStorage.HardwareTemplates` have their **pivot on the bottom** and note which local face (`-Z` or `+Z`) is the front/ports side so rotation previews match the real model.
+**Completed in Round 2:**
+- [x] Added the labeled wall power and network units and recessed amber power and blue Ethernet sockets. The new wall ports start empty. The starter potato and battery power connections still initialize.
+- [x] Detailed the server with drive trays, a status strip, and a distinct rear service panel. Updated the potato shape, copper/zinc contacts, clip and curved lead. Refined the monitor frame, keyboard, and translucent corner crack.
+- [x] Added plank relief, narrow seams, a crooked roof patch, a repair board, and local doorway, desk, and monitor lights in the starter template.
+- [x] Refinished `Workspace.HardwareStore` with clearer glazing, lit display plinths, shelf lighting, and unobstructed aisles. Retained the three `StoreDisplay` tags and catalog IDs.
+- [x] Set and verified bottom pivots and local forward direction on all three hardware templates.
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
@@ -49,15 +51,17 @@ Instead of copy-pasting prompts back and forth:
   - **Left:** looping animation of a character running and jumping through the current version of the obby.
   - **Right:** a single **Update Game** button with the current update cost directly below it.
   - Each confirmed update adds a distinct visible feature driven by the server's published `version` (moving platform, new obstacle, checkpoint, small menu detail), keeping earlier additions visible and calling out the newest one. Reuse `HostingService`'s update action and cost (charge once on success; unchanged on failure).
-- [ ] **Fix server placement rotation:** Show a directional preview (`FRONT / PORTS` bar + live `0°/90°/180°/270°` angle) and ensure placed models land flush with the floor facing the rotated direction. *(Local WIP edits started in `PlacementController.luau` + `StoreService.luau`.)*
+- [ ] **Fix server placement rotation:** Show a directional preview (`FRONT / PORTS` bar + live `0°/90°/180°/270°` angle) and ensure placed models land flush with the floor facing the rotated direction. The live Studio build placed a purchased `StarterServer` flush with the floor at 90° (front points world `-X`). Use the bottom-pivot and `-Z` contracts above when publishing the code.
 - [ ] **Plot Layout Edit Mode:** Let players pick up, move, and rotate already-placed equipment (`Server`, `Switch`, `Outlet`) inside plot bounds, safely disconnecting/re-validating attached cables and recalculating capacity on the server.
-- [ ] **Support dedicated Power & Network Sources in `WiringService`:** Wire up the new wall **Power Source** / **Network Source** units once the Builder reports their exact `DeviceId`s and `PortId`s.
+- [ ] **Dedicated source onboarding:** Use `wall_power_1` and `wall_network_1` with the port IDs listed above. In the live Studio build, `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`, and Ethernet through `wall_network_1:eth_1` and `eth_2` brought the starter server online. Decide how onboarding should introduce this route alongside the existing starter setup.
+- [ ] **Cable routing polish:** The direct PC-to-server Ethernet beam visibly crosses the desk edge. Include this run when testing cable routing around furniture.
 - [ ] **2-player joint playtest:** After Round 2 builds/code land, verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
 
 ---
 
 ## Recent Handoff Log
 
+- **Team Create version 15 (Builder):** Saved Round 2 upgrades through Studio MCP. Solo checks covered starter prewires, the wall-source route, store access, and buying and placing a server with a 90° rotation.
 - **`17a8c6a` (Builder/Codex):** Finalized `game-plan.md` with animated obby preview + single **Update Game** button driven by published server version.
 - **`d09f1d1` (Coder):** Cleaned up `game-plan.md` and logged Round 2 playtest feedback (full-screen PC OS + mouse unlock, rotation fix, Layout Edit Mode, *Build an AI*–style realistic ports/sources, model/shack/lighting/store upgrades).
 - **`005f70b` (Builder):** Saved Team Create v12 (`HardwareStore`, `Computer.Screen`, `HardwareTemplates`, `PlacementBounds`).
