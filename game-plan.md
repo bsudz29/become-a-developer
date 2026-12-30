@@ -12,7 +12,7 @@ Every new player starts with their own run-down, roomy **small starter garage** 
 
 ### Develop, publish, and expand
 
-- [ ] Start with the potato powering the PC and a small power source feeding the rusty server. Teach players to connect the server to Ethernet to bring their first game online.
+- [ ] Start with the potato powering the PC and a realistic **wall power outlet** feeding the starter server (remove the car battery beside the server). Teach players to plug power into the outlet and Ethernet into the network source/PC to bring their first game online.
 - [ ] Let players publish their first obby from the plot computer and return to release updates. Show NPCs joining the game, generating revenue as they play, and queuing when the servers are full.
 - [ ] Let players reinvest their earnings in servers, networking gear, and power equipment. Admit waiting NPCs as soon as newly installed hardware brings more hosting capacity online.
 
@@ -41,7 +41,8 @@ Every new player starts with their own run-down, roomy **small starter garage** 
 
 - [x] Support picking up a plug, dragging a sagging `Beam`, highlighting compatible sockets (gold Power square / blue Ethernet circle), cancelling, and unplugging with mouse and touch.
 - [x] Show separate `PWR` / `NET` indicators, offline reasons, and slot counts.
-- [ ] Replace floating markers with recessed **Power** sockets and **RJ45-style Ethernet** jacks. Show where cords plug into clearly labeled source units. Add cable motion, contact with floors and desks, and cable management once the core interactions feel right.
+- [x] Replace semi-transparent glowing `Beam` cables with solid opaque rubber 3D catenary cords, floor clamping, and molded Power/RJ45 plug heads (`WiringService.luau`, `WiringController.luau`).
+- [ ] Replace floating markers with recessed **Power** sockets and **RJ45-style Ethernet** jacks placed in **realistic locations** (rear/back I/O panels on servers and computers, not stuck on the front face). Show cords plugging directly into realistic wall **outlet** and **network** source units. Add cable motion and cable management once core interactions feel right.
 
 ### Visual polish, models & lighting
 
