@@ -45,6 +45,7 @@ Instead of copy-pasting prompts back and forth:
 
 **New Round 2.1 Builder tasks (from latest playtest):**
 - [ ] **Overhaul `Workspace.HardwareStore` lighting & look (urgent):** The store currently reads **way too bright / blown-out** and rough visually. Dial back interior `PointLight`/`SpotLight`/`SurfaceLight` brightness and range significantly, cut harsh white `Neon` strips/glare, and switch to a grounded modern tech-shop palette (matte charcoal/slate walls & floor, warm wood shelving/accents, subtle recessed soft lighting — think cozy Micro Center / clean PC shop, not a blinding white box). Check exterior & interior screenshots via Studio MCP before finishing! Keep `StoreDisplay` tags and `ItemId` attributes intact.
+- [ ] **Expand starter plot into a small starter garage (less cramped!):** The current `14 × 12` wooden shack feels too tight for placing extra servers, switches, outlets, and moving equipment in Edit Mode. Expand `ServerStorage.StarterPlot` into a roomier small garage (~`24 × 20` studs, ~`11`-stud walls, wide open doorway or partially raised garage door), update `PlacementBounds` to match the open floor area, and give the potato, computer, starter server, and wall sources comfortable breathing room. Keep all existing model names, `WiringPort` tags, `DeviceId`s, and `PortId`s intact!
 
 ### Builder → Coder Queue (`src/` / Rojo)
 

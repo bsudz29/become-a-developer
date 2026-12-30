@@ -39,17 +39,17 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	local row = Instance.new("Frame")
 	row.Name = `{labelText}Row`
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 20)
+	row.Size = UDim2.new(1, 0, 0, 19)
 	row.LayoutOrder = order
 	row.Parent = parent
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.new(0.55, 0, 1, 0)
-	label.Font = Enum.Font.GothamMedium
+	label.Font = Enum.Font.SourceSansSemibold
 	label.Text = labelText
-	label.TextColor3 = Color3.fromRGB(185, 195, 210)
-	label.TextSize = 13
+	label.TextColor3 = Color3.fromRGB(92, 94, 98)
+	label.TextSize = 15
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Parent = row
 
@@ -58,10 +58,10 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	value.AnchorPoint = Vector2.new(1, 0)
 	value.Position = UDim2.new(1, 0, 0, 0)
 	value.Size = UDim2.new(0.45, 0, 1, 0)
-	value.Font = Enum.Font.GothamBold
+	value.Font = Enum.Font.SourceSansBold
 	value.Text = valueText
-	value.TextColor3 = Color3.fromRGB(245, 247, 252)
-	value.TextSize = 13
+	value.TextColor3 = Color3.fromRGB(34, 36, 40)
+	value.TextSize = 15
 	value.TextXAlignment = Enum.TextXAlignment.Right
 	value.Parent = row
 
@@ -83,44 +83,43 @@ local function buildHUD()
 
 	local card = Instance.new("Frame")
 	card.Name = "StatusCard"
-	card.Position = UDim2.fromOffset(16, 16)
-	card.Size = UDim2.fromOffset(230, 178)
-	card.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
-	card.BackgroundTransparency = 0.12
+	card.Position = UDim2.fromOffset(14, 14)
+	card.Size = UDim2.fromOffset(204, 134)
+	card.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	card.BackgroundTransparency = 0.04
 	card.BorderSizePixel = 0
 	card.Parent = screenGui
-	addCorner(card, 12)
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(70, 82, 108)
+	stroke.Color = Color3.fromRGB(78, 80, 82)
 	stroke.Thickness = 1.5
 	stroke.Parent = card
 
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 10)
-	padding.PaddingBottom = UDim.new(0, 10)
-	padding.PaddingLeft = UDim.new(0, 12)
-	padding.PaddingRight = UDim.new(0, 12)
+	padding.PaddingTop = UDim.new(0, 8)
+	padding.PaddingBottom = UDim.new(0, 8)
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = card
 
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 2)
 	layout.Parent = card
 
 	local header = Instance.new("Frame")
 	header.BackgroundTransparency = 1
-	header.Size = UDim2.new(1, 0, 0, 22)
+	header.Size = UDim2.new(1, 0, 0, 18)
 	header.LayoutOrder = 1
 	header.Parent = card
 
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.new(0.65, 0, 1, 0)
-	title.Font = Enum.Font.GothamBlack
-	title.Text = "STUDIO STATUS"
-	title.TextColor3 = Color3.fromRGB(245, 247, 252)
-	title.TextSize = 14
+	title.Font = Enum.Font.SourceSansBold
+	title.Text = "My Studio"
+	title.TextColor3 = Color3.fromRGB(34, 36, 40)
+	title.TextSize = 15
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Parent = header
 
@@ -128,34 +127,32 @@ local function buildHUD()
 	viral.Name = "ViralBadge"
 	viral.AnchorPoint = Vector2.new(1, 0.5)
 	viral.Position = UDim2.new(1, 0, 0.5, 0)
-	viral.Size = UDim2.fromOffset(62, 18)
-	viral.BackgroundColor3 = Color3.fromRGB(235, 84, 84)
-	viral.Font = Enum.Font.GothamBlack
-	viral.Text = "VIRAL!"
+	viral.Size = UDim2.fromOffset(48, 16)
+	viral.BackgroundColor3 = Color3.fromRGB(186, 66, 58)
+	viral.Font = Enum.Font.SourceSansBold
+	viral.Text = "Viral"
 	viral.TextColor3 = Color3.new(1, 1, 1)
-	viral.TextSize = 11
+	viral.TextSize = 12
 	viral.Visible = false
 	viral.Parent = header
-	addCorner(viral, 6)
 	viralBadge = viral
 
 	cashLabel = makeStatRow(card, "Cash", "$0", 2)
-	serversLabel = makeStatRow(card, "Online Servers", "0", 3)
-	slotsLabel = makeStatRow(card, "NPC Slots", "0 / 0", 4)
-	queueLabel = makeStatRow(card, "Waiting Queue", "0", 5)
+	serversLabel = makeStatRow(card, "Servers", "0", 3)
+	slotsLabel = makeStatRow(card, "Players", "0 / 0", 4)
+	queueLabel = makeStatRow(card, "Queue", "0", 5)
 
 	local prompt = Instance.new("TextLabel")
 	prompt.Name = "ComputerPrompt"
-	prompt.Size = UDim2.new(1, 0, 0, 32)
+	prompt.Size = UDim2.new(1, 0, 0, 22)
 	prompt.LayoutOrder = 6
-	prompt.BackgroundColor3 = Color3.fromRGB(40, 48, 66)
-	prompt.Font = Enum.Font.GothamBold
-	prompt.Text = "Use your computer to publish"
-	prompt.TextColor3 = Color3.fromRGB(225, 232, 245)
-	prompt.TextSize = 12
-	prompt.TextWrapped = true
+	prompt.BackgroundColor3 = Color3.fromRGB(218, 215, 207)
+	prompt.Font = Enum.Font.SourceSansSemibold
+	prompt.Text = "Use PC to publish"
+	prompt.TextColor3 = Color3.fromRGB(34, 36, 40)
+	prompt.TextSize = 14
+	prompt.TextTruncate = Enum.TextTruncate.AtEnd
 	prompt.Parent = card
-	addCorner(prompt, 8)
 	computerPromptLabel = prompt
 end
 
@@ -173,8 +170,8 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	if queueLabel then
 		queueLabel.Text = tostring(snapshot.queuedPlayers)
 		queueLabel.TextColor3 = if snapshot.queuedPlayers > 0
-			then Color3.fromRGB(255, 196, 85)
-			else Color3.fromRGB(245, 247, 252)
+			then Color3.fromRGB(168, 108, 24)
+			else Color3.fromRGB(34, 36, 40)
 	end
 	if viralBadge then
 		viralBadge.Visible = snapshot.isViral
@@ -182,17 +179,17 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	if computerPromptLabel then
 		if snapshot.hasPublishedGame then
 			local minor = math.max(0, snapshot.version - 1)
-			computerPromptLabel.Text = `Live: {snapshot.gameTitle} (v1.{minor})`
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(42, 118, 76)
+			computerPromptLabel.Text = `{snapshot.gameTitle} v1.{minor}`
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
 			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
 		elseif snapshot.hasPoweredComputer then
-			computerPromptLabel.Text = "Use your computer to publish"
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(46, 78, 122)
-			computerPromptLabel.TextColor3 = Color3.fromRGB(235, 242, 255)
+			computerPromptLabel.Text = "Use PC to publish"
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(52, 108, 168)
+			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
 		else
-			computerPromptLabel.Text = "Power your PC to publish"
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(108, 66, 52)
-			computerPromptLabel.TextColor3 = Color3.fromRGB(255, 224, 200)
+			computerPromptLabel.Text = "Power PC to publish"
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(172, 92, 62)
+			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
 		end
 	end
 end

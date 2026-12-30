@@ -67,7 +67,7 @@ local function showFeedback(text: string, isError: boolean)
 	toastToken += 1
 	local currentToken = toastToken
 	feedbackLabel.Text = text
-	feedbackLabel.TextColor3 = if isError then Color3.fromRGB(255, 130, 115) else Color3.fromRGB(115, 245, 155)
+	feedbackLabel.TextColor3 = if isError then Color3.fromRGB(172, 66, 62) else Color3.fromRGB(48, 122, 68)
 	feedbackLabel.Visible = true
 	task.delay(3.5, function()
 		if toastToken == currentToken and feedbackLabel then
@@ -136,8 +136,8 @@ local function openInspectModal(item: Catalog.CatalogItem)
 		buyButton.Active = not purchaseBusy and item.unlockRequirement == nil
 		buyButton.Text = if item.unlockRequirement then "Locked" else `Buy (${item.price})`
 		buyButton.BackgroundColor3 = if item.unlockRequirement
-			then Color3.fromRGB(95, 95, 108)
-			else Color3.fromRGB(58, 178, 106)
+			then Color3.fromRGB(168, 166, 158)
+			else Color3.fromRGB(56, 134, 78)
 	end
 	if inspectModal then
 		inspectModal.Visible = true
@@ -219,8 +219,11 @@ local function updateCarryUI()
 		editToggleButton.Visible = carriedItem == nil
 		editToggleButton.Text = if isEditMode then "Done Editing" else "Edit Layout"
 		editToggleButton.BackgroundColor3 = if isEditMode
-			then Color3.fromRGB(215, 118, 58)
-			else Color3.fromRGB(48, 62, 88)
+			then Color3.fromRGB(172, 92, 62)
+			else Color3.fromRGB(238, 236, 230)
+		editToggleButton.TextColor3 = if isEditMode
+			then Color3.new(1, 1, 1)
+			else Color3.fromRGB(34, 36, 40)
 	end
 
 	local degrees = (rotationSteps % 4) * 90
@@ -577,14 +580,17 @@ local function buildUI()
 	toast.AnchorPoint = Vector2.new(0.5, 0)
 	toast.Position = UDim2.new(0.5, 0, 0, 18)
 	toast.Size = UDim2.fromOffset(380, 34)
-	toast.BackgroundColor3 = Color3.fromRGB(20, 23, 32)
-	toast.BackgroundTransparency = 0.1
-	toast.Font = Enum.Font.GothamBold
-	toast.TextSize = 13
+	toast.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	toast.BackgroundTransparency = 0.04
+	toast.Font = Enum.Font.SourceSansBold
+	toast.TextSize = 15
 	toast.TextWrapped = true
 	toast.Visible = false
 	toast.Parent = screenGui
-	addCorner(toast, 8)
+	local toastStroke = Instance.new("UIStroke")
+	toastStroke.Color = Color3.fromRGB(78, 80, 82)
+	toastStroke.Thickness = 1.5
+	toastStroke.Parent = toast
 	feedbackLabel = toast
 
 	-- Store display inspection modal (center)
@@ -592,16 +598,15 @@ local function buildUI()
 	modal.Name = "InspectModal"
 	modal.AnchorPoint = Vector2.new(0.5, 0.5)
 	modal.Position = UDim2.fromScale(0.5, 0.5)
-	modal.Size = UDim2.fromOffset(320, 225)
-	modal.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+	modal.Size = UDim2.fromOffset(320, 228)
+	modal.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
 	modal.BorderSizePixel = 0
 	modal.Visible = false
 	modal.Parent = screenGui
-	addCorner(modal, 12)
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(78, 92, 122)
-	stroke.Thickness = 1.5
+	stroke.Color = Color3.fromRGB(78, 80, 82)
+	stroke.Thickness = 2
 	stroke.Parent = modal
 
 	local pad = Instance.new("UIPadding")
@@ -619,9 +624,9 @@ local function buildUI()
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Size = UDim2.new(1, 0, 0, 24)
-	nameLbl.Font = Enum.Font.GothamBlack
-	nameLbl.TextColor3 = Color3.fromRGB(245, 247, 252)
-	nameLbl.TextSize = 16
+	nameLbl.Font = Enum.Font.SourceSansBold
+	nameLbl.TextColor3 = Color3.fromRGB(34, 36, 40)
+	nameLbl.TextSize = 20
 	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 	nameLbl.LayoutOrder = 1
 	nameLbl.Parent = modal
@@ -630,9 +635,9 @@ local function buildUI()
 	local priceLbl = Instance.new("TextLabel")
 	priceLbl.BackgroundTransparency = 1
 	priceLbl.Size = UDim2.new(1, 0, 0, 20)
-	priceLbl.Font = Enum.Font.GothamBold
-	priceLbl.TextColor3 = Config.CABLE_COLORS.Power
-	priceLbl.TextSize = 14
+	priceLbl.Font = Enum.Font.SourceSansBold
+	priceLbl.TextColor3 = Color3.fromRGB(56, 134, 78)
+	priceLbl.TextSize = 17
 	priceLbl.TextXAlignment = Enum.TextXAlignment.Left
 	priceLbl.LayoutOrder = 2
 	priceLbl.Parent = modal
@@ -640,10 +645,10 @@ local function buildUI()
 
 	local benefitLbl = Instance.new("TextLabel")
 	benefitLbl.BackgroundTransparency = 1
-	benefitLbl.Size = UDim2.new(1, 0, 0, 38)
-	benefitLbl.Font = Enum.Font.GothamMedium
-	benefitLbl.TextColor3 = Color3.fromRGB(210, 220, 235)
-	benefitLbl.TextSize = 12
+	benefitLbl.Size = UDim2.new(1, 0, 0, 40)
+	benefitLbl.Font = Enum.Font.SourceSans
+	benefitLbl.TextColor3 = Color3.fromRGB(48, 50, 56)
+	benefitLbl.TextSize = 15
 	benefitLbl.TextWrapped = true
 	benefitLbl.TextXAlignment = Enum.TextXAlignment.Left
 	benefitLbl.TextYAlignment = Enum.TextYAlignment.Top
@@ -653,10 +658,10 @@ local function buildUI()
 
 	local compatLbl = Instance.new("TextLabel")
 	compatLbl.BackgroundTransparency = 1
-	compatLbl.Size = UDim2.new(1, 0, 0, 34)
-	compatLbl.Font = Enum.Font.GothamMedium
-	compatLbl.TextColor3 = Color3.fromRGB(165, 180, 205)
-	compatLbl.TextSize = 12
+	compatLbl.Size = UDim2.new(1, 0, 0, 36)
+	compatLbl.Font = Enum.Font.SourceSans
+	compatLbl.TextColor3 = Color3.fromRGB(98, 100, 104)
+	compatLbl.TextSize = 14
 	compatLbl.TextWrapped = true
 	compatLbl.TextXAlignment = Enum.TextXAlignment.Left
 	compatLbl.TextYAlignment = Enum.TextYAlignment.Top
@@ -667,9 +672,9 @@ local function buildUI()
 	local unlockLbl = Instance.new("TextLabel")
 	unlockLbl.BackgroundTransparency = 1
 	unlockLbl.Size = UDim2.new(1, 0, 0, 18)
-	unlockLbl.Font = Enum.Font.GothamBold
-	unlockLbl.TextColor3 = Color3.fromRGB(255, 160, 105)
-	unlockLbl.TextSize = 12
+	unlockLbl.Font = Enum.Font.SourceSansBold
+	unlockLbl.TextColor3 = Color3.fromRGB(172, 66, 62)
+	unlockLbl.TextSize = 14
 	unlockLbl.TextXAlignment = Enum.TextXAlignment.Left
 	unlockLbl.Visible = false
 	unlockLbl.LayoutOrder = 5
@@ -684,13 +689,16 @@ local function buildUI()
 
 	local buyBtn = Instance.new("TextButton")
 	buyBtn.Size = UDim2.new(0.62, -4, 1, 0)
-	buyBtn.BackgroundColor3 = Color3.fromRGB(58, 178, 106)
-	buyBtn.Font = Enum.Font.GothamBold
+	buyBtn.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
+	buyBtn.Font = Enum.Font.SourceSansBold
 	buyBtn.Text = "Buy"
 	buyBtn.TextColor3 = Color3.new(1, 1, 1)
-	buyBtn.TextSize = 14
+	buyBtn.TextSize = 17
 	buyBtn.Parent = btnRow
-	addCorner(buyBtn, 8)
+	local buyStroke = Instance.new("UIStroke")
+	buyStroke.Color = Color3.fromRGB(32, 82, 46)
+	buyStroke.Thickness = 1
+	buyStroke.Parent = buyBtn
 	buyBtn.Activated:Connect(submitBuy)
 	buyButton = buyBtn
 
@@ -698,13 +706,16 @@ local function buildUI()
 	closeBtn.AnchorPoint = Vector2.new(1, 0)
 	closeBtn.Position = UDim2.new(1, 0, 0, 0)
 	closeBtn.Size = UDim2.new(0.38, -4, 1, 0)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(68, 74, 92)
-	closeBtn.Font = Enum.Font.GothamBold
+	closeBtn.BackgroundColor3 = Color3.fromRGB(205, 202, 194)
+	closeBtn.Font = Enum.Font.SourceSansBold
 	closeBtn.Text = "Close"
-	closeBtn.TextColor3 = Color3.new(1, 1, 1)
-	closeBtn.TextSize = 13
+	closeBtn.TextColor3 = Color3.fromRGB(34, 36, 40)
+	closeBtn.TextSize = 16
 	closeBtn.Parent = btnRow
-	addCorner(closeBtn, 8)
+	local closeStroke = Instance.new("UIStroke")
+	closeStroke.Color = Color3.fromRGB(118, 116, 110)
+	closeStroke.Thickness = 1
+	closeStroke.Parent = closeBtn
 	closeBtn.Activated:Connect(closeInspectModal)
 
 	inspectModal = modal
@@ -713,22 +724,25 @@ local function buildUI()
 	local bar = Instance.new("Frame")
 	bar.Name = "CarryBar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -24)
-	bar.Size = UDim2.fromOffset(468, 50)
-	bar.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
-	bar.BackgroundTransparency = 0.08
+	bar.Position = UDim2.new(0.5, 0, 1, -20)
+	bar.Size = UDim2.fromOffset(476, 46)
+	bar.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	bar.BackgroundTransparency = 0.04
 	bar.BorderSizePixel = 0
 	bar.Visible = false
 	bar.Parent = screenGui
-	addCorner(bar, 10)
+	local barStroke = Instance.new("UIStroke")
+	barStroke.Color = Color3.fromRGB(78, 80, 82)
+	barStroke.Thickness = 1.5
+	barStroke.Parent = bar
 
 	local barText = Instance.new("TextLabel")
 	barText.BackgroundTransparency = 1
 	barText.Position = UDim2.fromOffset(12, 0)
-	barText.Size = UDim2.new(0.42, -12, 1, 0)
-	barText.Font = Enum.Font.GothamBold
-	barText.TextColor3 = Color3.fromRGB(245, 247, 252)
-	barText.TextSize = 12
+	barText.Size = UDim2.new(0.45, -12, 1, 0)
+	barText.Font = Enum.Font.SourceSansBold
+	barText.TextColor3 = Color3.fromRGB(34, 36, 40)
+	barText.TextSize = 15
 	barText.TextWrapped = true
 	barText.TextXAlignment = Enum.TextXAlignment.Left
 	barText.Parent = bar
@@ -736,15 +750,18 @@ local function buildUI()
 
 	local rotateBtn = Instance.new("TextButton")
 	rotateBtn.AnchorPoint = Vector2.new(1, 0.5)
-	rotateBtn.Position = UDim2.new(0.76, -4, 0.5, 0)
-	rotateBtn.Size = UDim2.fromOffset(82, 34)
-	rotateBtn.BackgroundColor3 = Color3.fromRGB(68, 78, 102)
-	rotateBtn.Font = Enum.Font.GothamBold
+	rotateBtn.Position = UDim2.new(0.77, -4, 0.5, 0)
+	rotateBtn.Size = UDim2.fromOffset(82, 32)
+	rotateBtn.BackgroundColor3 = Color3.fromRGB(205, 202, 194)
+	rotateBtn.Font = Enum.Font.SourceSansBold
 	rotateBtn.Text = "Rotate 0°"
-	rotateBtn.TextColor3 = Color3.new(1, 1, 1)
-	rotateBtn.TextSize = 11
+	rotateBtn.TextColor3 = Color3.fromRGB(34, 36, 40)
+	rotateBtn.TextSize = 14
 	rotateBtn.Parent = bar
-	addCorner(rotateBtn, 8)
+	local rotStroke = Instance.new("UIStroke")
+	rotStroke.Color = Color3.fromRGB(118, 116, 110)
+	rotStroke.Thickness = 1
+	rotStroke.Parent = rotateBtn
 	rotateBtn.Activated:Connect(function()
 		rotationSteps = (rotationSteps + 1) % 4
 		updateCarryUI()
@@ -754,29 +771,31 @@ local function buildUI()
 	local placeBtn = Instance.new("TextButton")
 	placeBtn.AnchorPoint = Vector2.new(1, 0.5)
 	placeBtn.Position = UDim2.new(1, -10, 0.5, 0)
-	placeBtn.Size = UDim2.fromOffset(72, 34)
-	placeBtn.BackgroundColor3 = Color3.fromRGB(58, 178, 106)
-	placeBtn.Font = Enum.Font.GothamBold
+	placeBtn.Size = UDim2.fromOffset(72, 32)
+	placeBtn.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
+	placeBtn.Font = Enum.Font.SourceSansBold
 	placeBtn.Text = "Place"
 	placeBtn.TextColor3 = Color3.new(1, 1, 1)
-	placeBtn.TextSize = 13
+	placeBtn.TextSize = 15
 	placeBtn.Parent = bar
-	addCorner(placeBtn, 8)
+	local placeStroke = Instance.new("UIStroke")
+	placeStroke.Color = Color3.fromRGB(32, 82, 46)
+	placeStroke.Thickness = 1
+	placeStroke.Parent = placeBtn
 	placeBtn.Activated:Connect(submitPlace)
 	confirmPlaceButton = placeBtn
 
 	local cancelBtn = Instance.new("TextButton")
 	cancelBtn.AnchorPoint = Vector2.new(1, 0.5)
-	cancelBtn.Position = UDim2.new(0.56, -4, 0.5, 0)
-	cancelBtn.Size = UDim2.fromOffset(62, 34)
-	cancelBtn.BackgroundColor3 = Color3.fromRGB(168, 72, 72)
-	cancelBtn.Font = Enum.Font.GothamBold
+	cancelBtn.Position = UDim2.new(0.58, -4, 0.5, 0)
+	cancelBtn.Size = UDim2.fromOffset(58, 32)
+	cancelBtn.BackgroundColor3 = Color3.fromRGB(172, 66, 62)
+	cancelBtn.Font = Enum.Font.SourceSansBold
 	cancelBtn.Text = "Exit"
 	cancelBtn.TextColor3 = Color3.new(1, 1, 1)
-	cancelBtn.TextSize = 12
+	cancelBtn.TextSize = 14
 	cancelBtn.Visible = false
 	cancelBtn.Parent = bar
-	addCorner(cancelBtn, 8)
 	cancelBtn.Activated:Connect(function()
 		setEditMode(false)
 	end)
@@ -788,15 +807,18 @@ local function buildUI()
 	local editToggle = Instance.new("TextButton")
 	editToggle.Name = "EditLayoutButton"
 	editToggle.AnchorPoint = Vector2.new(1, 1)
-	editToggle.Position = UDim2.new(1, -18, 1, -18)
-	editToggle.Size = UDim2.fromOffset(118, 36)
-	editToggle.BackgroundColor3 = Color3.fromRGB(48, 62, 88)
-	editToggle.Font = Enum.Font.GothamBold
+	editToggle.Position = UDim2.new(1, -16, 1, -16)
+	editToggle.Size = UDim2.fromOffset(112, 34)
+	editToggle.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	editToggle.Font = Enum.Font.SourceSansBold
 	editToggle.Text = "Edit Layout"
-	editToggle.TextColor3 = Color3.fromRGB(240, 245, 255)
-	editToggle.TextSize = 13
+	editToggle.TextColor3 = Color3.fromRGB(34, 36, 40)
+	editToggle.TextSize = 15
 	editToggle.Parent = screenGui
-	addCorner(editToggle, 10)
+	local editStroke = Instance.new("UIStroke")
+	editStroke.Color = Color3.fromRGB(78, 80, 82)
+	editStroke.Thickness = 1.5
+	editStroke.Parent = editToggle
 	editToggle.Activated:Connect(function()
 		setEditMode(not isEditMode)
 	end)
