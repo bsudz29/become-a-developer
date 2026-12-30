@@ -1,0 +1,48 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+
+# Roblox Studio place & lock files (maps/builds live in Team Create)
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+*.rbxmx.lock
+
+# Rojo / Luau generated files
+sourcemap.json
+*.sourcemap.json
+
+# Local-only Obsidian configs, symlinks, and machine-specific notes
+.obsidian/
+obsidian-local/
+local-notes/
+*.local.md
+AGENTS.local.md
+CLAUDE.local.md
+
+# Temporary AI, editor, and environment cache files
+.env
+.env.local
+.cache/
+.claude/settings.local.json
+.claude/worktrees/
+.codex/
+.antigravity/
+.idea/
+.vscode/settings.local.json
+.vscode/*.log
+*.log
+*.swp
+*.swo
+*~
+tmp/

@@ -1,0 +1,33 @@
+# References
+
+Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here for inspiration. AI assistants can categorize, summarize, and turn entries into actionable implementation tasks for [`game-plan.md`](../game-plan.md).
+
+## Entry Template
+
+```markdown
+### [Short Title]
+- **Link:** <url>
+- **Source:** TikTok / Instagram / Web / Screenshot
+- **Summary:** What it shows and why it fits the game.
+- **Breakdown:** Key mechanic, UI layout, or visual details to capture.
+- **Implementation Ideas:** Concrete next steps or tasks.
+- **Status:** Logged | Planned | In Progress | Done
+```
+
+---
+
+## UI Examples
+
+<!-- Paste HUD, menu, shop, inventory, animation, and UX inspiration here. -->
+
+---
+
+## 3D Models / Visuals
+
+<!-- Paste environment, lighting, VFX, character, prop, and art-style inspiration here. -->
+
+---
+
+## Gameplay Mechanics
+
+<!-- Paste core loop, progression, interaction, combat, economy, and game-feel inspiration here. -->
