@@ -16,7 +16,7 @@ Instead of copy-pasting prompts back and forth:
 
 | Item | Exact Name / Tag / Attribute | Notes |
 | --- | --- | --- |
-| Starter plot template | `ServerStorage.StarterPlot` (Model) | Pivot centered on floor; contains `Shack`, `Computer`, `Server`, optional `Battery`, `EntranceSpawn`. |
+| Starter plot template | `ServerStorage.StarterPlot` (Model) | The starter garage has a 24 × 20 stud floor, 11-stud walls, and a wide roll-up entrance. The floor-center pivot and `Shack`, `Computer`, `Server`, `Battery`, and `EntranceSpawn` names are retained. |
 | Plot spawns | `Workspace.PlotSpawns` (Folder) | Anchored, transparent, non-collidable `BasePart` markers (`Plot1`, `Plot2`, ...) facing the doorway direction. |
 | Computer monitor | `Computer` → `Screen` (`BasePart`) | Front glass faces the doorway. The bezel and translucent corner crack are separate geometry. |
 | Wall power | `StarterPlot.WallSources.PowerSource` | `DeviceType = Outlet`, `DeviceId = wall_power_1`, `IsPowerSource = true`. Power outputs `pwr_1`, `pwr_2`, `pwr_3`. |
@@ -25,7 +25,7 @@ Instead of copy-pasting prompts back and forth:
 | Wiring ports | Tag: `WiringPort` on `Attachment`; Attributes: `PortId` (`string`), `PortType` (`Power` / `Ethernet`) | Optional starter edge: `PrewiredTo = "deviceId:portId"` and `PrewiredLocked = true` on one end. Leave `Computer` ↔ `Server` Ethernet empty! |
 | Store displays | Tag: `StoreDisplay` on display `Part`/`Model`; Attribute: `ItemId` (`string`) | Valid IDs: `starter_server`, `network_switch`, `power_outlet` (from `src/shared/Catalog.luau`). Client auto-adds `ProximityPrompt`. |
 | Hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `StarterServer`, `BasicSwitch`, and `SpareOutlet` have bottom-center pivots and local `-Z` fronts. The server and switch jacks face `-Z`. The outlet's sockets face up (`+Y`), with its indicator on the `-Z` edge. |
-| Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 10.7 × 6.05 stud walkable floor area inside `StarterPlot`. |
+| Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
 ---
 
@@ -43,9 +43,9 @@ Instead of copy-pasting prompts back and forth:
 - [x] Refinished `Workspace.HardwareStore` with clearer glazing, lit display plinths, shelf lighting, and unobstructed aisles. Retained the three `StoreDisplay` tags and catalog IDs.
 - [x] Set and verified bottom pivots and local forward direction on all three hardware templates.
 
-**New Round 2.1 Builder tasks (from latest playtest):**
-- [ ] **Overhaul `Workspace.HardwareStore` lighting & look (urgent):** The store currently reads **way too bright / blown-out** and rough visually. Dial back interior `PointLight`/`SpotLight`/`SurfaceLight` brightness and range significantly, cut harsh white `Neon` strips/glare, and switch to a grounded modern tech-shop palette (matte charcoal/slate walls & floor, warm wood shelving/accents, subtle recessed soft lighting — think cozy Micro Center / clean PC shop, not a blinding white box). Check exterior & interior screenshots via Studio MCP before finishing! Keep `StoreDisplay` tags and `ItemId` attributes intact.
-- [ ] **Expand starter plot into a small starter garage (less cramped!):** The current `14 × 12` wooden shack feels too tight for placing extra servers, switches, outlets, and moving equipment in Edit Mode. Expand `ServerStorage.StarterPlot` into a roomier small garage (~`24 × 20` studs, ~`11`-stud walls, wide open doorway or partially raised garage door), update `PlacementBounds` to match the open floor area, and give the potato, computer, starter server, and wall sources comfortable breathing room. Keep all existing model names, `WiringPort` tags, `DeviceId`s, and `PortId`s intact!
+**Completed in Round 2.1:**
+- [x] **Hardware store lighting and finishes:** Replaced harsh ceiling and shelf strips with softer recessed lights and refinished the store in matte charcoal, slate, and warm wood. Checked Studio MCP exterior and interior captures. All three existing display IDs still generate Inspect prompts.
+- [x] **Starter garage expansion:** Expanded `ServerStorage.StarterPlot` to 24 × 20 studs with 11-stud walls, a raised roll-up door, and a 21 × 13.2 stud placement area. Moved the existing equipment and wall units around the open floor. Preserved the device models, wiring tags, IDs, starter prewires, and both plot markers. The longest tested wall-source cable run is 16.32 studs within the 18-stud reach limit.
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
@@ -59,6 +59,7 @@ Instead of copy-pasting prompts back and forth:
 **Next tests and follow-ups:**
 - [x] **Dedicated source smoke test:** `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`. Connecting the PC and starter server through `wall_network_1:eth_1` and `eth_2` brought the server online.
 - [ ] **Dedicated source onboarding:** Use the wall IDs and ports listed above when adding an onboarding step for the wall-source route.
+- [ ] **Keep wall-mounted units fixed in Edit Layout:** The solo test accepted `RequestMoveDevice` for `wall_power_1` and moved it onto the floor. Exclude both `StarterPlot.WallSources` units from the edit selection and enforce the same restriction on the server.
 - [ ] **Cable routing polish:** The direct PC-to-server Ethernet beam visibly crosses the desk edge. Include this run when testing cable routing around furniture.
 - [ ] **2-player joint playtest:** Verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
 
@@ -66,6 +67,7 @@ Instead of copy-pasting prompts back and forth:
 
 ## Recent Handoff Log
 
+- **Team Create version 18 (Builder):** Saved the softer hardware store and expanded starter garage. Solo-tested the store walk, wall-source route, and buying, placing, and moving a server beyond the old bounds. Dry-fit both garage clones with 16 studs between the floor edges.
 - **Team Create version 15 (Builder):** Saved Round 2 upgrades through Studio MCP. Solo checks covered starter prewires, the wall-source route, store access, and buying and placing a server with a 90° rotation.
 - **`e14b924` (Coder):** Added the full-screen PC OS, animated obby preview, rotation fix, and Layout Edit Mode.
 - **`17a8c6a` (Builder/Codex):** Finalized `game-plan.md` with animated obby preview + single **Update Game** button driven by published server version.
