@@ -30,11 +30,11 @@ Instead of copy-pasting prompts back and forth:
 ## Coder → Builder Queue (Team Create / MCP)
 
 - [x] Build `StarterPlot` shack graybox and store in `ServerStorage.StarterPlot` with `Workspace.PlotSpawns`.
-- [ ] **Computer screen check:** Confirm the monitor glass part inside `ServerStorage.StarterPlot.Computer` is named `Screen` and faces the doorway/desk front (keep crack decal subtle so center text is readable).
-- [ ] **Walk-in hardware store:** Build near the plots (accessible from the start) with labeled sections for CPUs, GPUs, RAM, Servers & Racks, Networking Gear & Cables, Power Equipment, and Cooling. Put starter gear near the entrance.
-- [ ] **First store display (required):** Tag the starter server display with `StoreDisplay` and set Attribute `ItemId = "starter_server"`. (Optionally add `network_switch` and `power_outlet` displays too.)
-- [ ] **Optional `ServerStorage.HardwareTemplates`:** Create `StarterServer` (and optionally `BasicSwitch`, `SpareOutlet`) Models with `WiringPort`-tagged attachments (`pwr_in`, `eth_1`, etc.).
-- [ ] **Optional `PlacementBounds`:** Add a transparent, non-collidable, anchored `PlacementBounds` part inside `ServerStorage.StarterPlot` matching the walkable floor where players can place extra servers.
+- [x] **Computer screen check:** `ServerStorage.StarterPlot.Computer.Screen` faces the doorway. The translucent corner crack and `MonitorBezel` have distinct names so the controller selects the glass.
+- [x] **Walk-in hardware store:** `Workspace.HardwareStore` is straight ahead of the starting plots, with seven labeled departments and the starter gear inside the entrance.
+- [x] **Store displays:** Each product chassis carries `StoreDisplay` and its catalog `ItemId` (`starter_server`, `network_switch`, or `power_outlet`). The client supplies all three Inspect prompts.
+- [x] **Hardware templates:** `ServerStorage.HardwareTemplates` contains `StarterServer`, `BasicSwitch`, and `SpareOutlet` with tagged wiring ports.
+- [x] **Placement bounds:** `ServerStorage.StarterPlot.PlacementBounds` defines a 10.7 × 6.05 stud placement area in the open part of the shack floor.
 
 ---
 
@@ -42,12 +42,13 @@ Instead of copy-pasting prompts back and forth:
 
 <!-- Add finished Studio notes, exact part names, bugs spotted in playtests, or new code tasks here. -->
 
-- *(None yet — log anything the Coder should hook up after building the store or playtesting the monitor!)*
+- **Joint playtest:** Verify both players can inspect the store, buy hardware independently, and wire their upgrades on their own plots. The solo test confirmed the `SurfaceGui` mounts on the front of `Computer.Screen`, all three Inspect prompts appear, and a starter server bought with hosting earnings can be carried back and placed flush with the floor with both ports intact.
 
 ---
 
 ## Recent Handoff Log
 
+- **Team Create version 12 (Builder):** Saved the walk-in store, monitor prep, three hardware templates, and placement bounds using Studio MCP.
 - **`f74d847` (Coder):** Added `ComputerScreenController` (interactive `SurfaceGui` on `Computer.Screen` + `Use Computer` zoom prompt), replaced HUD's publish button with a computer prompt, and added server-validated `PublishGame`, `ReleaseUpdate`, and `UpgradeGame` in `HostingService`.
 - **`9bf3fb1` (Coder):** Added `Catalog.luau`, `StoreService.luau`, `PlacementController.luau`, and `WiringService.RegisterDevice` for the walk-in hardware store MVP.
 - **`6c05acf` (Coder):** Added `EconomyService`, `HostingService`, `StatusHUDController`, and port shape/icon cues (`⚡` square / `E` circle).
