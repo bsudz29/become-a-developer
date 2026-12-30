@@ -4,6 +4,7 @@ export type ObbyFeature = {
 	version: number,
 	id: string,
 	name: string,
+	expansion: string,
 	summary: string,
 }
 
@@ -12,37 +13,71 @@ local FEATURES: { ObbyFeature } = {
 		version = 1,
 		id = "base_course",
 		name = "Base Obby",
-		summary = "Classic jump platforms from spawn to the finish pad.",
+		expansion = "Starter Course",
+		summary = "Three classic platforms from spawn to the finish pad.",
 	},
 	{
 		version = 2,
 		id = "moving_platform",
 		name = "Moving Platform",
-		summary = "Adds a sliding bridge over the main gap.",
+		expansion = "Starter Course",
+		summary = "Adds a sliding yellow bridge across the first gap.",
 	},
 	{
 		version = 3,
 		id = "laser_bar",
 		name = "Laser Sweeper",
-		summary = "Adds a glowing hazard bar players jump over.",
+		expansion = "Obstacle Wing",
+		summary = "Adds a glowing hazard bar players jump over mid-course.",
 	},
 	{
 		version = 4,
 		id = "checkpoint_flag",
 		name = "Checkpoint Flag",
-		summary = "Adds a mid-course checkpoint pad and waving flag.",
+		expansion = "Obstacle Wing",
+		summary = "Adds a checkpoint pad that flips green when crossed.",
 	},
 	{
 		version = 5,
 		id = "mini_menu",
-		name = "In-Game HUD",
-		summary = "Adds a mini stage counter and menu bar inside the preview.",
+		name = "Stage Counter HUD",
+		expansion = "Obstacle Wing",
+		summary = "Adds a live stage counter overlay inside the preview.",
 	},
 	{
 		version = 6,
 		id = "speed_pad",
 		name = "Speed Boost Pad",
-		summary = "Adds a glowing boost strip near the final jump.",
+		expansion = "Obstacle Wing",
+		summary = "Adds a boost strip that speeds up the runner.",
+	},
+	{
+		version = 7,
+		id = "elevated_stairs",
+		name = "Sky Stairs",
+		expansion = "Sky Wing",
+		summary = "Expands upward with floating steps above the finish pad.",
+	},
+	{
+		version = 8,
+		id = "spinner_hazard",
+		name = "Spinning Bumper",
+		expansion = "Sky Wing",
+		summary = "Adds a rotating bumper obstacle on the upper deck.",
+	},
+	{
+		version = 9,
+		id = "finish_arch",
+		name = "Victory Arch",
+		expansion = "Sky Wing",
+		summary = "Adds a truss archway framing the upper course.",
+	},
+	{
+		version = 10,
+		id = "crown_island",
+		name = "Crown Island",
+		expansion = "Grand Finale",
+		summary = "Adds a high floating island with a spinning gold crown.",
 	},
 }
 
@@ -63,8 +98,9 @@ local function getFeatureForVersion(version: number): ObbyFeature
 	return {
 		version = version,
 		id = `content_pack_{version}`,
-		name = `Bonus Stage #{version - #FEATURES}`,
-		summary = "Adds extra polish and replayable jumps to keep players coming back.",
+		name = `Bonus Island #{version - #FEATURES}`,
+		expansion = "Post-Launch",
+		summary = "Adds extra polish and draws more players to your obby.",
 	}
 end
 

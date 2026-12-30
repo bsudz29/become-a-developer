@@ -64,10 +64,11 @@ local Config = {
 	MAX_QUEUED_PLAYERS = 24,
 	STATUS_INDICATOR_MAX_DISTANCE = 32,
 
-	-- Interactive computer monitor: publish, updates, and game upgrades
+	-- Interactive computer monitor: publish, updates, and slower-paced update curve
 	COMPUTER_INTERACT_DISTANCE = 14,
-	BASE_UPDATE_COST = 20,
-	UPDATE_COST_STEP = 15,
+	BASE_UPDATE_COST = 45,
+	UPDATE_COST_STEP = 900,
+	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },
 	DEMAND_BONUS_PER_UPDATE = 1,
 	BASE_UPGRADE_COST = 35,
 	UPGRADE_COST_STEP = 30,

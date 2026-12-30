@@ -58,8 +58,12 @@ local function getOrCreateState(userId: number): PlayerHostingState
 end
 
 local function getUpdateCost(state: PlayerHostingState): number
-	local updatesReleased = math.max(0, state.version - 1)
-	return Config.BASE_UPDATE_COST + updatesReleased * Config.UPDATE_COST_STEP
+	local idx = math.max(1, state.version) -- v1->v2 uses index 1 ($45), v2->v3 uses index 2 ($110), ...
+	local costs = Config.UPDATE_COSTS
+	if idx <= #costs then
+		return costs[idx]
+	end
+	return costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
 end
 
 local function getUpgradeCost(state: PlayerHostingState): number

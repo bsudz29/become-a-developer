@@ -40,13 +40,33 @@ local BLUE_BTN = Color3.fromRGB(52, 108, 168)
 local RED_BTN = Color3.fromRGB(172, 66, 62)
 local DISABLED_BTN = Color3.fromRGB(168, 166, 158)
 
--- Exact single-source-of-truth obby geometry (normalized 0..1 inside stage)
-local TOP_Y = 0.75
-local PLAT_H = 0.08
-local SPAWN_X0, SPAWN_X1 = 0.04, 0.22
-local MID_X0, MID_X1 = 0.42, 0.66
-local FINISH_X0, FINISH_X1 = 0.78, 0.96
-local MOVING_W = 0.12
+-- 3D obby course refs (all positions derived from these constants)
+type RunnerSegment = {
+	kind: "run" | "jump" | "ride" | "celebrate",
+	duration: number,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	jumpH: number,
+	stageNum: number,
+}
+
+type RunnerRig = {
+	head: Part,
+	torso: Part,
+	leftArm: Part,
+	rightArm: Part,
+	leftLeg: Part,
+	rightLeg: Part,
+}
+
+local SPAWN_X0, SPAWN_X1 = 0, 8
+local MID_X0, MID_X1 = 16, 30
+local FINISH_X0, FINISH_X1 = 36, 44
+local MOVING_W = 5
+local UPPER_X0, UPPER_X1, UPPER_Y = 64, 74, 7.5
+local CROWN_X0, CROWN_X1, CROWN_Y = 79, 89, 9.5
 
 -- 3D monitor refs
 local mountedComputer: Model? = nil
@@ -79,21 +99,27 @@ local osUpdateCostLabel: TextLabel? = nil
 local osNextFeatureLabel: TextLabel? = nil
 local osFeedbackLabel: TextLabel? = nil
 
--- Animated obby preview refs
+-- 3D ViewportFrame preview refs
 local previewAnimConn: RBXScriptConnection? = nil
 local previewTime = 0
+local previewCourseVersion = 1
+local previewSegments: { RunnerSegment } = {}
+local previewTotalDuration = 1
+local previewViewport: ViewportFrame? = nil
+local previewWorld: WorldModel? = nil
+local previewCamera: Camera? = nil
+local previewCameraPos = Vector3.new(6, 7.5, 22)
+local previewRunner: RunnerRig? = nil
+local movingPart: Part? = nil
+local laserPart: Part? = nil
+local checkpointFlagPart: Part? = nil
+local spinnerPart: Part? = nil
+local crownPart: Part? = nil
 local previewNewBadge: TextLabel? = nil
+local previewExpansionLabel: TextLabel? = nil
 local previewFeatureList: TextLabel? = nil
-local movingPlatformFrame: Frame? = nil
-local laserBarFrame: Frame? = nil
-local checkpointGroup: Frame? = nil
-local checkpointFlag: Frame? = nil
 local miniMenuBar: Frame? = nil
 local miniStageLabel: TextLabel? = nil
-local speedPadFrame: Frame? = nil
-local runnerFrame: Frame? = nil
-local leftLegFrame: Frame? = nil
-local rightLegFrame: Frame? = nil
 local celebrationBadge: TextLabel? = nil
 
 local SIDE_FACES: { Enum.NormalId } = {
@@ -148,191 +174,355 @@ local function stopPreviewAnimation()
 	end
 end
 
--- Every takeoff and landing coordinate comes directly from SPAWN_*, MID_*, FINISH_*, and MOVING_W
--- so the runner's feet never miss a platform or walk on air.
+local function makeCoursePart(
+	parent: Instance,
+	name: string,
+	size: Vector3,
+	cframe: CFrame,
+	color: Color3,
+	material: Enum.Material?
+): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color
+	part.Material = material or Enum.Material.SmoothPlastic
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+local function makePlatform(parent: Instance, name: string, x0: number, x1: number, topY: number, color: Color3, depth: number?): Part
+	local width = x1 - x0
+	local height = 1.4
+	return makeCoursePart(
+		parent,
+		name,
+		Vector3.new(width, height, depth or 7),
+		CFrame.new((x0 + x1) * 0.5, topY - height * 0.5, 0),
+		color,
+		Enum.Material.Plastic
+	)
+end
+
+local function buildRunnerRig(parent: Instance): RunnerRig
+	local model = Instance.new("Model")
+	model.Name = "ObbyRunner"
+	model.Parent = parent
+
+	local skin = Color3.fromRGB(240, 204, 96)
+	local shirt = Color3.fromRGB(58, 118, 182)
+	local pants = Color3.fromRGB(62, 72, 84)
+
+	local function limb(name: string, size: Vector3, color: Color3): Part
+		return makeCoursePart(model, name, size, CFrame.identity, color, Enum.Material.SmoothPlastic)
+	end
+
+	return {
+		head = limb("Head", Vector3.new(1.2, 1.2, 1.2), skin),
+		torso = limb("Torso", Vector3.new(1.0, 2.0, 2.0), shirt),
+		leftArm = limb("LeftArm", Vector3.new(0.85, 1.9, 0.85), skin),
+		rightArm = limb("RightArm", Vector3.new(0.85, 1.9, 0.85), skin),
+		leftLeg = limb("LeftLeg", Vector3.new(0.9, 2.0, 0.9), pants),
+		rightLeg = limb("RightLeg", Vector3.new(0.9, 2.0, 0.9), pants),
+	}
+end
+
+local function poseRunner(rig: RunnerRig, footX: number, footY: number, legSwing: number, celebrate: boolean)
+	-- Runner faces +X; torso spans Z width
+	local rootPos = Vector3.new(footX, footY, 0)
+	rig.torso.CFrame = CFrame.new(rootPos + Vector3.new(0, 3.0, 0))
+	rig.head.CFrame = CFrame.new(rootPos + Vector3.new(0, 4.6, 0))
+
+	local legPivotL = CFrame.new(rootPos + Vector3.new(0, 2.0, -0.5)) * CFrame.Angles(0, 0, legSwing)
+	rig.leftLeg.CFrame = legPivotL * CFrame.new(0, -1.0, 0)
+	local legPivotR = CFrame.new(rootPos + Vector3.new(0, 2.0, 0.5)) * CFrame.Angles(0, 0, -legSwing)
+	rig.rightLeg.CFrame = legPivotR * CFrame.new(0, -1.0, 0)
+
+	local armAngleL = if celebrate then math.rad(155) else -legSwing
+	local armAngleR = if celebrate then math.rad(155) else legSwing
+	local armPivotL = CFrame.new(rootPos + Vector3.new(0, 3.85, -1.42)) * CFrame.Angles(0, 0, armAngleL)
+	rig.leftArm.CFrame = armPivotL * CFrame.new(0, -0.8, 0)
+	local armPivotR = CFrame.new(rootPos + Vector3.new(0, 3.85, 1.42)) * CFrame.Angles(0, 0, armAngleR)
+	rig.rightArm.CFrame = armPivotR * CFrame.new(0, -0.8, 0)
+end
+
+local function rebuildCourseForVersion(version: number)
+	if not previewWorld then
+		return
+	end
+	for _, child in previewWorld:GetChildren() do
+		child:Destroy()
+	end
+
+	movingPart = nil
+	laserPart = nil
+	checkpointFlagPart = nil
+	spinnerPart = nil
+	crownPart = nil
+	previewCourseVersion = version
+
+	local hasMoving = ObbyVersions.HasFeature(version, "moving_platform")
+	local hasLaser = ObbyVersions.HasFeature(version, "laser_bar")
+	local hasCheckpoint = ObbyVersions.HasFeature(version, "checkpoint_flag")
+	local hasSpeed = ObbyVersions.HasFeature(version, "speed_pad")
+	local hasStairs = ObbyVersions.HasFeature(version, "elevated_stairs")
+	local hasSpinner = ObbyVersions.HasFeature(version, "spinner_hazard")
+	local hasArch = ObbyVersions.HasFeature(version, "finish_arch")
+	local hasCrown = ObbyVersions.HasFeature(version, "crown_island")
+
+	-- Base platforms (always visible from v1.0)
+	makePlatform(previewWorld, "SpawnPlat", SPAWN_X0, SPAWN_X1, 0, Color3.fromRGB(132, 138, 146))
+	makeCoursePart(
+		previewWorld,
+		"SpawnTrim",
+		Vector3.new(SPAWN_X1 - SPAWN_X0, 0.25, 7.1),
+		CFrame.new((SPAWN_X0 + SPAWN_X1) * 0.5, 0.02, 0),
+		Color3.fromRGB(82, 174, 104)
+	)
+	makePlatform(previewWorld, "MidPlat", MID_X0, MID_X1, 0, Color3.fromRGB(196, 128, 76))
+	makePlatform(previewWorld, "FinishPlat", FINISH_X0, FINISH_X1, 0, Color3.fromRGB(82, 162, 104))
+
+	-- Build exact synchronized movement timeline from the platform edges
+	local segs: { RunnerSegment } = {
+		{ kind = "run", duration = 1.0, x0 = 1.5, y0 = 0, x1 = SPAWN_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 1 },
+	}
+
+	if hasMoving then
+		movingPart = makePlatform(previewWorld, "MovingPlat", 8.5, 8.5 + MOVING_W, 0, Color3.fromRGB(224, 182, 62), 6)
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = SPAWN_X1 - 0.8, y0 = 0, x1 = 10.6, y1 = 0, jumpH = 3.2, stageNum = 1 })
+		table.insert(segs, { kind = "ride", duration = 0.85, x0 = 10.6, y0 = 0, x1 = 13.4, y1 = 0, jumpH = 0, stageNum = 2 })
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 13.4, y0 = 0, x1 = MID_X0 + 1.0, y1 = 0, jumpH = 3.2, stageNum = 2 })
+	else
+		table.insert(segs, { kind = "jump", duration = 0.9, x0 = SPAWN_X1 - 0.8, y0 = 0, x1 = MID_X0 + 1.0, y1 = 0, jumpH = 4.6, stageNum = 2 })
+	end
+
+	-- Mid platform (hop cleanly over laser bar if unlocked)
+	if hasLaser then
+		laserPart = makeCoursePart(
+			previewWorld,
+			"LaserBar",
+			Vector3.new(0.45, 0.45, 7.2),
+			CFrame.new(22.5, 0.85, 0),
+			Color3.fromRGB(224, 58, 58),
+			Enum.Material.Neon
+		)
+		table.insert(segs, { kind = "run", duration = 0.6, x0 = MID_X0 + 1.0, y0 = 0, x1 = 20.0, y1 = 0, jumpH = 0, stageNum = 2 })
+		table.insert(segs, { kind = "jump", duration = 0.65, x0 = 20.0, y0 = 0, x1 = 25.0, y1 = 0, jumpH = 3.6, stageNum = 2 })
+		table.insert(segs, { kind = "run", duration = 0.55, x0 = 25.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
+	else
+		table.insert(segs, { kind = "run", duration = 1.4, x0 = MID_X0 + 1.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
+	end
+
+	if hasCheckpoint then
+		makeCoursePart(
+			previewWorld,
+			"CheckpointPole",
+			Vector3.new(0.32, 4.5, 0.32),
+			CFrame.new(27.0, 2.25, -2.5),
+			Color3.fromRGB(228, 232, 236)
+		)
+		checkpointFlagPart = makeCoursePart(
+			previewWorld,
+			"CheckpointFlag",
+			Vector3.new(1.8, 1.1, 0.2),
+			CFrame.new(27.9, 3.85, -2.5),
+			Color3.fromRGB(72, 128, 198)
+		)
+	end
+
+	if hasSpeed then
+		makeCoursePart(
+			previewWorld,
+			"SpeedPad",
+			Vector3.new(3.2, 0.18, 4.2),
+			CFrame.new(27.8, 0.09, 0),
+			Color3.fromRGB(64, 184, 218),
+			Enum.Material.Neon
+		)
+	end
+
+	-- Jump Gap 2 -> Finish
+	table.insert(segs, { kind = "jump", duration = 0.72, x0 = MID_X1 - 0.8, y0 = 0, x1 = FINISH_X0 + 1.2, y1 = 0, jumpH = 4.0, stageNum = 3 })
+
+	-- Sky Wing Expansion (v1.6+)
+	if hasStairs then
+		makePlatform(previewWorld, "Step1", 46, 50, 2.5, Color3.fromRGB(162, 196, 224), 6)
+		makePlatform(previewWorld, "Step2", 52, 56, 5.0, Color3.fromRGB(142, 184, 222), 6)
+		makePlatform(previewWorld, "Step3", 58, 62, 7.5, Color3.fromRGB(122, 172, 218), 6)
+		makePlatform(previewWorld, "UpperDeck", UPPER_X0, UPPER_X1, UPPER_Y, Color3.fromRGB(98, 152, 198), 7)
+
+		table.insert(segs, { kind = "run", duration = 0.5, x0 = FINISH_X0 + 1.2, y0 = 0, x1 = FINISH_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 3 })
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = FINISH_X1 - 0.8, y0 = 0, x1 = 48, y1 = 2.5, jumpH = 3.2, stageNum = 4 })
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 48, y0 = 2.5, x1 = 54, y1 = 5.0, jumpH = 3.2, stageNum = 4 })
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 54, y0 = 5.0, x1 = 60, y1 = 7.5, jumpH = 3.2, stageNum = 4 })
+		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 60, y0 = 7.5, x1 = UPPER_X0 + 1.5, y1 = UPPER_Y, jumpH = 2.8, stageNum = 4 })
+
+		if hasSpinner then
+			spinnerPart = makeCoursePart(
+				previewWorld,
+				"SpinnerBar",
+				Vector3.new(6.0, 0.5, 0.5),
+				CFrame.new(69, UPPER_Y + 0.9, 0),
+				Color3.fromRGB(232, 128, 48),
+				Enum.Material.SmoothPlastic
+			)
+			table.insert(segs, { kind = "jump", duration = 0.85, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 3.8, stageNum = 5 })
+		else
+			table.insert(segs, { kind = "run", duration = 0.9, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 0, stageNum = 5 })
+		end
+
+		if hasArch then
+			makeCoursePart(previewWorld, "ArchLeft", Vector3.new(0.7, 7.5, 0.7), CFrame.new(73, UPPER_Y + 3.75, -3.2), Color3.fromRGB(230, 232, 236))
+			makeCoursePart(previewWorld, "ArchRight", Vector3.new(0.7, 7.5, 0.7), CFrame.new(73, UPPER_Y + 3.75, 3.2), Color3.fromRGB(230, 232, 236))
+			makeCoursePart(previewWorld, "ArchTop", Vector3.new(0.8, 0.8, 7.2), CFrame.new(73, UPPER_Y + 7.4, 0), Color3.fromRGB(224, 182, 62))
+		end
+
+		if hasCrown then
+			makePlatform(previewWorld, "CrownIsland", CROWN_X0, CROWN_X1, CROWN_Y, Color3.fromRGB(218, 176, 62), 7)
+			crownPart = makeCoursePart(
+				previewWorld,
+				"CrownTrophy",
+				Vector3.new(2.2, 1.4, 2.2),
+				CFrame.new(84, CROWN_Y + 3.2, 0),
+				Color3.fromRGB(245, 204, 68),
+				Enum.Material.Metal
+			)
+			table.insert(segs, { kind = "jump", duration = 0.75, x0 = UPPER_X1 - 1.5, y0 = UPPER_Y, x1 = CROWN_X0 + 2.0, y1 = CROWN_Y, jumpH = 4.0, stageNum = 5 })
+			table.insert(segs, { kind = "run", duration = 0.45, x0 = CROWN_X0 + 2.0, y0 = CROWN_Y, x1 = CROWN_X0 + 5.0, y1 = CROWN_Y, jumpH = 0, stageNum = 5 })
+			table.insert(segs, { kind = "celebrate", duration = 1.1, x0 = CROWN_X0 + 5.0, y0 = CROWN_Y, x1 = CROWN_X0 + 5.0, y1 = CROWN_Y, jumpH = 0, stageNum = 5 })
+		else
+			table.insert(segs, { kind = "celebrate", duration = 1.0, x0 = UPPER_X1 - 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 0, stageNum = 5 })
+		end
+	else
+		table.insert(segs, { kind = "run", duration = 0.45, x0 = FINISH_X0 + 1.2, y0 = 0, x1 = FINISH_X0 + 4.4, y1 = 0, jumpH = 0, stageNum = 3 })
+		table.insert(segs, { kind = "celebrate", duration = 1.0, x0 = FINISH_X0 + 4.4, y0 = 0, x1 = FINISH_X0 + 4.4, y1 = 0, jumpH = 0, stageNum = 3 })
+	end
+
+	previewSegments = segs
+	local total = 0
+	for _, seg in segs do
+		total += seg.duration
+	end
+	previewTotalDuration = math.max(1, total)
+	previewRunner = buildRunnerRig(previewWorld)
+	previewTime = 0
+	previewCameraPos = Vector3.new(6, 7.5, 22)
+end
+
 local function startPreviewAnimation()
 	stopPreviewAnimation()
 	previewAnimConn = RunService.RenderStepped:Connect(function(dt: number)
-		if not isOSOpen or not runnerFrame or not (osPubPage and osPubPage.Visible) then
+		if not isOSOpen or not previewRunner or not previewCamera or not (osPubPage and osPubPage.Visible) then
 			return
 		end
 
-		local version = if latestSnapshot then latestSnapshot.version else 1
-		local hasMoving = ObbyVersions.HasFeature(version, "moving_platform")
-		local hasLaser = ObbyVersions.HasFeature(version, "laser_bar")
-		local hasCheckpoint = ObbyVersions.HasFeature(version, "checkpoint_flag")
-		local hasSpeed = ObbyVersions.HasFeature(version, "speed_pad")
-		local hasMenu = ObbyVersions.HasFeature(version, "mini_menu")
+		local speedMult = if ObbyVersions.HasFeature(previewCourseVersion, "speed_pad") then 1.22 else 1.0
+		previewTime = (previewTime + dt * speedMult) % previewTotalDuration
 
-		local speedMult = if hasSpeed then 1.18 else 1.0
-		previewTime = (previewTime + dt * 0.22 * speedMult) % 1.0
-		local t = previewTime
-
-		local x = SPAWN_X0 + 0.04
-		local y = TOP_Y
-		local airborne = false
-		local stageNum = 1
-
-		-- Moving platform travels smoothly inside Gap 1 [0.23, 0.41]
-		local movingCenterX = 0.32
-		if t < 0.22 then
-			-- Run across Spawn platform to right edge
-			local u = t / 0.22
-			x = lerp(SPAWN_X0 + 0.04, SPAWN_X1 - 0.02, u)
-			y = TOP_Y
-			movingCenterX = 0.28
-		elseif hasMoving then
-			if t < 0.32 then
-				-- Jump onto left side of moving platform (center at 0.28)
-				local u = (t - 0.22) / 0.10
-				movingCenterX = 0.28
-				x = lerp(SPAWN_X1 - 0.02, movingCenterX, u)
-				y = TOP_Y - math.sin(u * math.pi) * 0.13
-				airborne = true
-			elseif t < 0.42 then
-				-- Ride moving platform cleanly from 0.28 -> 0.36
-				local u = (t - 0.32) / 0.10
-				movingCenterX = lerp(0.28, 0.36, u)
-				x = movingCenterX
-				y = TOP_Y
-				stageNum = 2
-			elseif t < 0.50 then
-				-- Jump from moving platform (at 0.36) onto Mid platform
-				local u = (t - 0.42) / 0.08
-				movingCenterX = 0.36
-				x = lerp(movingCenterX, MID_X0 + 0.02, u)
-				y = TOP_Y - math.sin(u * math.pi) * 0.13
-				airborne = true
-				stageNum = 2
-			elseif t < 0.72 then
-				-- Cross Mid platform (hopping over laser if unlocked)
-				local u = (t - 0.50) / 0.22
-				x = lerp(MID_X0 + 0.02, MID_X1 - 0.02, u)
-				if hasLaser and u > 0.22 and u < 0.54 then
-					local ju = (u - 0.22) / 0.32
-					y = TOP_Y - math.sin(ju * math.pi) * 0.15
-					airborne = true
-				else
-					y = TOP_Y
-				end
-				movingCenterX = lerp(0.36, 0.28, u)
-				stageNum = 2
-			elseif t < 0.84 then
-				-- Jump from Mid platform onto Finish platform
-				local u = (t - 0.72) / 0.12
-				x = lerp(MID_X1 - 0.02, FINISH_X0 + 0.04, u)
-				y = TOP_Y - math.sin(u * math.pi) * 0.16
-				airborne = true
-				movingCenterX = 0.28
-				stageNum = 3
-			else
-				-- Run to center of Finish and hop in place
-				local u = (t - 0.84) / 0.16
-				x = lerp(FINISH_X0 + 0.04, FINISH_X0 + 0.11, math.min(1, u * 1.8))
-				local hop = if u > 0.5 then math.abs(math.sin((u - 0.5) * math.pi * 4)) * 0.06 else 0
-				y = TOP_Y - hop
-				airborne = hop > 0.015
-				movingCenterX = 0.28
-				stageNum = 4
+		local elapsed = previewTime
+		local activeSeg: RunnerSegment = previewSegments[1]
+		local localT = 0
+		for _, seg in previewSegments do
+			if elapsed <= seg.duration then
+				activeSeg = seg
+				localT = elapsed / seg.duration
+				break
 			end
-		else
-			-- Base course without moving platform: clean arc from Spawn straight to Mid
-			if t < 0.42 then
-				local u = (t - 0.22) / 0.20
-				x = lerp(SPAWN_X1 - 0.02, MID_X0 + 0.02, u)
-				y = TOP_Y - math.sin(u * math.pi) * 0.18
-				airborne = true
-				stageNum = 2
-			elseif t < 0.70 then
-				local u = (t - 0.42) / 0.28
-				x = lerp(MID_X0 + 0.02, MID_X1 - 0.02, u)
-				if hasLaser and u > 0.22 and u < 0.54 then
-					local ju = (u - 0.22) / 0.32
-					y = TOP_Y - math.sin(ju * math.pi) * 0.15
-					airborne = true
-				else
-					y = TOP_Y
-				end
-				stageNum = 2
-			elseif t < 0.84 then
-				local u = (t - 0.70) / 0.14
-				x = lerp(MID_X1 - 0.02, FINISH_X0 + 0.04, u)
-				y = TOP_Y - math.sin(u * math.pi) * 0.16
-				airborne = true
-				stageNum = 3
-			else
-				local u = (t - 0.84) / 0.16
-				x = lerp(FINISH_X0 + 0.04, FINISH_X0 + 0.11, math.min(1, u * 1.8))
-				local hop = if u > 0.5 then math.abs(math.sin((u - 0.5) * math.pi * 4)) * 0.06 else 0
-				y = TOP_Y - hop
-				airborne = hop > 0.015
-				stageNum = 4
-			end
+			elapsed -= seg.duration
 		end
 
-		runnerFrame.Position = UDim2.fromScale(x, y)
+		local x = lerp(activeSeg.x0, activeSeg.x1, localT)
+		local y = lerp(activeSeg.y0, activeSeg.y1, localT)
+		local celebrate = activeSeg.kind == "celebrate"
+		local swing = 0
 
-		if leftLegFrame and rightLegFrame then
-			local swing = if airborne then 18 else math.sin(t * 56) * 24
-			leftLegFrame.Rotation = swing
-			rightLegFrame.Rotation = -swing
+		if activeSeg.kind == "jump" then
+			y += math.sin(localT * math.pi) * activeSeg.jumpH
+			swing = math.rad(24)
+		elseif activeSeg.kind == "run" then
+			swing = math.sin(previewTime * 11) * math.rad(34)
+		elseif celebrate then
+			y += math.abs(math.sin(localT * math.pi * 3)) * 1.4
 		end
 
-		if movingPlatformFrame and movingPlatformFrame.Visible then
-			movingPlatformFrame.Position = UDim2.fromScale(movingCenterX - MOVING_W * 0.5, TOP_Y)
+		poseRunner(previewRunner, x, y, swing, celebrate)
+
+		-- Moving platform stays directly beneath the runner during ride segments
+		if movingPart then
+			local mCenter = if activeSeg.kind == "ride"
+				then x
+				elseif x < 10.6 then 10.6
+				else 13.4
+			movingPart.CFrame = CFrame.new(mCenter, -0.7, 0)
 		end
 
-		if laserBarFrame and laserBarFrame.Visible then
-			local pulse = 0.5 + 0.5 * math.sin(t * math.pi * 8)
-			laserBarFrame.BackgroundTransparency = pulse * 0.25
-		end
-
-		if checkpointFlag and checkpointGroup and checkpointGroup.Visible and hasCheckpoint then
-			checkpointFlag.BackgroundColor3 = if x >= 0.585
+		-- Checkpoint flips green once runner passes x=27
+		if checkpointFlagPart then
+			checkpointFlagPart.Color = if x >= 27.0
 				then Color3.fromRGB(64, 178, 92)
 				else Color3.fromRGB(72, 128, 198)
 		end
 
-		if miniStageLabel and miniMenuBar and miniMenuBar.Visible and hasMenu then
-			miniStageLabel.Text = `Stage {stageNum} / 4`
+		-- Laser gently pulses
+		if laserPart then
+			laserPart.Transparency = 0.08 + 0.18 * (0.5 + 0.5 * math.sin(previewTime * 8))
+		end
+
+		-- Upper deck spinning bumper
+		if spinnerPart then
+			spinnerPart.CFrame = CFrame.new(69, UPPER_Y + 0.9, 0) * CFrame.Angles(0, previewTime * 2.2, 0)
+		end
+
+		-- Crown gently bobs and rotates
+		if crownPart then
+			crownPart.CFrame = CFrame.new(84, CROWN_Y + 3.0 + math.sin(previewTime * 3) * 0.45, 0)
+				* CFrame.Angles(0, previewTime * 1.8, 0)
+		end
+
+		-- Smooth 3/4 following camera that pulls back slightly as course expands upward
+		local extraDist = if ObbyVersions.HasFeature(previewCourseVersion, "elevated_stairs") then 4.5 else 0
+		local desiredPos = Vector3.new(x + 2.5, y + 7.5, 22 + extraDist)
+		previewCameraPos = previewCameraPos:Lerp(desiredPos, math.min(1, dt * 6))
+		previewCamera.CFrame = CFrame.lookAt(previewCameraPos, Vector3.new(x + 1.5, y + 2.4, 0))
+
+		if miniStageLabel and miniMenuBar and miniMenuBar.Visible then
+			local totalStages = if ObbyVersions.HasFeature(previewCourseVersion, "elevated_stairs") then 5 else 3
+			miniStageLabel.Text = `Stage {math.min(totalStages, activeSeg.stageNum)} / {totalStages}`
 		end
 
 		if celebrationBadge then
-			celebrationBadge.Visible = t >= 0.88
+			celebrationBadge.Visible = celebrate
 		end
 	end)
 end
 
 local function refreshObbyPreviewFeatures(version: number, isNewUpgrade: boolean)
-	if not previewNewBadge or not previewFeatureList then
-		return
-	end
+	rebuildCourseForVersion(version)
 
-	if movingPlatformFrame then
-		movingPlatformFrame.Visible = ObbyVersions.HasFeature(version, "moving_platform")
-	end
-	if laserBarFrame then
-		laserBarFrame.Visible = ObbyVersions.HasFeature(version, "laser_bar")
-	end
-	if checkpointGroup then
-		checkpointGroup.Visible = ObbyVersions.HasFeature(version, "checkpoint_flag")
-	end
 	if miniMenuBar then
 		miniMenuBar.Visible = ObbyVersions.HasFeature(version, "mini_menu")
 	end
-	if speedPadFrame then
-		speedPadFrame.Visible = ObbyVersions.HasFeature(version, "speed_pad")
-	end
 
 	local latestFeature = ObbyVersions.GetFeatureForVersion(version)
-	local prefix = if isNewUpgrade then "New in" else "Latest:"
-	previewNewBadge.Text = ` {prefix} {ObbyVersions.FormatVersion(version)} — {latestFeature.name} `
-
-	local names: { string } = {}
-	for _, feature in ObbyVersions.GetUnlockedFeatures(version) do
-		table.insert(names, feature.name)
+	if previewNewBadge then
+		local prefix = if isNewUpgrade then "Added in" else "Latest:"
+		previewNewBadge.Text = ` {prefix} {ObbyVersions.FormatVersion(version)} — {latestFeature.name} `
 	end
-	previewFeatureList.Text = `Included: {table.concat(names, "  •  ")}`
+	if previewExpansionLabel then
+		previewExpansionLabel.Text = ` Expansion: {latestFeature.expansion} `
+	end
+	if previewFeatureList then
+		local names: { string } = {}
+		for _, feature in ObbyVersions.GetUnlockedFeatures(version) do
+			table.insert(names, feature.name)
+		end
+		previewFeatureList.Text = `Included: {table.concat(names, "  •  ")}`
+	end
 end
 
 local function refreshUI()
@@ -546,197 +736,31 @@ local function buildObbyPreviewStage(parent: Frame)
 	stageBorder.BorderSizePixel = 0
 	stageBorder.Parent = parent
 
-	local stage = Instance.new("Frame")
-	stage.Name = "ObbyStage"
-	stage.Position = UDim2.fromOffset(2, 2)
-	stage.Size = UDim2.new(1, -4, 1, -4)
-	stage.BackgroundColor3 = Color3.fromRGB(132, 186, 224)
-	stage.BorderSizePixel = 0
-	stage.ClipsDescendants = true
-	stage.Parent = stageBorder
+	local vp = Instance.new("ViewportFrame")
+	vp.Name = "ObbyViewport"
+	vp.Position = UDim2.fromOffset(2, 2)
+	vp.Size = UDim2.new(1, -4, 1, -4)
+	vp.BackgroundColor3 = Color3.fromRGB(134, 186, 224)
+	vp.BorderSizePixel = 0
+	vp.Ambient = Color3.fromRGB(180, 192, 206)
+	vp.LightColor = Color3.fromRGB(250, 244, 232)
+	vp.LightDirection = Vector3.new(-0.5, -1, -0.6)
+	vp.Parent = stageBorder
 
-	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(112, 168, 212)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(204, 228, 244)),
-	})
-	grad.Rotation = 90
-	grad.Parent = stage
+	local world = Instance.new("WorldModel")
+	world.Parent = vp
 
-	-- Simple clouds
-	for _, spec in { { 0.12, 0.16, 0.15, 0.08 }, { 0.56, 0.11, 0.18, 0.09 }, { 0.80, 0.24, 0.13, 0.07 } } do
-		local cloud = Instance.new("Frame")
-		cloud.Position = UDim2.fromScale(spec[1], spec[2])
-		cloud.Size = UDim2.fromScale(spec[3], spec[4])
-		cloud.BackgroundColor3 = Color3.fromRGB(246, 248, 250)
-		cloud.BackgroundTransparency = 0.25
-		cloud.BorderSizePixel = 0
-		cloud.Parent = stage
-		addCorner(cloud, 18)
-	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 52
+	cam.CFrame = CFrame.lookAt(Vector3.new(6, 7.5, 22), Vector3.new(6, 2.4, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
 
-	local function addPlatform(name: string, x: number, y: number, w: number, h: number, color: Color3): Frame
-		local plat = Instance.new("Frame")
-		plat.Name = name
-		plat.Position = UDim2.fromScale(x, y)
-		plat.Size = UDim2.fromScale(w, h)
-		plat.BackgroundColor3 = color
-		plat.BorderSizePixel = 0
-		plat.Parent = stage
-		addStroke(plat, Color3.fromRGB(48, 52, 58), 1)
-		return plat
-	end
+	previewViewport = vp
+	previewWorld = world
+	previewCamera = cam
 
-	local spawnPlat = addPlatform("SpawnPlatform", SPAWN_X0, TOP_Y, SPAWN_X1 - SPAWN_X0, PLAT_H, Color3.fromRGB(130, 134, 140))
-	local spawnTop = Instance.new("Frame")
-	spawnTop.Size = UDim2.new(1, 0, 0, 5)
-	spawnTop.BackgroundColor3 = Color3.fromRGB(88, 178, 108)
-	spawnTop.BorderSizePixel = 0
-	spawnTop.Parent = spawnPlat
-
-	addPlatform("MidPlatform", MID_X0, TOP_Y, MID_X1 - MID_X0, PLAT_H, Color3.fromRGB(196, 128, 76))
-	addPlatform("FinishPlatform", FINISH_X0, TOP_Y, FINISH_X1 - FINISH_X0, PLAT_H, Color3.fromRGB(82, 162, 104))
-
-	-- v1.1: Moving Platform (travels cleanly across Gap 1)
-	local moving = addPlatform("MovingPlatform", 0.22, TOP_Y, MOVING_W, 0.055, Color3.fromRGB(218, 176, 62))
-	moving.Visible = false
-	movingPlatformFrame = moving
-
-	-- v1.2: Laser hazard block sitting solidly on Mid platform at x=0.50
-	local laser = Instance.new("Frame")
-	laser.Name = "LaserSweeper"
-	laser.AnchorPoint = Vector2.new(0.5, 1)
-	laser.Position = UDim2.fromScale(0.50, TOP_Y)
-	laser.Size = UDim2.fromScale(0.022, 0.095)
-	laser.BackgroundColor3 = Color3.fromRGB(214, 58, 58)
-	laser.BorderSizePixel = 0
-	laser.Visible = false
-	laser.Parent = stage
-	addStroke(laser, Color3.fromRGB(120, 26, 26), 1)
-	laserBarFrame = laser
-
-	-- v1.3: Checkpoint Flag on Mid platform at x=0.585
-	local cpGroup = Instance.new("Frame")
-	cpGroup.Name = "Checkpoint"
-	cpGroup.AnchorPoint = Vector2.new(0.5, 1)
-	cpGroup.BackgroundTransparency = 1
-	cpGroup.Position = UDim2.fromScale(0.585, TOP_Y)
-	cpGroup.Size = UDim2.fromScale(0.05, 0.17)
-	cpGroup.Visible = false
-	cpGroup.Parent = stage
-
-	local pole = Instance.new("Frame")
-	pole.Position = UDim2.fromScale(0.15, 0)
-	pole.Size = UDim2.new(0, 3, 1, 0)
-	pole.BackgroundColor3 = Color3.fromRGB(235, 236, 240)
-	pole.BorderSizePixel = 0
-	pole.Parent = cpGroup
-
-	local flag = Instance.new("Frame")
-	flag.Position = UDim2.fromOffset(3, 2)
-	flag.Size = UDim2.fromScale(0.75, 0.34)
-	flag.BackgroundColor3 = Color3.fromRGB(72, 128, 198)
-	flag.BorderSizePixel = 0
-	flag.Parent = cpGroup
-	checkpointFlag = flag
-	checkpointGroup = cpGroup
-
-	-- v1.4: In-game mini stage counter inside preview
-	local miniMenu = Instance.new("Frame")
-	miniMenu.Name = "MiniMenu"
-	miniMenu.AnchorPoint = Vector2.new(1, 0)
-	miniMenu.Position = UDim2.new(1, -10, 0, 10)
-	miniMenu.Size = UDim2.fromOffset(108, 26)
-	miniMenu.BackgroundColor3 = WINDOW_BG
-	miniMenu.BorderSizePixel = 0
-	miniMenu.Visible = false
-	miniMenu.Parent = stage
-	addStroke(miniMenu, BORDER_DARK, 1)
-
-	local stageLbl = Instance.new("TextLabel")
-	stageLbl.BackgroundTransparency = 1
-	stageLbl.Size = UDim2.fromScale(1, 1)
-	stageLbl.Font = Enum.Font.SourceSansBold
-	stageLbl.Text = "Stage 1 / 4"
-	stageLbl.TextColor3 = INK_TEXT
-	stageLbl.TextSize = 14
-	stageLbl.Parent = miniMenu
-	miniStageLabel = stageLbl
-	miniMenuBar = miniMenu
-
-	-- v1.5: Speed Boost Pad flush on right side of Mid platform
-	local boost = addPlatform("SpeedPad", 0.60, TOP_Y - 0.015, 0.055, 0.02, Color3.fromRGB(66, 178, 214))
-	boost.Visible = false
-	speedPadFrame = boost
-
-	-- Blocky Roblox runner (AnchorPoint 0.5, 1 so Position is exact foot contact point)
-	local runner = Instance.new("Frame")
-	runner.Name = "ObbyRunner"
-	runner.AnchorPoint = Vector2.new(0.5, 1)
-	runner.Position = UDim2.fromScale(0.10, TOP_Y)
-	runner.Size = UDim2.fromOffset(26, 48)
-	runner.BackgroundTransparency = 1
-	runner.ZIndex = 4
-	runner.Parent = stage
-
-	local head = Instance.new("Frame")
-	head.AnchorPoint = Vector2.new(0.5, 0)
-	head.Position = UDim2.fromScale(0.5, 0)
-	head.Size = UDim2.fromOffset(16, 16)
-	head.BackgroundColor3 = Color3.fromRGB(238, 200, 88)
-	head.BorderSizePixel = 0
-	head.ZIndex = 5
-	head.Parent = runner
-	addStroke(head, Color3.fromRGB(82, 68, 34), 1)
-
-	local torso = Instance.new("Frame")
-	torso.AnchorPoint = Vector2.new(0.5, 0)
-	torso.Position = UDim2.new(0.5, 0, 0, 17)
-	torso.Size = UDim2.fromOffset(18, 16)
-	torso.BackgroundColor3 = Color3.fromRGB(62, 118, 182)
-	torso.BorderSizePixel = 0
-	torso.ZIndex = 5
-	torso.Parent = runner
-	addStroke(torso, Color3.fromRGB(32, 56, 86), 1)
-
-	local legL = Instance.new("Frame")
-	legL.AnchorPoint = Vector2.new(0.5, 0)
-	legL.Position = UDim2.new(0.32, 0, 0, 33)
-	legL.Size = UDim2.fromOffset(7, 15)
-	legL.BackgroundColor3 = Color3.fromRGB(68, 76, 88)
-	legL.BorderSizePixel = 0
-	legL.ZIndex = 4
-	legL.Parent = runner
-
-	local legR = Instance.new("Frame")
-	legR.AnchorPoint = Vector2.new(0.5, 0)
-	legR.Position = UDim2.new(0.68, 0, 0, 33)
-	legR.Size = UDim2.fromOffset(7, 15)
-	legR.BackgroundColor3 = Color3.fromRGB(52, 58, 68)
-	legR.BorderSizePixel = 0
-	legR.ZIndex = 4
-	legR.Parent = runner
-
-	runnerFrame = runner
-	leftLegFrame = legL
-	rightLegFrame = legR
-
-	-- Simple finish text popup
-	local win = Instance.new("TextLabel")
-	win.AnchorPoint = Vector2.new(0.5, 1)
-	win.Position = UDim2.fromScale(0.87, 0.56)
-	win.Size = UDim2.fromOffset(76, 22)
-	win.BackgroundColor3 = PANEL_BG
-	win.Font = Enum.Font.SourceSansBold
-	win.Text = "Finish!"
-	win.TextColor3 = GREEN_BTN
-	win.TextSize = 14
-	win.Visible = false
-	win.Parent = stage
-	addStroke(win, BORDER_DARK, 1)
-	celebrationBadge = win
-
-	-- Plain callout tag in top-left corner of preview
+	-- Overlays inside viewport border
 	local newBadge = Instance.new("TextLabel")
 	newBadge.Position = UDim2.fromOffset(10, 10)
 	newBadge.AutomaticSize = Enum.AutomaticSize.X
@@ -746,11 +770,58 @@ local function buildObbyPreviewStage(parent: Frame)
 	newBadge.Text = " Latest: v1.0 — Base Obby "
 	newBadge.TextColor3 = INK_TEXT
 	newBadge.TextSize = 14
-	newBadge.Parent = stage
+	newBadge.Parent = stageBorder
 	addStroke(newBadge, BORDER_DARK, 1)
 	previewNewBadge = newBadge
 
-	-- Simple text line listing unlocked features under the stage
+	local expLabel = Instance.new("TextLabel")
+	expLabel.Position = UDim2.fromOffset(10, 38)
+	expLabel.AutomaticSize = Enum.AutomaticSize.X
+	expLabel.Size = UDim2.fromOffset(0, 20)
+	expLabel.BackgroundColor3 = TITLE_BAR_BG
+	expLabel.Font = Enum.Font.SourceSansSemibold
+	expLabel.Text = " Expansion: Starter Course "
+	expLabel.TextColor3 = Color3.fromRGB(240, 244, 246)
+	expLabel.TextSize = 12
+	expLabel.Parent = stageBorder
+	previewExpansionLabel = expLabel
+
+	local miniMenu = Instance.new("Frame")
+	miniMenu.Name = "MiniMenu"
+	miniMenu.AnchorPoint = Vector2.new(1, 0)
+	miniMenu.Position = UDim2.new(1, -10, 0, 10)
+	miniMenu.Size = UDim2.fromOffset(108, 24)
+	miniMenu.BackgroundColor3 = WINDOW_BG
+	miniMenu.BorderSizePixel = 0
+	miniMenu.Visible = false
+	miniMenu.Parent = stageBorder
+	addStroke(miniMenu, BORDER_DARK, 1)
+
+	local stageLbl = Instance.new("TextLabel")
+	stageLbl.BackgroundTransparency = 1
+	stageLbl.Size = UDim2.fromScale(1, 1)
+	stageLbl.Font = Enum.Font.SourceSansBold
+	stageLbl.Text = "Stage 1 / 3"
+	stageLbl.TextColor3 = INK_TEXT
+	stageLbl.TextSize = 13
+	stageLbl.Parent = miniMenu
+	miniStageLabel = stageLbl
+	miniMenuBar = miniMenu
+
+	local win = Instance.new("TextLabel")
+	win.AnchorPoint = Vector2.new(0.5, 1)
+	win.Position = UDim2.new(0.5, 0, 1, -12)
+	win.Size = UDim2.fromOffset(88, 24)
+	win.BackgroundColor3 = PANEL_BG
+	win.Font = Enum.Font.SourceSansBold
+	win.Text = "Course Clear!"
+	win.TextColor3 = GREEN_BTN
+	win.TextSize = 14
+	win.Visible = false
+	win.Parent = stageBorder
+	addStroke(win, BORDER_DARK, 1)
+	celebrationBadge = win
+
 	local listLbl = Instance.new("TextLabel")
 	listLbl.AnchorPoint = Vector2.new(0, 1)
 	listLbl.Position = UDim2.fromScale(0, 1)
@@ -764,6 +835,8 @@ local function buildObbyPreviewStage(parent: Frame)
 	listLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	listLbl.Parent = parent
 	previewFeatureList = listLbl
+
+	rebuildCourseForVersion(1)
 end
 
 local function buildDesktopOS()
