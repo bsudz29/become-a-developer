@@ -19,6 +19,14 @@ This repository tracks **scripts (`src/`), planning docs, and references only**.
 
 > **Important:** Do **not** edit Rojo-managed scripts inside Roblox Studio's built-in script editor. Rojo will overwrite them on the next sync. Always edit `.luau` files in this folder and commit changes to Git.
 
+## Collaborating with Rojo + Team Create
+
+Both developers can stay connected to **GitHub** and **Team Create** at the same time, but only **one** person should have the **Rojo plugin connected** to the shared Team Create place at a time:
+
+1. **Before connecting Rojo:** Run `git pull` and confirm your collaborator is disconnected from Rojo.
+2. **While connected:** Test and edit scripts locally; your collaborator can still build maps, terrain, and UI in Team Create freely (or write scripts locally / test via `rojo build -o dev.rbxlx`).
+3. **Hand-off:** Commit & `git push`, click **Disconnect** in the Rojo plugin, and let your collaborator know Rojo is free.
+
 ## Project Structure
 
 - `src/shared/` → `ReplicatedStorage.Shared`

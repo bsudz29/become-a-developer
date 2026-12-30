@@ -17,6 +17,10 @@ This is a collaborative Roblox game project developed across macOS and Windows u
 - **Scope of this repo:** Scripts (`src/`), docs, and references only. Do **not** try to manage Studio-built maps, terrain, 3D assets, or UI hierarchies in Rojo.
 - **Team Create safety:** **Never remove `"$ignoreUnknownInstances": true`** from `default.project.json` on any top-level service (`Workspace`, `ReplicatedStorage`, `ServerScriptService`, `StarterGui`, `StarterPlayer`, `Lighting`, `SoundService`) or `StarterPlayerScripts`. Do not add hardcoded `Baseplate` parts or `Lighting`/`SoundService` `$properties` that could overwrite Team Create settings.
 - **No editing managed scripts in Studio:** Remind developers never to edit Rojo-managed scripts inside Roblox Studio's built-in script editor, because Rojo will overwrite them on the next sync. Always edit `.luau` files locally and commit them to Git.
+- **One Rojo driver in Team Create:** Both developers stay connected to GitHub at all times, but only **one** person should connect `rojo serve` to the shared Team Create place at a time so local `src/` folders do not overwrite each other.
+  - **Before connecting Rojo:** Always run `git pull` so you have the latest scripts, and confirm your collaborator has disconnected Rojo.
+  - **When handing off:** Commit and push (`git push`), disconnect Rojo in Studio, and let your collaborator know Rojo is free.
+  - **Working in parallel:** The non-driver can still build maps, terrain, 3D assets, lighting, and UI in Team Create freely, and edit `.luau` scripts locally on a branch (or test against a separate local/dev place via `rojo build -o dev.rbxlx`, which is gitignored).
 - **Toolchain consistency:** Use Rokit (`rokit.toml`) so macOS and Windows collaborators run the same Rojo version.
 - **Cross-platform line endings:** `.gitattributes` enforces LF line endings (`* text=auto eol=lf`).
 
