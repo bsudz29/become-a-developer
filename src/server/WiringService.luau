@@ -26,11 +26,15 @@ type PortRecord = {
 	occupiedByConnectionId: string?,
 }
 
+type CableVisual = {
+	folder: Folder,
+}
+
 type PlotWiringState = {
 	plot: PlotService.PlotRecord,
 	devices: { [string]: DeviceRecord },
 	connections: { [string]: Types.CableConnection },
-	cableVisuals: { [string]: { beam: Beam, a0: Attachment, a1: Attachment } },
+	cableVisuals: { [string]: CableVisual },
 	cablesFolder: Folder,
 	cableAnchorPart: BasePart,
 	lastSnapshot: Types.PlotSnapshot?,
@@ -158,37 +162,124 @@ local function registerDevice(state: PlotWiringState, model: Model): DeviceRecor
 	return record
 end
 
+local function buildPlugHead(parent: Instance, name: string, portType: Types.PortType, pos: Vector3, dir: Vector3)
+	local safeDir = if dir.Magnitude > 0.001 then dir.Unit else Vector3.new(0, 0, -1)
+	local cf = CFrame.lookAt(pos, pos + safeDir)
+
+	local body = Instance.new("Part")
+	body.Name = name
+	body.Anchored = true
+	body.CanCollide = false
+	body.CanQuery = false
+	body.CanTouch = false
+	body.CastShadow = true
+	body.Transparency = 0
+	body.Material = Enum.Material.SmoothPlastic
+	if portType == "Power" then
+		body.Size = Vector3.new(0.24, 0.24, 0.34)
+		body.Color = Color3.fromRGB(38, 40, 44)
+	else
+		body.Size = Vector3.new(0.18, 0.16, 0.28)
+		body.Color = Color3.fromRGB(48, 96, 168)
+	end
+	body.CFrame = cf * CFrame.new(0, 0, -0.14)
+	body.Parent = parent
+
+	local boot = Instance.new("Part")
+	boot.Name = `{name}_Boot`
+	boot.Anchored = true
+	boot.CanCollide = false
+	boot.CanQuery = false
+	boot.CanTouch = false
+	boot.Transparency = 0
+	boot.Material = Enum.Material.Rubber
+	boot.Size = if portType == "Power" then Vector3.new(0.16, 0.16, 0.18) else Vector3.new(0.12, 0.12, 0.16)
+	boot.Color = if portType == "Power" then Color3.fromRGB(186, 142, 42) else Color3.fromRGB(38, 108, 198)
+	boot.CFrame = cf * CFrame.new(0, 0, -0.34)
+	boot.Parent = parent
+end
+
 local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnection, attA: Attachment, attB: Attachment)
-	local downOrientation = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(1, 0, 0))
+	local cableFolder = Instance.new("Folder")
+	cableFolder.Name = conn.id
+	cableFolder.Parent = state.cablesFolder
 
-	local a0 = Instance.new("Attachment")
-	a0.Name = `{conn.id}_A`
-	a0.CFrame = CFrame.new(state.cableAnchorPart.CFrame:PointToObjectSpace(attA.WorldPosition)) * downOrientation
-	a0.Parent = state.cableAnchorPart
+	local p0 = attA.WorldPosition
+	local p1 = attB.WorldPosition
+	local span = (p1 - p0).Magnitude
+	local sag = math.clamp(span * 0.22, 0.35, 2.2)
+	local diameter = if conn.portType == "Power" then 0.16 else 0.11
+	local radius = diameter * 0.5
+	local floorY = state.plot.marker.Position.Y + radius + 0.02
+	local jacketColor = if conn.portType == "Power"
+		then Color3.fromRGB(186, 142, 42) -- solid amber/gold jacket (opaque, grounded)
+		else Color3.fromRGB(38, 108, 198) -- solid CAT6 blue jacket
 
-	local a1 = Instance.new("Attachment")
-	a1.Name = `{conn.id}_B`
-	a1.CFrame = CFrame.new(state.cableAnchorPart.CFrame:PointToObjectSpace(attB.WorldPosition)) * downOrientation
-	a1.Parent = state.cableAnchorPart
+	local segments = math.clamp(math.ceil(span * 1.4), 8, 22)
+	local points: { Vector3 } = {}
+	for i = 0, segments do
+		local t = i / segments
+		local pos = p0:Lerp(p1, t)
+		local droop = 4 * t * (1 - t) * sag
+		local y = math.max(floorY, pos.Y - droop)
+		table.insert(points, Vector3.new(pos.X, y, pos.Z))
+	end
 
-	local beam = Instance.new("Beam")
-	beam.Name = conn.id
-	beam.Attachment0 = a0
-	beam.Attachment1 = a1
-	beam.Width0 = Config.CABLE_WIDTH
-	beam.Width1 = Config.CABLE_WIDTH
-	beam.CurveSize0 = Config.CABLE_SAG
-	beam.CurveSize1 = -Config.CABLE_SAG
-	beam.Segments = Config.CABLE_SEGMENTS
-	beam.FaceCamera = true
-	beam.Color = ColorSequence.new(Config.CABLE_COLORS[conn.portType])
-	beam.LightEmission = if conn.portType == "Power" then 0.2 else 0.1
-	beam.Parent = state.cablesFolder
+	-- Solid opaque cylindrical cord segments with sphere joints so bends look continuous
+	for i = 1, segments do
+		local a = points[i]
+		local b = points[i + 1]
+		local delta = b - a
+		local segLen = delta.Magnitude
+		if segLen < 0.005 then
+			continue
+		end
+
+		local seg = Instance.new("Part")
+		seg.Name = `Seg_{i}`
+		seg.Shape = Enum.PartType.Cylinder
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.Transparency = 0
+		seg.Material = Enum.Material.Rubber
+		seg.Color = jacketColor
+		seg.Size = Vector3.new(segLen, diameter, diameter)
+		-- Cylinder length runs along local X
+		local mid = (a + b) * 0.5
+		local dir = delta.Unit
+		local up = if math.abs(dir.Y) > 0.95 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+		local zAxis = dir:Cross(up).Unit
+		local yAxis = zAxis:Cross(dir).Unit
+		seg.CFrame = CFrame.fromMatrix(mid, dir, yAxis, zAxis)
+		seg.Parent = cableFolder
+
+		if i < segments then
+			local joint = Instance.new("Part")
+			joint.Name = `Joint_{i}`
+			joint.Shape = Enum.PartType.Ball
+			joint.Anchored = true
+			joint.CanCollide = false
+			joint.CanQuery = false
+			joint.CanTouch = false
+			joint.Transparency = 0
+			joint.Material = Enum.Material.Rubber
+			joint.Color = jacketColor
+			joint.Size = Vector3.new(diameter, diameter, diameter)
+			joint.Position = b
+			joint.Parent = cableFolder
+		end
+	end
+
+	-- Molded plug heads snapped right at both sockets
+	local startDir = if #points >= 2 then (points[2] - points[1]) else (p1 - p0)
+	local endDir = if #points >= 2 then (points[#points - 1] - points[#points]) else (p0 - p1)
+	buildPlugHead(cableFolder, "PlugA", conn.portType, p0, startDir)
+	buildPlugHead(cableFolder, "PlugB", conn.portType, p1, endDir)
 
 	state.cableVisuals[conn.id] = {
-		beam = beam,
-		a0 = a0,
-		a1 = a1,
+		folder = cableFolder,
 	}
 end
 
@@ -197,9 +288,7 @@ local function destroyCableVisual(state: PlotWiringState, connectionId: string)
 	if not visual then
 		return
 	end
-	visual.beam:Destroy()
-	visual.a0:Destroy()
-	visual.a1:Destroy()
+	visual.folder:Destroy()
 	state.cableVisuals[connectionId] = nil
 end
 

@@ -329,9 +329,27 @@ local MOVABLE_DEVICE_TYPES: { [string]: boolean } = {
 	Outlet = true,
 }
 
+local function isWallMounted(model: Model, plotModel: Model): boolean
+	if model:GetAttribute("IsWallMounted") == true then
+		return true
+	end
+	local current: Instance? = model.Parent
+	while current and current ~= plotModel do
+		if current.Name == "WallSources" then
+			return true
+		end
+		current = current.Parent
+	end
+	local devId = model:GetAttribute(Config.ATTR_DEVICE_ID)
+	return devId == "wall_power_1" or devId == "wall_network_1"
+end
+
 local function findOwnedMovableDevice(plot: PlotService.PlotRecord, deviceId: string): Model?
 	for _, descendant in plot.model:GetDescendants() do
 		if descendant:IsA("Model") and descendant:GetAttribute(Config.ATTR_DEVICE_ID) == deviceId then
+			if isWallMounted(descendant, plot.model) then
+				return nil
+			end
 			local deviceType = descendant:GetAttribute(Config.ATTR_DEVICE_TYPE)
 			if typeof(deviceType) == "string" and MOVABLE_DEVICE_TYPES[deviceType] then
 				return descendant

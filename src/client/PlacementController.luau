@@ -175,6 +175,21 @@ local function clearEditHighlights()
 	table.clear(editHighlights)
 end
 
+local function isWallMountedDevice(model: Model, plotModel: Model): boolean
+	if model:GetAttribute("IsWallMounted") == true then
+		return true
+	end
+	local current: Instance? = model.Parent
+	while current and current ~= plotModel do
+		if current.Name == "WallSources" then
+			return true
+		end
+		current = current.Parent
+	end
+	local devId = model:GetAttribute(Config.ATTR_DEVICE_ID)
+	return devId == "wall_power_1" or devId == "wall_network_1"
+end
+
 local function refreshEditHighlights()
 	clearEditHighlights()
 	if not isEditMode then
@@ -185,7 +200,7 @@ local function refreshEditHighlights()
 		return
 	end
 	for _, descendant in plotModel:GetDescendants() do
-		if not descendant:IsA("Model") then
+		if not descendant:IsA("Model") or isWallMountedDevice(descendant, plotModel) then
 			continue
 		end
 		local devId = descendant:GetAttribute(Config.ATTR_DEVICE_ID)
@@ -500,6 +515,9 @@ local function trySelectMovableDevice(screenPos: Vector2)
 	local current: Instance? = hit.Instance
 	while current and current ~= plotModel do
 		if current:IsA("Model") then
+			if isWallMountedDevice(current, plotModel) then
+				return
+			end
 			local devId = current:GetAttribute(Config.ATTR_DEVICE_ID)
 			local devType = current:GetAttribute(Config.ATTR_DEVICE_TYPE)
 			if

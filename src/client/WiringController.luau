@@ -25,12 +25,13 @@ local initialized = false
 local currentSnapshot: Types.PlotSnapshot? = nil
 
 local activeStartPort: PortTarget? = nil
-local previewAnchor: BasePart? = nil
-local previewStartAtt: Attachment? = nil
-local previewEndAtt: Attachment? = nil
-local previewBeam: Beam? = nil
+local previewFolder: Folder? = nil
+local previewSegments: { Part } = {}
+local previewJoints: { Part } = {}
+local previewPlug: Part? = nil
 local renderConn: RBXScriptConnection? = nil
 local portMarkers: { [Attachment]: BillboardGui } = {}
+local PREVIEW_SEGMENTS = 12
 
 local function makePortKey(deviceId: string, portId: string): string
 	return `{deviceId}:{portId}`
@@ -81,30 +82,31 @@ local function getOrCreateMarker(attachment: Attachment, portType: Types.PortTyp
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "PortMarker"
-	gui.Size = UDim2.fromOffset(18, 18)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = Config.PORT_INTERACT_DISTANCE + 8
+	gui.Size = UDim2.fromOffset(14, 14)
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = Config.PORT_INTERACT_DISTANCE
 	gui.Adornee = attachment
 
 	local dot = Instance.new("TextLabel")
 	dot.Name = "Dot"
 	dot.Size = UDim2.fromScale(1, 1)
 	dot.BackgroundColor3 = Config.CABLE_COLORS[portType]
+	dot.BackgroundTransparency = 0.25
 	dot.BorderSizePixel = 0
-	dot.Font = Enum.Font.GothamBlack
-	dot.Text = if portType == "Power" then "⚡" else "E"
+	dot.Font = Enum.Font.SourceSansBold
+	dot.Text = if portType == "Power" then "P" else "E"
 	dot.TextColor3 = Color3.fromRGB(16, 18, 24)
-	dot.TextSize = 11
+	dot.TextSize = 10
 	dot.Parent = gui
 
 	local corner = Instance.new("UICorner")
 	-- Distinguish shapes as well as color: rounded square for Power, circle for Ethernet
-	corner.CornerRadius = if portType == "Power" then UDim.new(0, 4) else UDim.new(1, 0)
+	corner.CornerRadius = if portType == "Power" then UDim.new(0, 3) else UDim.new(1, 0)
 	corner.Parent = dot
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Thickness = 1
+	stroke.Color = Color3.fromRGB(30, 32, 36)
 	stroke.Parent = dot
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
@@ -218,54 +220,75 @@ local function getPointerWorldPoint(screenPos: Vector2, fallbackPos: Vector3): V
 end
 
 local function ensurePreviewObjects()
-	if previewAnchor and previewAnchor.Parent then
+	if previewFolder and previewFolder.Parent then
 		return
 	end
-	local downOrientation = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(1, 0, 0))
+	local folder = Instance.new("Folder")
+	folder.Name = "LocalWirePreview"
+	folder.Parent = Workspace
+	previewFolder = folder
+	table.clear(previewSegments)
+	table.clear(previewJoints)
 
-	local anchor = Instance.new("Part")
-	anchor.Name = "LocalWirePreviewAnchor"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(1, 1, 1)
-	anchor.CFrame = CFrame.identity
-	anchor.Parent = Workspace
+	for i = 1, PREVIEW_SEGMENTS do
+		local seg = Instance.new("Part")
+		seg.Name = `PreviewSeg_{i}`
+		seg.Shape = Enum.PartType.Cylinder
+		seg.Anchored = true
+		seg.CanCollide = false
+		seg.CanQuery = false
+		seg.CanTouch = false
+		seg.Transparency = 0
+		seg.Material = Enum.Material.Rubber
+		seg.Size = Vector3.new(0.2, 0.12, 0.12)
+		seg.Parent = folder
+		table.insert(previewSegments, seg)
 
-	local a0 = Instance.new("Attachment")
-	a0.CFrame = downOrientation
-	a0.Parent = anchor
+		if i < PREVIEW_SEGMENTS then
+			local joint = Instance.new("Part")
+			joint.Name = `PreviewJoint_{i}`
+			joint.Shape = Enum.PartType.Ball
+			joint.Anchored = true
+			joint.CanCollide = false
+			joint.CanQuery = false
+			joint.CanTouch = false
+			joint.Transparency = 0
+			joint.Material = Enum.Material.Rubber
+			joint.Size = Vector3.new(0.12, 0.12, 0.12)
+			joint.Parent = folder
+			table.insert(previewJoints, joint)
+		end
+	end
 
-	local a1 = Instance.new("Attachment")
-	a1.CFrame = downOrientation
-	a1.Parent = anchor
+	local plug = Instance.new("Part")
+	plug.Name = "PreviewPlug"
+	plug.Anchored = true
+	plug.CanCollide = false
+	plug.CanQuery = false
+	plug.CanTouch = false
+	plug.Transparency = 0
+	plug.Material = Enum.Material.SmoothPlastic
+	plug.Size = Vector3.new(0.2, 0.18, 0.3)
+	plug.Parent = folder
+	previewPlug = plug
+end
 
-	local beam = Instance.new("Beam")
-	beam.Attachment0 = a0
-	beam.Attachment1 = a1
-	beam.Width0 = Config.CABLE_WIDTH
-	beam.Width1 = Config.CABLE_WIDTH
-	beam.CurveSize0 = Config.CABLE_SAG
-	beam.CurveSize1 = -Config.CABLE_SAG
-	beam.Segments = Config.CABLE_SEGMENTS
-	beam.FaceCamera = true
-	beam.Transparency = NumberSequence.new(0.25)
-	beam.Enabled = false
-	beam.Parent = anchor
-
-	previewAnchor = anchor
-	previewStartAtt = a0
-	previewEndAtt = a1
-	previewBeam = beam
+local function setPreviewVisible(visible: boolean)
+	local t = if visible then 0 else 1
+	for _, seg in previewSegments do
+		seg.Transparency = t
+	end
+	for _, joint in previewJoints do
+		joint.Transparency = t
+	end
+	if previewPlug then
+		previewPlug.Transparency = t
+	end
 end
 
 local function stopDragging()
 	activeStartPort = nil
-	if previewBeam then
-		previewBeam.Enabled = false
-	end
+	setPreviewVisible(false)
 	if renderConn then
 		renderConn:Disconnect()
 		renderConn = nil
@@ -277,30 +300,76 @@ local function startDragging(port: PortTarget)
 	ensurePreviewObjects()
 	activeStartPort = port
 
-	if previewBeam then
-		previewBeam.Color = ColorSequence.new(Config.CABLE_COLORS[port.portType])
-		previewBeam.Enabled = true
+	local diameter = if port.portType == "Power" then 0.16 else 0.11
+	local jacketColor = if port.portType == "Power"
+		then Color3.fromRGB(186, 142, 42)
+		else Color3.fromRGB(38, 108, 198)
+	for _, seg in previewSegments do
+		seg.Color = jacketColor
 	end
+	for _, joint in previewJoints do
+		joint.Color = jacketColor
+		joint.Size = Vector3.new(diameter, diameter, diameter)
+	end
+	if previewPlug then
+		previewPlug.Size = if port.portType == "Power"
+			then Vector3.new(0.24, 0.24, 0.32)
+			else Vector3.new(0.18, 0.16, 0.28)
+		previewPlug.Color = if port.portType == "Power"
+			then Color3.fromRGB(38, 40, 44)
+			else Color3.fromRGB(48, 96, 168)
+	end
+	setPreviewVisible(true)
 
 	if renderConn then
 		renderConn:Disconnect()
 	end
 	renderConn = RunService.RenderStepped:Connect(function()
 		local startPort = activeStartPort
-		if not startPort or not startPort.attachment.Parent or not previewStartAtt or not previewEndAtt then
+		if not startPort or not startPort.attachment.Parent then
 			stopDragging()
 			return
 		end
 
-		local downOrientation = CFrame.fromMatrix(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(1, 0, 0))
 		local pointerPos = UserInputService:GetMouseLocation()
 		local snapTarget = findNearestPortToRay(pointerPos)
-		local endWorldPos = if snapTarget and snapTarget.portType == startPort.portType and snapTarget.attachment ~= startPort.attachment
+		local p0 = startPort.attachment.WorldPosition
+		local p1 = if snapTarget and snapTarget.portType == startPort.portType and snapTarget.attachment ~= startPort.attachment
 			then snapTarget.attachment.WorldPosition
-			else getPointerWorldPoint(pointerPos, startPort.attachment.WorldPosition)
+			else getPointerWorldPoint(pointerPos, p0)
 
-		previewStartAtt.CFrame = CFrame.new(startPort.attachment.WorldPosition) * downOrientation
-		previewEndAtt.CFrame = CFrame.new(endWorldPos) * downOrientation
+		local span = (p1 - p0).Magnitude
+		local sag = math.clamp(span * 0.2, 0.25, 1.8)
+		local points: { Vector3 } = {}
+		for i = 0, PREVIEW_SEGMENTS do
+			local u = i / PREVIEW_SEGMENTS
+			local pt = p0:Lerp(p1, u)
+			table.insert(points, Vector3.new(pt.X, pt.Y - 4 * u * (1 - u) * sag, pt.Z))
+		end
+
+		for i = 1, PREVIEW_SEGMENTS do
+			local a = points[i]
+			local b = points[i + 1]
+			local delta = b - a
+			local seg = previewSegments[i]
+			if delta.Magnitude > 0.005 then
+				local dir = delta.Unit
+				local up = if math.abs(dir.Y) > 0.95 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
+				local zAxis = dir:Cross(up).Unit
+				local yAxis = zAxis:Cross(dir).Unit
+				seg.Size = Vector3.new(delta.Magnitude, diameter, diameter)
+				seg.CFrame = CFrame.fromMatrix((a + b) * 0.5, dir, yAxis, zAxis)
+			end
+			if i < PREVIEW_SEGMENTS then
+				previewJoints[i].Position = b
+			end
+		end
+
+		if previewPlug then
+			local endDir = points[#points] - points[#points - 1]
+			local safeDir = if endDir.Magnitude > 0.001 then endDir.Unit else Vector3.new(0, 0, -1)
+			previewPlug.CFrame = CFrame.lookAt(p1, p1 + safeDir)
+		end
 	end)
 
 	updatePortHighlights()

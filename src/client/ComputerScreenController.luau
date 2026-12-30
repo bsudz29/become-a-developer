@@ -18,8 +18,6 @@ local initialized = false
 local latestSnapshot: Types.HostingSnapshot? = nil
 local actionBusy = false
 local isOSOpen = false
-local savedMouseBehavior: Enum.MouseBehavior? = nil
-local savedMouseIconEnabled: boolean? = nil
 local feedbackText = ""
 local feedbackIsError = false
 local feedbackToken = 0
@@ -665,10 +663,14 @@ local function setOSOpen(open: boolean)
 	end
 	isOSOpen = open
 
+	if not open and osTitleInput then
+		osTitleInput:ReleaseFocus()
+	end
 	if osGui then
 		osGui.Enabled = open
 	end
 	if modalBlocker then
+		-- GuiButton.Modal = true releases/restores first-person mouse lock cleanly via Roblox's CameraModule
 		modalBlocker.Visible = open
 	end
 	if computerPrompt then
@@ -676,22 +678,10 @@ local function setOSOpen(open: boolean)
 	end
 
 	if open then
-		savedMouseBehavior = UserInputService.MouseBehavior
-		savedMouseIconEnabled = UserInputService.MouseIconEnabled
-		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		UserInputService.MouseIconEnabled = true
 		refreshUI()
 		startPreviewAnimation()
 	else
 		stopPreviewAnimation()
-		if savedMouseBehavior ~= nil then
-			UserInputService.MouseBehavior = savedMouseBehavior
-			savedMouseBehavior = nil
-		end
-		if savedMouseIconEnabled ~= nil then
-			UserInputService.MouseIconEnabled = savedMouseIconEnabled
-			savedMouseIconEnabled = nil
-		end
 	end
 end
 
@@ -867,12 +857,13 @@ local function buildDesktopOS()
 	blocker.Parent = gui
 	modalBlocker = blocker
 
-	-- Full-screen classic desktop background
+	-- Full-screen classic desktop background (Active blocks camera drag/scroll behind the OS)
 	local desktop = Instance.new("Frame")
 	desktop.Name = "Desktop"
 	desktop.Size = UDim2.fromScale(1, 1)
 	desktop.BackgroundColor3 = DESKTOP_BG
 	desktop.BorderSizePixel = 0
+	desktop.Active = true
 	desktop.Parent = gui
 
 	-- Centered classic application window filling most of the screen

@@ -47,6 +47,10 @@ Instead of copy-pasting prompts back and forth:
 - [x] **Hardware store lighting and finishes:** Replaced harsh ceiling and shelf strips with softer recessed lights and refinished the store in matte charcoal, slate, and warm wood. Checked Studio MCP exterior and interior captures. All three existing display IDs still generate Inspect prompts.
 - [x] **Starter garage expansion:** Expanded `ServerStorage.StarterPlot` to 24 × 20 studs with 11-stud walls, a raised roll-up door, and a 21 × 13.2 stud placement area. Moved the existing equipment and wall units around the open floor. Preserved the device models, wiring tags, IDs, starter prewires, and both plot markers. The longest tested wall-source cable run is 16.32 studs within the 18-stud reach limit.
 
+**New Round 2.2 Builder tasks (from latest playtest):**
+- [ ] **Remove car battery & make Power Source a realistic wall outlet (*Build an AI* style):** Remove the car-battery-looking model beside the starter server. Upgrade `WallSources.PowerSource` into a realistic **wall power outlet / duplex socket box** (recessed grounded prong holes, faceplate, screws, subtle breaker switch) so players visibly plug the server's power cord into the wall outlet.
+- [ ] **Move machine ports to realistic rear/side locations (NOT front):** Move `WiringPort` sockets on the **Server** (starter + `StarterServer` template) and **Computer** onto realistic **rear I/O panels / back-bottom edges** instead of the front face. Document which local face is `FRONT` and which is `PORTS/REAR` so the Coder keeps the placement ghost aligned!
+
 ### Builder → Coder Queue (`src/` / Rojo)
 
 **Completed by Coder in Round 2:**
@@ -59,7 +63,8 @@ Instead of copy-pasting prompts back and forth:
 **Next tests and follow-ups:**
 - [x] **Dedicated source smoke test:** `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`. Connecting the PC and starter server through `wall_network_1:eth_1` and `eth_2` brought the server online.
 - [ ] **Dedicated source onboarding:** Use the wall IDs and ports listed above when adding an onboarding step for the wall-source route.
-- [ ] **Keep wall-mounted units fixed in Edit Layout:** The solo test accepted `RequestMoveDevice` for `wall_power_1` and moved it onto the floor. Exclude both `StarterPlot.WallSources` units from the edit selection and enforce the same restriction on the server.
+- [x] **Keep wall-mounted units fixed in Edit Layout:** Excluded `WallSources` units (`wall_power_1`, `wall_network_1`, or any descendant of `WallSources`) from Edit Mode selection in `PlacementController.luau` and enforced the restriction server-side in `StoreService.luau`.
+- [x] **Solid 3D rubber cables & plug heads:** Replaced semi-transparent glowing `Beam` ribbons in `WiringService.luau` and `WiringController.luau` with opaque cylindrical `Rubber` catenary cords, floor clamping, and molded Power/RJ45 plug heads; fixed PC OS camera/mouse bug (`Modal = true` without overwriting `MouseBehavior`).
 - [ ] **Cable routing polish:** The direct PC-to-server Ethernet beam visibly crosses the desk edge. Include this run when testing cable routing around furniture.
 - [ ] **2-player joint playtest:** Verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
 
