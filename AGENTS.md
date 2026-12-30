@@ -21,6 +21,7 @@ This is a collaborative Roblox game project developed across macOS and Windows u
   - **Before connecting Rojo:** Always run `git pull` so you have the latest scripts, and confirm your collaborator has disconnected Rojo.
   - **When handing off:** Commit and push (`git push`), disconnect Rojo in Studio, and let your collaborator know Rojo is free.
   - **Working in parallel:** The non-driver can still build maps, terrain, 3D assets, lighting, and UI in Team Create freely, and edit `.luau` scripts locally on a branch (or test against a separate local/dev place via `rojo build -o dev.rbxlx`, which is gitignored).
+- **Parallel workflow guide:** Read `WORKFLOW.md` whenever guiding developers on working together simultaneously, switching the Rojo Driver, branching/merging, or troubleshooting sync/Git issues.
 - **Toolchain consistency:** Use Rokit (`rokit.toml`) so macOS and Windows collaborators run the same Rojo version.
 - **Cross-platform line endings:** `.gitattributes` enforces LF line endings (`* text=auto eol=lf`).
 
