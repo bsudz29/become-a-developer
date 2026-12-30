@@ -7,11 +7,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
+local PlotService = require(script.Parent.PlotService)
 local WiringService = require(script.Parent.WiringService)
 
 type PlayerHostingState = {
 	hasPublishedGame: boolean,
+	hasPoweredComputer: boolean,
 	gameTitle: string,
+	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
+	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
 	totalCapacity: number,
@@ -25,6 +29,7 @@ type PlayerHostingState = {
 local HostingService = {}
 
 local hostingByUserId: { [number]: PlayerHostingState } = {}
+local actionInFlight: { [number]: boolean } = {}
 local rng = Random.new()
 local initialized = false
 
@@ -35,7 +40,10 @@ local function getOrCreateState(userId: number): PlayerHostingState
 	end
 	local created: PlayerHostingState = {
 		hasPublishedGame = false,
+		hasPoweredComputer = false,
 		gameTitle = Config.DEFAULT_GAME_TITLE,
+		version = 0,
+		upgradeLevel = 1,
 		activePlayers = 0,
 		queuedPlayers = 0,
 		totalCapacity = 0,
@@ -49,16 +57,81 @@ local function getOrCreateState(userId: number): PlayerHostingState
 	return created
 end
 
+local function getUpdateCost(state: PlayerHostingState): number
+	local updatesReleased = math.max(0, state.version - 1)
+	return Config.BASE_UPDATE_COST + updatesReleased * Config.UPDATE_COST_STEP
+end
+
+local function getUpgradeCost(state: PlayerHostingState): number
+	local upgradesApplied = math.max(0, state.upgradeLevel - 1)
+	return Config.BASE_UPGRADE_COST + upgradesApplied * Config.UPGRADE_COST_STEP
+end
+
+local function getCashPerPlayer(state: PlayerHostingState): number
+	return Config.CASH_PER_PLAYER_PER_TICK + math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
+end
+
+local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
+	if not snapshot then
+		return false
+	end
+	for _, status in snapshot.devices do
+		if status.deviceType == "Computer" and status.hasPower then
+			return true
+		end
+	end
+	return false
+end
+
+local function findOwnedComputer(plot: PlotService.PlotRecord): Model?
+	for _, descendant in plot.model:GetDescendants() do
+		if descendant:IsA("Model") then
+			local deviceType = descendant:GetAttribute(Config.ATTR_DEVICE_TYPE)
+			if deviceType == "Computer" or descendant.Name == "Computer" then
+				return descendant
+			end
+		end
+	end
+	return nil
+end
+
+local function isNearOwnComputer(player: Player): (boolean, string?)
+	local plot = PlotService.GetPlot(player)
+	if not plot then
+		return false, "You do not have an assigned plot."
+	end
+	local computer = findOwnedComputer(plot)
+	if not computer then
+		return false, "Computer not found on your plot."
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return false, "Character not ready."
+	end
+	local dist = (root.Position - computer:GetPivot().Position).Magnitude
+	if dist > Config.COMPUTER_INTERACT_DISTANCE then
+		return false, "Move closer to your computer."
+	end
+	return true, nil
+end
+
 local function buildSnapshot(player: Player, state: PlayerHostingState): Types.HostingSnapshot
 	return {
 		cash = EconomyService.GetCash(player),
 		hasPublishedGame = state.hasPublishedGame,
+		hasPoweredComputer = state.hasPoweredComputer,
 		gameTitle = state.gameTitle,
+		version = state.version,
+		upgradeLevel = state.upgradeLevel,
+		updateCost = getUpdateCost(state),
+		upgradeCost = getUpgradeCost(state),
 		activePlayers = state.activePlayers,
 		queuedPlayers = state.queuedPlayers,
 		totalCapacity = state.totalCapacity,
 		onlineServers = state.onlineServers,
 		isViral = state.isViral,
+		cashPerPlayer = getCashPerPlayer(state),
 		cashPerTick = state.lastCashPerTick,
 	}
 end
@@ -75,6 +148,7 @@ local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
 	local state = getOrCreateState(player.UserId)
 	state.totalCapacity = snapshot.totalCapacity
 	state.onlineServers = snapshot.onlineServers
+	state.hasPoweredComputer = hasPoweredComputer(snapshot)
 
 	if not state.hasPublishedGame then
 		state.activePlayers = 0
@@ -99,53 +173,121 @@ local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
 		state.queuedPlayers -= admitted
 	end
 
-	state.lastCashPerTick = state.activePlayers * Config.CASH_PER_PLAYER_PER_TICK
+	state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
 	broadcast(player)
 end
 
-local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
-	if not snapshot then
-		return false
+local function runComputerAction(player: Player, actionFn: (state: PlayerHostingState) -> Types.ActionResult): Types.ActionResult
+	if actionInFlight[player.UserId] then
+		return { ok = false, error = "Action already processing." }
 	end
-	for _, status in snapshot.devices do
-		if status.deviceType == "Computer" and status.hasPower then
-			return true
+	actionInFlight[player.UserId] = true
+
+	local ok, result = pcall(function(): Types.ActionResult
+		local near, nearErr = isNearOwnComputer(player)
+		if not near then
+			return { ok = false, error = nearErr }
 		end
+
+		local plotSnapshot = WiringService.GetSnapshot(player)
+		local state = getOrCreateState(player.UserId)
+		state.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
+		if not state.hasPoweredComputer then
+			broadcast(player)
+			return { ok = false, error = "Connect power to your computer first." }
+		end
+
+		return actionFn(state)
+	end)
+
+	actionInFlight[player.UserId] = nil
+
+	if not ok then
+		warn(`[HostingService] Computer action error for {player.Name}: {result}`)
+		return { ok = false, error = "Action failed." }
 	end
-	return false
+	return result
 end
 
-local function handlePublishGame(player: Player, rawTitle: any)
-	local state = getOrCreateState(player.UserId)
-	if state.hasPublishedGame then
-		return
-	end
-
-	local plotSnapshot = WiringService.GetSnapshot(player)
-	if not hasPoweredComputer(plotSnapshot) then
-		warn(`[HostingService] {player.Name} cannot publish without a powered Computer.`)
-		return
-	end
-
-	local title = Config.DEFAULT_GAME_TITLE
-	if typeof(rawTitle) == "string" then
-		local trimmed = string.gsub(rawTitle, "^%s*(.-)%s*$", "%1")
-		if #trimmed > 0 then
-			title = string.sub(trimmed, 1, 28)
+local function handlePublishGame(player: Player, rawTitle: any): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if state.hasPublishedGame then
+			return { ok = false, error = "Your game is already published." }
 		end
-	end
 
-	state.hasPublishedGame = true
-	state.gameTitle = title
-	state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
-	-- Seed initial arrivals so the player immediately sees demand (and why wiring matters!)
-	state.queuedPlayers = Config.BASE_DEMAND_MIN
+		local title = Config.DEFAULT_GAME_TITLE
+		if typeof(rawTitle) == "string" then
+			local trimmed = string.gsub(rawTitle, "^%s*(.-)%s*$", "%1")
+			if #trimmed > 0 then
+				title = string.sub(trimmed, 1, 28)
+			end
+		end
 
-	if plotSnapshot then
-		rebalanceCapacity(player, plotSnapshot)
-	else
+		state.hasPublishedGame = true
+		state.gameTitle = title
+		state.version = 1
+		state.upgradeLevel = 1
+		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
+		-- Seed initial demand so players immediately see NPCs arriving/queueing
+		state.queuedPlayers = Config.BASE_DEMAND_MIN
+
+		local plotSnapshot = WiringService.GetSnapshot(player)
+		if plotSnapshot then
+			rebalanceCapacity(player, plotSnapshot)
+		else
+			broadcast(player)
+		end
+
+		return { ok = true }
+	end)
+end
+
+local function handleReleaseUpdate(player: Player): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if not state.hasPublishedGame then
+			return { ok = false, error = "Publish your game first." }
+		end
+
+		local cost = getUpdateCost(state)
+		if not EconomyService.TrySpend(player, cost) then
+			return { ok = false, error = `Need ${cost} to release an update.` }
+		end
+
+		state.version += 1
+		-- Updates draw a small burst of new players immediately
+		local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
+		if burst > 0 then
+			state.queuedPlayers += burst
+		end
+
+		local plotSnapshot = WiringService.GetSnapshot(player)
+		if plotSnapshot then
+			rebalanceCapacity(player, plotSnapshot)
+		else
+			broadcast(player)
+		end
+
+		return { ok = true }
+	end)
+end
+
+local function handleUpgradeGame(player: Player): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if not state.hasPublishedGame then
+			return { ok = false, error = "Publish your game first." }
+		end
+
+		local cost = getUpgradeCost(state)
+		if not EconomyService.TrySpend(player, cost) then
+			return { ok = false, error = `Need ${cost} to upgrade your game.` }
+		end
+
+		state.upgradeLevel += 1
+		state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
 		broadcast(player)
-	end
+
+		return { ok = true }
+	end)
 end
 
 local function stepPlayer(player: Player, now: number)
@@ -154,22 +296,25 @@ local function stepPlayer(player: Player, now: number)
 		return
 	end
 
+	local updateBonus = math.max(0, state.version - 1) * Config.DEMAND_BONUS_PER_UPDATE
+	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
+
 	if state.isViral and now >= state.viralEndsAt then
 		state.isViral = false
 		state.nextViralAllowedAt = now + Config.VIRAL_COOLDOWN_SECONDS
 	elseif not state.isViral and now >= state.nextViralAllowedAt then
-		if rng:NextNumber() < Config.VIRAL_CHANCE_PER_TICK then
+		if rng:NextNumber() < viralChance then
 			state.isViral = true
 			state.viralEndsAt = now + Config.VIRAL_DURATION_SECONDS
 		end
 	end
 
-	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
+	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX) + updateBonus
 	local targetDemand = if state.isViral
 		then math.ceil(baseDemand * Config.VIRAL_DEMAND_MULTIPLIER)
 		else baseDemand
 
-	-- Drift current total interest (active + queued) toward target demand
+	-- Drift total interest (active + queued) toward target demand
 	local currentTotal = state.activePlayers + state.queuedPlayers
 	if currentTotal < targetDemand then
 		local arrivals = math.min(if state.isViral then 3 else 1, targetDemand - currentTotal)
@@ -190,7 +335,7 @@ local function stepPlayer(player: Player, now: number)
 		state.queuedPlayers -= admitted
 	end
 
-	local payout = state.activePlayers * Config.CASH_PER_PLAYER_PER_TICK
+	local payout = state.activePlayers * getCashPerPlayer(state)
 	state.lastCashPerTick = payout
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)
@@ -211,7 +356,9 @@ function HostingService.Init()
 	initialized = true
 
 	local remotes = Remotes.Get()
-	remotes.PublishGame.OnServerEvent:Connect(handlePublishGame)
+	remotes.PublishGame.OnServerInvoke = handlePublishGame
+	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
+	remotes.UpgradeGame.OnServerInvoke = handleUpgradeGame
 	remotes.GetHostingState.OnServerInvoke = function(player: Player): Types.HostingSnapshot
 		return HostingService.GetSnapshot(player)
 	end
@@ -221,6 +368,7 @@ function HostingService.Init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		hostingByUserId[player.UserId] = nil
+		actionInFlight[player.UserId] = nil
 	end)
 
 	for _, player in Players:GetPlayers() do

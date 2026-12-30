@@ -44,12 +44,18 @@ export type ActionResult = {
 export type HostingSnapshot = {
 	cash: number,
 	hasPublishedGame: boolean,
+	hasPoweredComputer: boolean,
 	gameTitle: string,
+	version: number,
+	upgradeLevel: number,
+	updateCost: number,
+	upgradeCost: number,
 	activePlayers: number,
 	queuedPlayers: number,
 	totalCapacity: number,
 	onlineServers: number,
 	isViral: boolean,
+	cashPerPlayer: number,
 	cashPerTick: number,
 }
 

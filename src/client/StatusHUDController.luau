@@ -18,7 +18,7 @@ local serversLabel: TextLabel? = nil
 local slotsLabel: TextLabel? = nil
 local queueLabel: TextLabel? = nil
 local viralBadge: TextLabel? = nil
-local publishButton: TextButton? = nil
+local computerPromptLabel: TextLabel? = nil
 
 local deviceIndicators: { [Model]: BillboardGui } = {}
 local deviceConnections: { [Model]: { RBXScriptConnection } } = {}
@@ -144,23 +144,19 @@ local function buildHUD()
 	slotsLabel = makeStatRow(card, "NPC Slots", "0 / 0", 4)
 	queueLabel = makeStatRow(card, "Waiting Queue", "0", 5)
 
-	local btn = Instance.new("TextButton")
-	btn.Name = "PublishButton"
-	btn.Size = UDim2.new(1, 0, 0, 32)
-	btn.LayoutOrder = 6
-	btn.BackgroundColor3 = Color3.fromRGB(64, 156, 255)
-	btn.Font = Enum.Font.GothamBold
-	btn.Text = "Publish First Game"
-	btn.TextColor3 = Color3.new(1, 1, 1)
-	btn.TextSize = 13
-	btn.AutoButtonColor = true
-	btn.Parent = card
-	addCorner(btn, 8)
-	publishButton = btn
-
-	btn.Activated:Connect(function()
-		Remotes.Get().PublishGame:FireServer(Config.DEFAULT_GAME_TITLE)
-	end)
+	local prompt = Instance.new("TextLabel")
+	prompt.Name = "ComputerPrompt"
+	prompt.Size = UDim2.new(1, 0, 0, 32)
+	prompt.LayoutOrder = 6
+	prompt.BackgroundColor3 = Color3.fromRGB(40, 48, 66)
+	prompt.Font = Enum.Font.GothamBold
+	prompt.Text = "Use your computer to publish"
+	prompt.TextColor3 = Color3.fromRGB(225, 232, 245)
+	prompt.TextSize = 12
+	prompt.TextWrapped = true
+	prompt.Parent = card
+	addCorner(prompt, 8)
+	computerPromptLabel = prompt
 end
 
 local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
@@ -183,17 +179,20 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	if viralBadge then
 		viralBadge.Visible = snapshot.isViral
 	end
-	if publishButton then
+	if computerPromptLabel then
 		if snapshot.hasPublishedGame then
-			publishButton.Text = `Live: {snapshot.gameTitle}`
-			publishButton.BackgroundColor3 = Color3.fromRGB(48, 138, 86)
-			publishButton.Active = false
-			publishButton.AutoButtonColor = false
+			local minor = math.max(0, snapshot.version - 1)
+			computerPromptLabel.Text = `Live: {snapshot.gameTitle} (v1.{minor})`
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(42, 118, 76)
+			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
+		elseif snapshot.hasPoweredComputer then
+			computerPromptLabel.Text = "Use your computer to publish"
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(46, 78, 122)
+			computerPromptLabel.TextColor3 = Color3.fromRGB(235, 242, 255)
 		else
-			publishButton.Text = "Publish First Game"
-			publishButton.BackgroundColor3 = Color3.fromRGB(64, 156, 255)
-			publishButton.Active = true
-			publishButton.AutoButtonColor = true
+			computerPromptLabel.Text = "Power your PC to publish"
+			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(108, 66, 52)
+			computerPromptLabel.TextColor3 = Color3.fromRGB(255, 224, 200)
 		end
 	end
 end

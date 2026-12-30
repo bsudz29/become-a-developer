@@ -64,6 +64,15 @@ local Config = {
 	MAX_QUEUED_PLAYERS = 24,
 	STATUS_INDICATOR_MAX_DISTANCE = 32,
 
+	-- Interactive computer monitor: publish, updates, and game upgrades
+	COMPUTER_INTERACT_DISTANCE = 14,
+	BASE_UPDATE_COST = 20,
+	UPDATE_COST_STEP = 15,
+	DEMAND_BONUS_PER_UPDATE = 1,
+	BASE_UPGRADE_COST = 35,
+	UPGRADE_COST_STEP = 30,
+	CASH_BONUS_PER_UPGRADE = 1,
+
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)
 	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",
 	PLACEMENT_BOUNDS_NAME = "PlacementBounds",
