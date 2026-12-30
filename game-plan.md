@@ -1,6 +1,6 @@
 # Game Plan — Become a Developer
 
-Living design and task doc for the game. Whenever you say **"add to game-plan"**, AI assistants should log structured, actionable items under the right section below, commit `game-plan.md`, and push.
+Use this document to track game design and implementation tasks. Commit and push updates to `game-plan.md`.
 
 ---
 
@@ -12,13 +12,13 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 ### Develop, publish, and expand
 
-- [ ] Start with the potato powering the PC and a small power source feeding the rusty server. Teach wiring by having the player plug a network cable from the network source / PC to bring their first game online.
-- [ ] Let players develop and publish a playable minigame from their plot's computer, then return to it for meaningful updates tied to actual development progress (not vague cash-sink buttons). Show NPC players arriving, earning money as they play, and waiting in a queue when demand exceeds server capacity.
-- [ ] Let players spend earnings at the hardware store to buy more servers and networking/power gear, carry them back, arrange them inside their plot, wire them up, and admit waiting NPCs as soon as capacity comes online.
+- [ ] Start with the potato powering the PC and a small power source feeding the rusty server. Teach players to connect the server to Ethernet to bring their first game online.
+- [ ] Let players publish their first obby from the plot computer and return to release updates. Show NPCs joining the game, generating revenue as they play, and queuing when the servers are full.
+- [ ] Let players reinvest their earnings in servers, networking gear, and power equipment. Admit waiting NPCs as soon as newly installed hardware brings more hosting capacity online.
 
 ### Buy hardware at the store
 
-- [x] Provide a physical walk-in hardware store accessible from the start with Inspect/Buy prompts on displays.
+- [x] Open the walk-in hardware store from the start and provide Inspect/Buy prompts on purchasable displays.
 - [ ] Guide new players from publishing their first game to buying their first upgrade at the store and installing it back on their plot.
 
 ---
@@ -28,15 +28,20 @@ Every new player starts with their own run-down wooden shack, a working computer
 ### Interactive computer OS
 
 - [x] Replace the HUD's **Publish First Game** button with a prompt directing players to their plot's computer.
-- [ ] Make the computer open a **full-screen desktop OS** when interacted with (mouse or touch), **unlocking the mouse cursor automatically in first-person** (`Modal = true`) and restoring camera lock cleanly on close (`Esc` or `X`).
-- [ ] Clean up the PC UI layout and typography: keep the 3D monitor readable at a glance (game title + live active NPC count, `0` when nobody is playing), while the full-screen OS shows live analytics (players, queue, revenue/tick, online servers, network status).
-- [ ] **Rework "Release Update" and "Upgrade Game":** Remove the confusing dual buttons and replace them with clear, understandable dev actions whose effects and progression (tied later to CPU/GPU/RAM upgrades) make immediate sense.
+- [ ] Put **Publish Game** on the computer before the first release. Keep the game title and live NPC player count readable on the 3D monitor, with `0` when nobody is playing.
+- [ ] Let players open the **full-screen desktop OS** with mouse or touch. Release the cursor in first person (`Modal = true`) and restore camera lock on close (`Esc` or `X`). Show live player count, queue, revenue per tick, online servers, and network status in the OS.
 
-### Equipment, wiring & Build an AI–style feedback
+### Published obby preview and updates
+
+- [ ] On the left, loop an animation of a character running and jumping through the current version of the obby.
+- [ ] On the right, use a single **Update Game** button in place of **Release Update** and **Upgrade Game**. Show the current update cost directly below the button.
+- [ ] Make each successful update add a visible change to the animation, such as a moving platform, a new obstacle, a checkpoint, or a small menu detail. Keep earlier additions visible and call out the newest one when the preview refreshes.
+
+### Equipment and wiring feedback
 
 - [x] Support picking up a plug, dragging a sagging `Beam`, highlighting compatible sockets (gold Power square / blue Ethernet circle), cancelling, and unplugging with mouse and touch.
 - [x] Show separate `PWR` / `NET` indicators, offline reasons, and slot counts.
-- [ ] **Realistic ports & sources ("Build an AI" style):** Replace floating abstract markers with realistic recessed **Power** sockets and **RJ45-style Ethernet** jacks, clear **Power Source** and **Network Source** hubs, and more tactile plug-in visuals and cable styling.
+- [ ] Replace floating markers with recessed **Power** sockets and **RJ45-style Ethernet** jacks. Show where cords plug into clearly labeled source units. Add cable motion, contact with floors and desks, and cable management once the core interactions feel right.
 
 ### Visual polish, models & lighting
 
@@ -58,9 +63,14 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 - [x] Track connections by `(deviceId, portId)` in `src/server/WiringService.luau`; validate ownership, compatibility, occupancy, and reach; support connecting/unplugging power and Ethernet in either order without double-counting servers.
 - [x] Simulate NPC player demand, viral spikes, queue overflow, immediate admission when servers come online, and cash earnings in `src/server/HostingService.luau` + `src/server/EconomyService.luau`.
-- [ ] **Realistic Power & Network Sources ("Build an AI" style):** Transition starter and expansion wiring to dedicated plot **Power Source** (breaker/outlet) and **Network Source** (router/modem) units, with realistic patch leads / cords and clear plug-in points.
-- [ ] Add cable polish after core interactions feel right (cable motion, floor/desk contact, cable management accessories).
+- [ ] Transition starter and expansion wiring to dedicated plot **Power Source** units (breakers or outlets) and **Network Source** units (routers or modems).
 - [ ] Persist plot layout, owned equipment, and valid cable connections across sessions.
+
+### Game update progression
+
+- [ ] Define the obby additions by game version so an update represents a visible feature. Use the server's published version to build the same preview whenever the player reopens the computer.
+- [ ] Reuse the hosting service's update cost and release action. Charge once for a successful release and advance the preview after the server confirms the new version. Keep the version and preview unchanged if the update fails.
+- [ ] Verify that publishing shows the base obby, consecutive updates add distinct features, and those features remain visible after closing and reopening the computer. Tie later update progression to the CPU, GPU, and RAM benefits below.
 
 ### Store purchases, placement & layout editing
 
