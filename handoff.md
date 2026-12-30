@@ -74,6 +74,7 @@ Instead of copy-pasting prompts back and forth:
 
 ## Recent Handoff Log
 
+- **Team Create version 23:** Added a sloped wooden roof with a genuine opening and exposed rafters. Added uneven, staggered boards and nailed repair patches to the sides and rear of `StarterPlot.Shack`. Verified the opening from inside and outside in a solo test and checked the starter power state.
 - **Team Create version 21 (Builder):** Saved the wall outlet and rear I/O. Solo-tested initial power state, manually wiring the server to the wall, direct and router Ethernet paths, and the rotated purchase template.
 - **Team Create version 18 (Builder):** Saved the softer hardware store and expanded starter garage. Solo-tested the store walk, wall-source route, and buying, placing, and moving a server beyond the old bounds. Dry-fit both garage clones with 16 studs between the floor edges.
 - **Team Create version 15 (Builder):** Saved Round 2 upgrades through Studio MCP. Solo checks covered starter prewires, the wall-source route, store access, and buying and placing a server with a 90° rotation.
