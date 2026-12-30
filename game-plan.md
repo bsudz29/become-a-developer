@@ -33,9 +33,9 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 ### Published obby preview and updates
 
-- [ ] On the left, loop an animation of a character running and jumping through the current version of the obby.
+- [ ] On the left, show a looping 3D preview of a character running and jumping through the current obby. Prototype it in a `ViewportFrame` with a camera that follows the runner and frames new sections as the course grows.
 - [ ] On the right, use a single **Update Game** button in place of **Release Update** and **Upgrade Game**. Show the current update cost directly below the button.
-- [ ] Make each successful update add a visible change to the animation, such as a moving platform, a new obstacle, a checkpoint, or a small menu detail. Keep earlier additions visible and call out the newest one when the preview refreshes.
+- [ ] Make each successful update add a visible change to the preview. Use the extra space in 3D for branching paths, taller sections, and larger obstacles alongside smaller additions like checkpoints and menu details. Keep earlier additions visible and call out the newest one when the preview refreshes.
 
 ### Equipment and wiring feedback
 
@@ -68,7 +68,8 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 ### Game update progression
 
-- [ ] Define the obby additions by game version so an update represents a visible feature. Use the server's published version to build the same preview whenever the player reopens the computer.
+- [ ] Extend the authored upgrade track beyond the current five features. Give each release a distinct addition and group later releases into course expansions so there is room to keep building on the same obby. Use the server's published version to rebuild the same cumulative preview whenever the player reopens the computer.
+- [ ] Space upgrades farther apart by tuning prices against expected hosting income. Keep the first upgrade reachable, then increase the earnings needed between releases so the first burst of revenue cannot buy six upgrades back to back. Check pacing at starter capacity, during a viral spike, and after adding servers.
 - [ ] Reuse the hosting service's update cost and release action. Charge once for a successful release and advance the preview after the server confirms the new version. Keep the version and preview unchanged if the update fails.
 - [ ] Verify that publishing shows the base obby, consecutive updates add distinct features, and those features remain visible after closing and reopening the computer. Tie later update progression to the CPU, GPU, and RAM benefits below.
 
