@@ -12,11 +12,22 @@ Living design and task doc for the game. Whenever you say **"add to game-plan"**
 
 Every new player starts with their own run-down wooden shack, a working computer plugged into a potato, and a tiny rusty server. From the doorway, players should see the cracked screen and be able to follow its power cord straight to the potato.
 
+### Develop, publish, and expand
+
+- [ ] Start with the potato powering the PC and a small battery powering the rusty server. Teach wiring by having the player plug an Ethernet cable directly between the two to bring their first game online.
+- [ ] Let players develop and publish a playable minigame. Show NPC players arriving and earning the developer money as they play. When a release goes viral, show new arrivals waiting for a free slot.
+- [ ] Let the player spend earnings to buy another server, carry it to the plot, place it, and connect power and Ethernet. Admit waiting NPCs as soon as the new server comes online and adds capacity.
+
 ---
 
 ## UI & UX
 
 <!-- Screens, HUD elements, menus, onboarding, notifications, and polish tasks. -->
+
+### Equipment and wiring feedback
+
+- [ ] Let players pick up a plug, drag it, snap it into a compatible port, cancel, or unplug it. Support mouse and touch. Highlight compatible sockets and distinguish gold power cables from blue Ethernet cables with plug shapes or icons.
+- [ ] Show separate power and network indicators on equipment. Display why a server is offline and how many hosting slots are in use so players can connect the visible queue to the problem.
 
 ---
 
@@ -41,8 +52,43 @@ Every new player starts with their own run-down wooden shack, a working computer
 - [ ] In `src/server`, reserve a free marker for each joining player, clone the template there, and record the owner's user ID. Reuse the assignment on respawn. On departure, remove the clone and release the marker. Validate ownership on the server before allowing equipment changes.
 - [ ] Playtest with two players. Verify separate plots, correct respawns, and reuse after someone leaves. Check the doorway view on desktop and mobile, then walk up to both machines without snagging on props.
 
+### Physical wiring and hosting prototype
+
+- [ ] In Team Create, give the starter devices and upgrade equipment named port attachments. Build one expansion setup with a powered switch, a spare outlet, and a second server. Provide labeled component slots on an upgradeable PC.
+- [ ] In `src/client`, add placement, rotation, and pickup previews. Start with a sagging Beam between attachments and a plug that follows the pointer during a drag. Test the interactions in the shack before adding cable motion, floor and desk contact, and cable management accessories.
+- [ ] In `src/server`, validate plot ownership, placement bounds, port compatibility, occupancy, and cable reach. Track connections by equipment and port ID. Disconnect affected cables when equipment is removed and restore valid connections when a plot is loaded.
+- [ ] Count each server toward simulated player capacity once it has power and a network path to the developer PC. Test connecting power and Ethernet in either order, unplugging Ethernet while the server stays powered, and reconnecting without counting the server twice.
+
+### Hardware upgrades
+
+| Equipment | Gameplay effect |
+| --- | --- |
+| CPU | Speeds up game development |
+| GPU | Improves the published game's graphics |
+| RAM | Allows larger content updates |
+| Server rack | Adds concurrent NPC player slots |
+| Network switch | Adds Ethernet ports for more equipment |
+| Electrical panel | Raises the studio's power budget |
+| Cooling system | Keeps equipment from overheating |
+| Backup generator | Keeps connected servers online during outages |
+
+- [ ] Let players physically install CPU, GPU, and RAM upgrades. Apply their benefits when the PC is in use.
+- [ ] Add power budgets, heat, and backup power after the hosting prototype works. Give players enough feedback to trace a tripped panel or overheated server and restore capacity.
+
 ---
 
 ## Backlog / Ideas
 
 <!-- Unscoped ideas, future updates, experiments, and stretch goals. -->
+
+### Studio rebirths
+
+| Property | Infrastructure and upgrades |
+| --- | --- |
+| Wooden shack | Potato-powered PC and rusty server, with an extension cord and basic router as early upgrades |
+| Garage studio | Multiple PCs, replaceable components, a network switch, and dedicated hosting |
+| Corporate office | Developer teams, server racks, dedicated server rooms, cooling, and backup power |
+| Skyscraper | Separate floors for development, servers, and cooling |
+
+- [ ] Define which equipment and unlocks carry over at rebirth. Introduce each property's new infrastructure through a placement and wiring task.
+- [ ] Let players hire IT technicians at higher rebirths to handle repeated equipment installations.
