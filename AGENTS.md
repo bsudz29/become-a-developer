@@ -44,6 +44,7 @@ When asked to **"add to game-plan"** (or similar phrasing):
    - **Systems & Mechanics**
    - **Backlog / Ideas**
 2. Keep tasks concise, clear, and implementable (include dependencies or server/client split when relevant).
+3. After every update to `game-plan.md`, commit the update and run `git push` to the current branch’s upstream. Verify the push succeeded and report any failure. Leave unrelated changes out of the commit.
 
 ---
 
