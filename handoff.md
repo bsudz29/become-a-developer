@@ -16,15 +16,16 @@ Instead of copy-pasting prompts back and forth:
 
 | Item | Exact Name / Tag / Attribute | Notes |
 | --- | --- | --- |
-| Starter plot template | `ServerStorage.StarterPlot` (Model) | The starter garage has a 24 × 20 stud floor, 11-stud walls, and a wide roll-up entrance. The floor-center pivot and `Shack`, `Computer`, `Server`, `Battery`, and `EntranceSpawn` names are retained. |
+| Starter plot template | `ServerStorage.StarterPlot` (Model) | The starter garage has a 24 × 20 stud floor, 11-stud walls, and a wide roll-up entrance. `Shack`, `Computer`, `Server`, and `EntranceSpawn` retain their names. The car battery is removed. |
 | Plot spawns | `Workspace.PlotSpawns` (Folder) | Anchored, transparent, non-collidable `BasePart` markers (`Plot1`, `Plot2`, ...) facing the doorway direction. |
-| Computer monitor | `Computer` → `Screen` (`BasePart`) | Front glass faces the doorway. The bezel and translucent corner crack are separate geometry. |
-| Wall power | `StarterPlot.WallSources.PowerSource` | `DeviceType = Outlet`, `DeviceId = wall_power_1`, `IsPowerSource = true`. Power outputs `pwr_1`, `pwr_2`, `pwr_3`. |
+| Computer monitor | `Computer` → `Screen` (`BasePart`) | Local `-Z` front glass faces the doorway. `Computer.MonitorHousing` holds `pwr_in` and `eth_1` on the local `+Z` rear. The potato remains prewired to `pc_1:pwr_in`. |
+| Wall power | `StarterPlot.WallSources.PowerSource` | Grounded duplex and auxiliary socket. `DeviceType = Outlet`, `DeviceId = wall_power_1`, `IsPowerSource = true`. Power outputs `pwr_1`, `pwr_2`, `pwr_3` face into the room. The starter server spawns without power so the player can plug it in. |
 | Wall network | `StarterPlot.WallSources.NetworkSource` | `DeviceType = Switch`, `DeviceId = wall_network_1`. Power input `pwr_in`. Ethernet jacks `eth_1`, `eth_2`, `eth_3`. |
 | Device models | Attributes: `DeviceId` (`string`), `DeviceType` (`Computer` / `Potato` / `Battery` / `Server` / `Switch` / `Outlet`), optional `SlotCapacity` (`number`) | Server defaults to `4` NPC slots. |
 | Wiring ports | Tag: `WiringPort` on `Attachment`; Attributes: `PortId` (`string`), `PortType` (`Power` / `Ethernet`) | Optional starter edge: `PrewiredTo = "deviceId:portId"` and `PrewiredLocked = true` on one end. Leave `Computer` ↔ `Server` Ethernet empty! |
 | Store displays | Tag: `StoreDisplay` on display `Part`/`Model`; Attribute: `ItemId` (`string`) | Valid IDs: `starter_server`, `network_switch`, `power_outlet` (from `src/shared/Catalog.luau`). Client auto-adds `ProximityPrompt`. |
-| Hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `StarterServer`, `BasicSwitch`, and `SpareOutlet` have bottom-center pivots and local `-Z` fronts. The server and switch jacks face `-Z`. The outlet's sockets face up (`+Y`), with its indicator on the `-Z` edge. |
+| Server faces | `StarterPlot.Server`, `HardwareTemplates.StarterServer` | `FRONT = -Z` (vents and status). `PORTS/REAR = +Z` (`Chassis.pwr_in` and `Chassis.eth_1`). The purchase template retains its bottom-center pivot. |
+| Other hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `BasicSwitch` and `SpareOutlet` have bottom-center pivots. Switch front and jacks face `-Z`. Outlet sockets face up (`+Y`), with its indicator on the `-Z` edge. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
 ---
@@ -47,9 +48,9 @@ Instead of copy-pasting prompts back and forth:
 - [x] **Hardware store lighting and finishes:** Replaced harsh ceiling and shelf strips with softer recessed lights and refinished the store in matte charcoal, slate, and warm wood. Checked Studio MCP exterior and interior captures. All three existing display IDs still generate Inspect prompts.
 - [x] **Starter garage expansion:** Expanded `ServerStorage.StarterPlot` to 24 × 20 studs with 11-stud walls, a raised roll-up door, and a 21 × 13.2 stud placement area. Moved the existing equipment and wall units around the open floor. Preserved the device models, wiring tags, IDs, starter prewires, and both plot markers. The longest tested wall-source cable run is 16.32 studs within the 18-stud reach limit.
 
-**New Round 2.2 Builder tasks (from latest playtest):**
-- [ ] **Remove car battery & make Power Source a realistic wall outlet (*Build an AI* style):** Remove the car-battery-looking model beside the starter server. Upgrade `WallSources.PowerSource` into a realistic **wall power outlet / duplex socket box** (recessed grounded prong holes, faceplate, screws, subtle breaker switch) so players visibly plug the server's power cord into the wall outlet.
-- [ ] **Move machine ports to realistic rear/side locations (NOT front):** Move `WiringPort` sockets on the **Server** (starter + `StarterServer` template) and **Computer** onto realistic **rear I/O panels / back-bottom edges** instead of the front face. Document which local face is `FRONT` and which is `PORTS/REAR` so the Coder keeps the placement ghost aligned!
+**Completed in Round 2.2:**
+- [x] **Wall outlet:** Removed the starter car battery and replaced the wall power box with a grounded duplex, auxiliary socket, screwed faceplate, and reset rocker. Retained all three wall outlet port IDs. The PC starts powered by its potato. Players plug the server into the wall.
+- [x] **Rear machine ports:** Reused the existing `WiringPort` attachments on the PC, starter server, and purchased `StarterServer`, and moved them to rear I/O panels. Updated the server store display to match and retained its catalog tag and ID. A purchased server placed flush at 90°, with the front facing world `-X` and its rear ports facing `+X`.
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
@@ -62,16 +63,18 @@ Instead of copy-pasting prompts back and forth:
 
 **Next tests and follow-ups:**
 - [x] **Dedicated source smoke test:** `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`. Connecting the PC and starter server through `wall_network_1:eth_1` and `eth_2` brought the server online.
-- [ ] **Dedicated source onboarding:** Use the wall IDs and ports listed above when adding an onboarding step for the wall-source route.
+- [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
+- [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 - [x] **Keep wall-mounted units fixed in Edit Layout:** Excluded `WallSources` units (`wall_power_1`, `wall_network_1`, or any descendant of `WallSources`) from Edit Mode selection in `PlacementController.luau` and enforced the restriction server-side in `StoreService.luau`.
 - [x] **Solid 3D rubber cables & plug heads:** Replaced semi-transparent glowing `Beam` ribbons in `WiringService.luau` and `WiringController.luau` with opaque cylindrical `Rubber` catenary cords, floor clamping, and molded Power/RJ45 plug heads; fixed PC OS camera/mouse bug (`Modal = true` without overwriting `MouseBehavior`).
-- [ ] **Cable routing polish:** The direct PC-to-server Ethernet beam visibly crosses the desk edge. Include this run when testing cable routing around furniture.
+- [ ] **Cable routing polish:** Test the rubber cords around the desk and use the rear attachments' outward direction to seat molded plugs squarely before the cable turns toward the other endpoint.
 - [ ] **2-player joint playtest:** Verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
 
 ---
 
 ## Recent Handoff Log
 
+- **Team Create version 21 (Builder):** Saved the wall outlet and rear I/O. Solo-tested initial power state, manually wiring the server to the wall, direct and router Ethernet paths, and the rotated purchase template.
 - **Team Create version 18 (Builder):** Saved the softer hardware store and expanded starter garage. Solo-tested the store walk, wall-source route, and buying, placing, and moving a server beyond the old bounds. Dry-fit both garage clones with 16 studs between the floor edges.
 - **Team Create version 15 (Builder):** Saved Round 2 upgrades through Studio MCP. Solo checks covered starter prewires, the wall-source route, store access, and buying and placing a server with a 90° rotation.
 - **`e14b924` (Coder):** Added the full-screen PC OS, animated obby preview, rotation fix, and Layout Edit Mode.
