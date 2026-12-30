@@ -1,0 +1,44 @@
+--!strict
+
+export type PortType = "Power" | "Ethernet"
+
+export type DeviceType = "Computer" | "Battery" | "Potato" | "Server" | "Switch" | "Outlet"
+
+export type PortRef = {
+	deviceId: string,
+	portId: string,
+}
+
+export type CableConnection = {
+	id: string,
+	portType: PortType,
+	a: PortRef,
+	b: PortRef,
+	locked: boolean,
+}
+
+export type DeviceStatus = {
+	deviceId: string,
+	deviceType: DeviceType,
+	hasPower: boolean,
+	hasNetwork: boolean,
+	isOnline: boolean,
+	statusReason: string,
+	slotCapacity: number,
+}
+
+export type PlotSnapshot = {
+	plotId: string,
+	ownerUserId: number,
+	totalCapacity: number,
+	onlineServers: number,
+	devices: { [string]: DeviceStatus },
+	connections: { [string]: CableConnection },
+}
+
+export type ActionResult = {
+	ok: boolean,
+	error: string?,
+}
+
+return {}

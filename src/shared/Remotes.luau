@@ -1,0 +1,65 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local FOLDER_NAME = "Remotes"
+
+export type RemoteSet = {
+	Folder: Folder,
+	ConnectCable: RemoteEvent,
+	DisconnectCable: RemoteEvent,
+	PlotStateUpdated: RemoteEvent,
+	GetPlotState: RemoteFunction,
+}
+
+local cachedRemotes: RemoteSet? = nil
+
+local function getOrCreateChild(parent: Instance, className: string, name: string): Instance
+	local existing = parent:FindFirstChild(name)
+	if existing and existing.ClassName == className then
+		return existing
+	end
+	if RunService:IsServer() then
+		local inst = Instance.new(className)
+		inst.Name = name
+		inst.Parent = parent
+		return inst
+	end
+	return parent:WaitForChild(name)
+end
+
+local function getRemotes(): RemoteSet
+	if cachedRemotes then
+		return cachedRemotes
+	end
+
+	local folder: Folder
+	if RunService:IsServer() then
+		local existing = ReplicatedStorage:FindFirstChild(FOLDER_NAME)
+		if existing and existing:IsA("Folder") then
+			folder = existing
+		else
+			folder = Instance.new("Folder")
+			folder.Name = FOLDER_NAME
+			folder.Parent = ReplicatedStorage
+		end
+	else
+		folder = ReplicatedStorage:WaitForChild(FOLDER_NAME) :: Folder
+	end
+
+	local remotes: RemoteSet = {
+		Folder = folder,
+		ConnectCable = getOrCreateChild(folder, "RemoteEvent", "ConnectCable") :: RemoteEvent,
+		DisconnectCable = getOrCreateChild(folder, "RemoteEvent", "DisconnectCable") :: RemoteEvent,
+		PlotStateUpdated = getOrCreateChild(folder, "RemoteEvent", "PlotStateUpdated") :: RemoteEvent,
+		GetPlotState = getOrCreateChild(folder, "RemoteFunction", "GetPlotState") :: RemoteFunction,
+	}
+
+	cachedRemotes = remotes
+	return remotes
+end
+
+return {
+	Get = getRemotes,
+}

@@ -1,0 +1,60 @@
+--!strict
+
+local Types = require(script.Parent.Types)
+
+local Config = {
+	-- Studio instance paths expected from Team Create
+	STARTER_PLOT_TEMPLATE_NAME = "StarterPlot",
+	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
+	ACTIVE_PLOTS_FOLDER_NAME = "ActivePlots",
+	ENTRANCE_SPAWN_NAME = "EntranceSpawn",
+	CABLES_FOLDER_NAME = "Cables",
+
+	-- CollectionService tags
+	PORT_TAG = "WiringPort",
+	DEVICE_TAG = "PlotDevice",
+
+	-- Instance attribute names
+	ATTR_PLOT_ID = "PlotId",
+	ATTR_OWNER_USER_ID = "OwnerUserId",
+	ATTR_DEVICE_ID = "DeviceId",
+	ATTR_DEVICE_TYPE = "DeviceType",
+	ATTR_IS_POWER_SOURCE = "IsPowerSource",
+	ATTR_SLOT_CAPACITY = "SlotCapacity",
+	ATTR_PORT_ID = "PortId",
+	ATTR_PORT_TYPE = "PortType",
+	ATTR_PREWIRED_TO = "PrewiredTo", -- optional "deviceId:portId"
+	ATTR_PREWIRED_LOCKED = "PrewiredLocked", -- optional boolean
+
+	-- Computed status attributes replicated onto device Models
+	ATTR_HAS_POWER = "HasPower",
+	ATTR_HAS_NETWORK = "HasNetwork",
+	ATTR_IS_ONLINE = "IsOnline",
+	ATTR_STATUS_REASON = "StatusReason",
+
+	-- Gameplay tuning (Phase 1 vertical slice)
+	MAX_CABLE_REACH = 18,
+	DEFAULT_SERVER_SLOTS = 4,
+
+	-- Visual settings (match game-plan: gold power, blue Ethernet)
+	CABLE_COLORS = {
+		Power = Color3.fromRGB(245, 196, 66),
+		Ethernet = Color3.fromRGB(64, 156, 255),
+	} :: { [Types.PortType]: Color3 },
+
+	CABLE_WIDTH = 0.14,
+	CABLE_SAG = 0.65,
+	CABLE_SEGMENTS = 12,
+	PORT_INTERACT_DISTANCE = 20,
+
+	HIGHLIGHT_COMPATIBLE_COLOR = Color3.fromRGB(90, 255, 140),
+	HIGHLIGHT_OCCUPIED_COLOR = Color3.fromRGB(255, 120, 80),
+}
+
+Config.DEFAULT_POWER_SOURCES = {
+	Potato = true,
+	Battery = true,
+	Outlet = true,
+} :: { [string]: boolean }
+
+return table.freeze(Config)
