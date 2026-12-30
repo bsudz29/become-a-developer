@@ -6,9 +6,9 @@ Use this document to track game design and implementation tasks. Commit and push
 
 ## Core Loop
 
-### Starter plot — the potato-powered shack
+### Starter plot — the potato-powered starter garage
 
-Every new player starts with their own run-down wooden shack, a working computer plugged into a potato, and a tiny rusty server. From the doorway, players should see the cracked screen and be able to follow its power cord straight to the potato.
+Every new player starts with their own run-down, roomy **small starter garage** (roughly 24 × 20 studs — plenty of floor space for expansion servers, switches, outlets, and layout editing without feeling cramped), a working computer plugged into a potato, and a tiny rusty server. From the doorway, players should see the cracked screen and be able to follow its power cord straight to the potato.
 
 ### Develop, publish, and expand
 
