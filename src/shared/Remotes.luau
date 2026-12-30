@@ -18,6 +18,7 @@ export type RemoteSet = {
 	GetHostingState: RemoteFunction,
 	RequestPurchase: RemoteFunction,
 	RequestPlaceItem: RemoteFunction,
+	RequestMoveDevice: RemoteFunction,
 	CarriedItemUpdated: RemoteEvent,
 	GetCarriedItem: RemoteFunction,
 }
@@ -70,6 +71,7 @@ local function getRemotes(): RemoteSet
 		GetHostingState = getOrCreateChild(folder, "RemoteFunction", "GetHostingState") :: RemoteFunction,
 		RequestPurchase = getOrCreateChild(folder, "RemoteFunction", "RequestPurchase") :: RemoteFunction,
 		RequestPlaceItem = getOrCreateChild(folder, "RemoteFunction", "RequestPlaceItem") :: RemoteFunction,
+		RequestMoveDevice = getOrCreateChild(folder, "RemoteFunction", "RequestMoveDevice") :: RemoteFunction,
 		CarriedItemUpdated = getOrCreateChild(folder, "RemoteEvent", "CarriedItemUpdated") :: RemoteEvent,
 		GetCarriedItem = getOrCreateChild(folder, "RemoteFunction", "GetCarriedItem") :: RemoteFunction,
 	}
