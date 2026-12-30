@@ -27,11 +27,14 @@ Both developers can stay connected to **GitHub** and **Team Create** at the same
 2. **While connected:** Test and edit scripts locally; your collaborator can still build maps, terrain, and UI in Team Create freely (or write scripts locally / test via `rojo build -o dev.rbxlx`).
 3. **Hand-off:** Commit & `git push`, click **Disconnect** in the Rojo plugin, and let your collaborator know Rojo is free.
 
+See [`WORKFLOW.md`](WORKFLOW.md) for full step-by-step guides (including how to both code at the same time using Git branches and `rojo build -o dev.rbxlx`).
+
 ## Project Structure
 
 - `src/shared/` → `ReplicatedStorage.Shared`
 - `src/server/` → `ServerScriptService.Server`
 - `src/client/` → `StarterPlayer.StarterPlayerScripts.Client`
+- `WORKFLOW.md` → day-to-day parallel workflow (building & coding together safely)
 - `references/` → categorized inspiration links and visual/mechanic breakdowns
 - `game-plan.md` → structured feature notes and implementation tasks
 - `AGENTS.md` / `CLAUDE.md` → shared project rules for AI coding assistants
