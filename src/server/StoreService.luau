@@ -294,9 +294,10 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 	local yaw = math.rad(yawSteps * 90)
 
 	local placedModel = cloneDeviceTemplate(catalogItem)
-	local _, size = placedModel:GetBoundingBox()
+	local bbCFrame, bbSize = placedModel:GetBoundingBox()
+	local pivotToBottom = placedModel:GetPivot().Position.Y - (bbCFrame.Position.Y - bbSize.Y * 0.5)
 	local floorY = plot.marker.Position.Y
-	local finalCFrame = CFrame.new(targetPosition.X, floorY + size.Y * 0.5, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
+	local finalCFrame = CFrame.new(targetPosition.X, floorY + pivotToBottom, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
 	placedModel:PivotTo(finalCFrame)
 
 	local nextSeq = (deviceSeqByUserId[player.UserId] or 1) + 1
@@ -319,6 +320,79 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 	broadcastCarried(player)
 
 	WiringService.RegisterDevice(player, placedModel)
+	return { ok = true }
+end
+
+local MOVABLE_DEVICE_TYPES: { [string]: boolean } = {
+	Server = true,
+	Switch = true,
+	Outlet = true,
+}
+
+local function findOwnedMovableDevice(plot: PlotService.PlotRecord, deviceId: string): Model?
+	for _, descendant in plot.model:GetDescendants() do
+		if descendant:IsA("Model") and descendant:GetAttribute(Config.ATTR_DEVICE_ID) == deviceId then
+			local deviceType = descendant:GetAttribute(Config.ATTR_DEVICE_TYPE)
+			if typeof(deviceType) == "string" and MOVABLE_DEVICE_TYPES[deviceType] then
+				return descendant
+			end
+			return nil
+		end
+	end
+	return nil
+end
+
+local function handleMoveDeviceRequest(
+	player: Player,
+	deviceId: any,
+	targetPosition: any,
+	rotationSteps: any
+): Types.ActionResult
+	if typeof(deviceId) ~= "string" or deviceId == "" then
+		return { ok = false, error = "Invalid device." }
+	end
+	if typeof(targetPosition) ~= "Vector3" then
+		return { ok = false, error = "Invalid placement position." }
+	end
+
+	local plot = PlotService.GetPlot(player)
+	if not plot then
+		return { ok = false, error = "You do not have an assigned plot." }
+	end
+
+	local deviceModel = findOwnedMovableDevice(plot, deviceId)
+	if not deviceModel then
+		return { ok = false, error = "That equipment cannot be moved." }
+	end
+
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return { ok = false, error = "Character not ready." }
+	end
+	if (root.Position - targetPosition).Magnitude > Config.PLACEMENT_MAX_DISTANCE then
+		return { ok = false, error = "Move closer to your plot to reposition that." }
+	end
+
+	if not isPositionInsidePlot(plot, targetPosition) then
+		return { ok = false, error = "Move hardware inside your own plot bounds." }
+	end
+
+	-- Safely disconnect attached cables before relocating so nothing stretches or cheats reach
+	local disconnected = WiringService.DisconnectDeviceCables(player, deviceId)
+
+	local yawSteps = if typeof(rotationSteps) == "number" then math.floor(rotationSteps) % 4 else 0
+	local yaw = math.rad(yawSteps * 90)
+
+	local bbCFrame, bbSize = deviceModel:GetBoundingBox()
+	local pivotToBottom = deviceModel:GetPivot().Position.Y - (bbCFrame.Position.Y - bbSize.Y * 0.5)
+	local floorY = plot.marker.Position.Y
+	local finalCFrame = CFrame.new(targetPosition.X, floorY + pivotToBottom, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
+	deviceModel:PivotTo(finalCFrame)
+
+	if disconnected > 0 then
+		return { ok = true, error = `Disconnected {disconnected} cable(s). Reconnect to bring it online.` }
+	end
 	return { ok = true }
 end
 
@@ -352,6 +426,7 @@ function StoreService.Init()
 	local remotes = Remotes.Get()
 	remotes.RequestPurchase.OnServerInvoke = handlePurchaseRequest
 	remotes.RequestPlaceItem.OnServerInvoke = handlePlaceRequest
+	remotes.RequestMoveDevice.OnServerInvoke = handleMoveDeviceRequest
 	remotes.GetCarriedItem.OnServerInvoke = function(player: Player): Types.CarriedItemSnapshot?
 		return getCarriedSnapshot(player.UserId)
 	end

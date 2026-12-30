@@ -611,6 +611,32 @@ function WiringService.RegisterDevice(player: Player, model: Model)
 	recomputeAndBroadcast(state)
 end
 
+function WiringService.DisconnectDeviceCables(player: Player, deviceId: string): number
+	local state = statesByUserId[player.UserId]
+	if not state then
+		return 0
+	end
+	local device = state.devices[deviceId]
+	if not device then
+		return 0
+	end
+
+	local removed = 0
+	for _, port in device.ports do
+		if port.occupiedByConnectionId then
+			local result = disconnectInternal(state, port.occupiedByConnectionId, false)
+			if result.ok then
+				removed += 1
+			end
+		end
+	end
+
+	if removed > 0 then
+		recomputeAndBroadcast(state)
+	end
+	return removed
+end
+
 function WiringService.RemoveDevice(player: Player, deviceId: string)
 	local state = statesByUserId[player.UserId]
 	if not state then

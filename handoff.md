@@ -45,23 +45,24 @@ Instead of copy-pasting prompts back and forth:
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
-**Next tasks for Coder (do while Builder upgrades Studio):**
-- [ ] **Full-screen PC OS + first-person mouse unlock:** When players interact with the computer (mouse or touch), open a full-screen desktop OS with `Modal = true` so the cursor releases in first person and restores camera lock cleanly on close (`Esc` or `X`). Keep the 3D `Computer.Screen` showing the game title + live active NPC count (`0` when nobody is playing).
-- [ ] **Animated obby preview + single `Update Game` button:** Replace **Release Update** and **Upgrade Game** with a clean split screen:
-  - **Left:** looping animation of a character running and jumping through the current version of the obby.
-  - **Right:** a single **Update Game** button with the current update cost directly below it.
-  - Each confirmed update adds a distinct visible feature driven by the server's published `version` (moving platform, new obstacle, checkpoint, small menu detail), keeping earlier additions visible and calling out the newest one. Reuse `HostingService`'s update action and cost (charge once on success; unchanged on failure).
-- [ ] **Fix server placement rotation:** Show a directional preview (`FRONT / PORTS` bar + live `0°/90°/180°/270°` angle) and ensure placed models land flush with the floor facing the rotated direction. The live Studio build placed a purchased `StarterServer` flush with the floor at 90° (front points world `-X`). Use the bottom-pivot and `-Z` contracts above when publishing the code.
-- [ ] **Plot Layout Edit Mode:** Let players pick up, move, and rotate already-placed equipment (`Server`, `Switch`, `Outlet`) inside plot bounds, safely disconnecting/re-validating attached cables and recalculating capacity on the server.
-- [ ] **Dedicated source onboarding:** Use `wall_power_1` and `wall_network_1` with the port IDs listed above. In the live Studio build, `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`, and Ethernet through `wall_network_1:eth_1` and `eth_2` brought the starter server online. Decide how onboarding should introduce this route alongside the existing starter setup.
+**Completed by Coder in Round 2:**
+- [x] **Full-screen PC OS + first-person mouse unlock:** Rebuilt `ComputerScreenController.luau` with a full-screen desktop OS (`Modal = true` releases mouse in first-person, restores on `Esc`/`X`), editable game title, and clean at-a-glance 3D `Computer.Screen` (title + live active NPC count, `0` when nobody plays).
+- [x] **Animated obby preview + single `Update Game` button:** Added `ObbyVersions.luau` + split-screen preview (left: looping runner with cumulative `Moving Platform`, `Laser Sweeper`, `Checkpoint Flag`, `In-Game HUD`, `Speed Boost Pad` + `NEW IN v1.X` callout; right: live stats + single `Update Game` button with cost below, powered by `HostingService.ReleaseUpdate`).
+- [x] **Fix server placement rotation:** Added directional `FRONT / PORTS` bar + port dots + live `0°/90°/180°/270°` readout in `PlacementController.luau` and floor-flush pivot-to-bottom placement math in `StoreService.luau`.
+- [x] **Plot Layout Edit Mode:** Added `Edit Layout` toggle button, plot-owned device highlighting (`Server`/`Switch`/`Outlet`), move/rotate ghost preview, `WiringService.DisconnectDeviceCables`, and `StoreService.RequestMoveDevice` (suppressing wire clicks while editing via `InLayoutEditMode`).
+
+**Next tests and follow-ups:**
+- [x] **Dedicated source smoke test:** `wall_power_1:pwr_1` powered `wall_network_1:pwr_in`. Connecting the PC and starter server through `wall_network_1:eth_1` and `eth_2` brought the server online.
+- [ ] **Dedicated source onboarding:** Use the wall IDs and ports listed above when adding an onboarding step for the wall-source route.
 - [ ] **Cable routing polish:** The direct PC-to-server Ethernet beam visibly crosses the desk edge. Include this run when testing cable routing around furniture.
-- [ ] **2-player joint playtest:** After Round 2 builds/code land, verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
+- [ ] **2-player joint playtest:** Verify separate plots, independent store buys, rotation, Edit Mode, full-screen OS + obby update previews, and wiring upgrades on both plots.
 
 ---
 
 ## Recent Handoff Log
 
 - **Team Create version 15 (Builder):** Saved Round 2 upgrades through Studio MCP. Solo checks covered starter prewires, the wall-source route, store access, and buying and placing a server with a 90° rotation.
+- **`e14b924` (Coder):** Added the full-screen PC OS, animated obby preview, rotation fix, and Layout Edit Mode.
 - **`17a8c6a` (Builder/Codex):** Finalized `game-plan.md` with animated obby preview + single **Update Game** button driven by published server version.
 - **`d09f1d1` (Coder):** Cleaned up `game-plan.md` and logged Round 2 playtest feedback (full-screen PC OS + mouse unlock, rotation fix, Layout Edit Mode, *Build an AI*–style realistic ports/sources, model/shack/lighting/store upgrades).
 - **`005f70b` (Builder):** Saved Team Create v12 (`HardwareStore`, `Computer.Screen`, `HardwareTemplates`, `PlacementBounds`).

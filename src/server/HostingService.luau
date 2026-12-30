@@ -68,7 +68,10 @@ local function getUpgradeCost(state: PlayerHostingState): number
 end
 
 local function getCashPerPlayer(state: PlayerHostingState): number
-	return Config.CASH_PER_PLAYER_PER_TICK + math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
+	-- Single Update Game progression also boosts revenue/player every 2 updates
+	local updateBonus = math.floor(math.max(0, state.version - 1) / 2)
+	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
+	return Config.CASH_PER_PLAYER_PER_TICK + updateBonus + upgradeBonus
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean

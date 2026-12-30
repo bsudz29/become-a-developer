@@ -307,6 +307,9 @@ local function startDragging(port: PortTarget)
 end
 
 local function handlePointerActivate(screenPos: Vector2)
+	if localPlayer:GetAttribute("InLayoutEditMode") == true then
+		return
+	end
 	local clickedPort = findNearestPortToRay(screenPos)
 	local startPort = activeStartPort
 
