@@ -36,9 +36,12 @@ type PlotWiringState = {
 	lastSnapshot: Types.PlotSnapshot?,
 }
 
+type StateChangedCallback = (player: Player, snapshot: Types.PlotSnapshot) -> ()
+
 local WiringService = {}
 
 local statesByUserId: { [number]: PlotWiringState } = {}
+local stateChangedCallbacks: { StateChangedCallback } = {}
 local nextConnectionSeq = 0
 local initialized = false
 
@@ -338,6 +341,9 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 	local ownerPlayer = Players:GetPlayerByUserId(state.plot.ownerUserId)
 	if ownerPlayer then
 		Remotes.Get().PlotStateUpdated:FireClient(ownerPlayer, snapshot)
+		for _, callback in stateChangedCallbacks do
+			task.spawn(callback, ownerPlayer, snapshot)
+		end
 	end
 end
 
@@ -585,6 +591,18 @@ function WiringService.RemoveDevice(player: Player, deviceId: string)
 
 	state.devices[deviceId] = nil
 	recomputeAndBroadcast(state)
+end
+
+function WiringService.OnStateChanged(callback: StateChangedCallback)
+	table.insert(stateChangedCallbacks, callback)
+	for userId, state in statesByUserId do
+		if state.lastSnapshot then
+			local ownerPlayer = Players:GetPlayerByUserId(userId)
+			if ownerPlayer then
+				task.spawn(callback, ownerPlayer, state.lastSnapshot)
+			end
+		end
+	end
 end
 
 function WiringService.GetSnapshot(player: Player): Types.PlotSnapshot?

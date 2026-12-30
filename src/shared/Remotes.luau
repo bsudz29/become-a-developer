@@ -11,6 +11,9 @@ export type RemoteSet = {
 	DisconnectCable: RemoteEvent,
 	PlotStateUpdated: RemoteEvent,
 	GetPlotState: RemoteFunction,
+	PublishGame: RemoteEvent,
+	HostingStateUpdated: RemoteEvent,
+	GetHostingState: RemoteFunction,
 }
 
 local cachedRemotes: RemoteSet? = nil
@@ -54,6 +57,9 @@ local function getRemotes(): RemoteSet
 		DisconnectCable = getOrCreateChild(folder, "RemoteEvent", "DisconnectCable") :: RemoteEvent,
 		PlotStateUpdated = getOrCreateChild(folder, "RemoteEvent", "PlotStateUpdated") :: RemoteEvent,
 		GetPlotState = getOrCreateChild(folder, "RemoteFunction", "GetPlotState") :: RemoteFunction,
+		PublishGame = getOrCreateChild(folder, "RemoteEvent", "PublishGame") :: RemoteEvent,
+		HostingStateUpdated = getOrCreateChild(folder, "RemoteEvent", "HostingStateUpdated") :: RemoteEvent,
+		GetHostingState = getOrCreateChild(folder, "RemoteFunction", "GetHostingState") :: RemoteFunction,
 	}
 
 	cachedRemotes = remotes

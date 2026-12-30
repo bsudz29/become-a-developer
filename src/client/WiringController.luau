@@ -86,15 +86,20 @@ local function getOrCreateMarker(attachment: Attachment, portType: Types.PortTyp
 	gui.MaxDistance = Config.PORT_INTERACT_DISTANCE + 8
 	gui.Adornee = attachment
 
-	local dot = Instance.new("Frame")
+	local dot = Instance.new("TextLabel")
 	dot.Name = "Dot"
 	dot.Size = UDim2.fromScale(1, 1)
 	dot.BackgroundColor3 = Config.CABLE_COLORS[portType]
 	dot.BorderSizePixel = 0
+	dot.Font = Enum.Font.GothamBlack
+	dot.Text = if portType == "Power" then "⚡" else "E"
+	dot.TextColor3 = Color3.fromRGB(16, 18, 24)
+	dot.TextSize = 11
 	dot.Parent = gui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
+	-- Distinguish shapes as well as color: rounded square for Power, circle for Ethernet
+	corner.CornerRadius = if portType == "Power" then UDim.new(0, 4) else UDim.new(1, 0)
 	corner.Parent = dot
 
 	local stroke = Instance.new("UIStroke")
@@ -131,7 +136,7 @@ local function updatePortHighlights()
 
 		local gui = getOrCreateMarker(instance, target.portType)
 		local dot = gui:FindFirstChild("Dot")
-		if dot and dot:IsA("Frame") then
+		if dot and dot:IsA("TextLabel") then
 			local occupied = isPortOccupied(target.deviceId, target.portId)
 			if activeStartPort then
 				if activeStartPort.attachment == instance then
@@ -142,11 +147,11 @@ local function updatePortHighlights()
 					gui.Size = UDim2.fromOffset(22, 22)
 				else
 					dot.BackgroundColor3 = Config.HIGHLIGHT_OCCUPIED_COLOR
-					gui.Size = UDim2.fromOffset(12, 12)
+					gui.Size = UDim2.fromOffset(14, 14)
 				end
 			else
 				dot.BackgroundColor3 = Config.CABLE_COLORS[target.portType]
-				gui.Size = if occupied then UDim2.fromOffset(14, 14) else UDim2.fromOffset(18, 18)
+				gui.Size = if occupied then UDim2.fromOffset(16, 16) else UDim2.fromOffset(20, 20)
 			end
 		end
 	end

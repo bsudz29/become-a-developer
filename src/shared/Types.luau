@@ -41,4 +41,16 @@ export type ActionResult = {
 	error: string?,
 }
 
+export type HostingSnapshot = {
+	cash: number,
+	hasPublishedGame: boolean,
+	gameTitle: string,
+	activePlayers: number,
+	queuedPlayers: number,
+	totalCapacity: number,
+	onlineServers: number,
+	isViral: boolean,
+	cashPerTick: number,
+}
+
 return {}
