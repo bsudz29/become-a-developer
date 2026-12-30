@@ -18,6 +18,10 @@ Every new player starts with their own run-down wooden shack, a working computer
 - [ ] Let players develop and publish a playable minigame. Show NPC players arriving and earning the developer money as they play. When a release goes viral, show new arrivals waiting for a free slot.
 - [ ] Let the player spend earnings to buy another server, carry it to the plot, place it, and connect power and Ethernet. Admit waiting NPCs as soon as the new server comes online and adds capacity.
 
+### Buy hardware at the store
+
+- [ ] Give players access to a physical hardware store from the start. After publishing their first game in the shack, guide them to the store to spend their earnings on an upgrade, then return to their plot to install it.
+
 ---
 
 ## UI & UX
@@ -28,6 +32,11 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 - [ ] Let players pick up a plug, drag it, snap it into a compatible port, cancel, or unplug it. Support mouse and touch. Highlight compatible sockets and distinguish gold power cables from blue Ethernet cables with plug shapes or icons.
 - [ ] Show separate power and network indicators on equipment. Display why a server is offline and how many hosting slots are in use so players can connect the visible queue to the problem.
+
+### Hardware store layout
+
+- [ ] Build a walk-in store in Team Create with labeled displays for CPUs, GPUs, and RAM. Give servers and racks, networking gear and cables, power equipment, and cooling their own sections. Put starter gear near the entrance so new players can find it quickly.
+- [ ] Let players inspect a display to see the price, upgrade benefit, and compatibility with their equipment before buying. Show any unlock requirement on advanced hardware.
 
 ---
 
@@ -74,6 +83,12 @@ Every new player starts with their own run-down wooden shack, a working computer
 
 - [ ] Let players physically install CPU, GPU, and RAM upgrades. Apply their benefits when the PC is in use.
 - [ ] Add power budgets, heat, and backup power after the hosting prototype works. Give players enough feedback to trace a tripped panel or overheated server and restore capacity.
+
+### Store purchases and installation
+
+- [ ] Give each display a catalog item ID. When the player buys from a display, validate their proximity, unlocks, and balance on the server. Charge once per completed purchase and add the item to their owned equipment.
+- [ ] Let players carry purchased hardware back to their plot, then place standalone gear or fit components into compatible PC slots. Use the existing plot ownership and wiring checks when equipment is installed.
+- [ ] Prototype one end-to-end purchase with a starter server. Verify that the player can find its display, buy it, bring it back, and wire it online to increase hosting capacity. Test an unaffordable purchase and a repeated confirmation without losing funds or granting extra hardware.
 
 ---
 
