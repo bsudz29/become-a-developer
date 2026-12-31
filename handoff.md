@@ -61,7 +61,17 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
 - [ ] 2f. Playtest by a person. Checklist in `testing.md`.
 
-**Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps. The next step is 4, dev PC upgrades.
+**Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps.
+
+**Step 4 — Dev PC upgrades (done, needs a person to playtest):**
+- An open tower beside the desk (`Computer.UpgradeTower` in `StarterPlot` and `OfficePlot`) holds three slots: `pc_ram`, `pc_cpu`, `pc_gpu`. The prompt is `F`, the same screen as servers.
+- An empty slot means the original part is still there, so the PC always works. A new part swaps in with one click, and only if it is a better tier. The old one goes to the player's spare parts.
+- RAM sets the highest version that can be built (`PC_STARTING_MAX_VERSION` = 2 with the original RAM). CPU shortens the update time (`UPDATE_SECONDS` = 10). GPU adds demand.
+- CPU and GPU only work while the PC is cabled to a wall outlet. The potato can't run them.
+- Updates are charged at the start and finish later in `HostingService.finishUpdate`. If the player leaves partway, the update saves as finished.
+- `BuildRules.EvaluatePc` holds the rules. `BuildService.GetPcStats(player)` gives the live result.
+- The PC is a stand-in machine in `BuildService` with `isPc = true`. It is not a saved item, but its parts are saved with `machineId` = `pc_1`.
+- Automated Studio playtest passed for buying, fitting, swapping, updates, wall power, and rebirth. Rejoining with a fitted PC is untested.
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 

@@ -6,7 +6,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **PC building 4 — Dev PC upgrades:** RAM raises the highest update, CPU speeds up timed updates, and GPU adds demand.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.
 - [ ] **PC building 6 — Time savers:** Pre-assembled servers and selling spare parts.
 
