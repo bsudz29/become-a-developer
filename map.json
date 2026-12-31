@@ -157,6 +157,17 @@
       "h": 44,
       "facing": "N",
       "notes": ""
+    },
+    {
+      "id": "furniture_store",
+      "name": "Furniture Store",
+      "kind": "building",
+      "x": 245,
+      "y": 60,
+      "w": 54,
+      "h": 36,
+      "facing": "S",
+      "notes": "Walk-in decor & furniture shop (desks, chairs, shelves, plants, posters, lighting) for studio customization."
     }
   ]
 }

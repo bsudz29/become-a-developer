@@ -40,6 +40,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **PC & desk visual glow-ups:** Evolve the physical dev desk across tiers (*Potato + crate → Used laptop → Office PC → Dual-monitor → RGB ultrawide rig*).
 - [ ] **Reactive studio soundscape:** Chunky plug-in *SNAP*, breaker *CLUNK*, potato hum, escalating server fan roar during viral spikes, and mechanical keyboard clacks.
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
+- [ ] **Walk-in furniture & decor store:** Second town store where players buy desks, chairs, shelves, rugs, plants, posters, lamps, and wall art to customize their studio using Layout Edit Mode (pairs with studio themes and the Studio Decor Pack pass).
 - [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
 
 ## Backlog / Ideas
