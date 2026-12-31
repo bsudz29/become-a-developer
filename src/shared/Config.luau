@@ -22,6 +22,7 @@ local Config = {
 	ATTR_STUDIO_NAME = "StudioName",
 	ATTR_REBIRTH_LEVEL = "RebirthLevel",
 	ATTR_TEMPORARY_SAVE = "TemporarySave",
+	ATTR_STUDIO_TEST_CASH = "StudioTestCash", -- number on Workspace; Studio only
 	ATTR_DEVICE_ID = "DeviceId",
 	ATTR_DEVICE_TYPE = "DeviceType",
 	ATTR_IS_POWER_SOURCE = "IsPowerSource",

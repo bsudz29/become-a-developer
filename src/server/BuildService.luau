@@ -3,7 +3,6 @@
 local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -44,7 +43,7 @@ end
 
 local function showPart(machine: Machine, slotId: string, partId: string)
 	local chassisModel = machine.chassis.model
-	local templates = ServerStorage:FindFirstChild(Config.PART_TEMPLATES_FOLDER_NAME)
+	local templates = ReplicatedStorage:FindFirstChild(Config.PART_TEMPLATES_FOLDER_NAME)
 	local template = if templates then templates:FindFirstChild(partId) else nil
 	if not chassisModel or not template or not template:IsA("Model") then
 		return -- Building still works before Studio art exists.
@@ -66,6 +65,29 @@ local function showPart(machine: Machine, slotId: string, partId: string)
 			machine.visuals[slotId] = visual
 			return
 		end
+	end
+end
+
+-- Green: online. Amber: switched on but missing power, network, or a part. Gray: off.
+local function updateStatusLight(machine: Machine)
+	local model = machine.chassis.model
+	local light = if model then model:FindFirstChild("StatusLight") else nil
+	if not model or not light or not light:IsA("BasePart") then
+		return
+	end
+	light.Color = if model:GetAttribute(Config.ATTR_IS_ONLINE) == true
+		then Color3.fromRGB(125, 212, 174)
+		elseif machine.chassis.poweredOff then Color3.fromRGB(90, 96, 104)
+		else Color3.fromRGB(242, 182, 96)
+end
+
+-- Cables change the online state without going through this service.
+local function watchStatusLight(machine: Machine)
+	local model = machine.chassis.model
+	if model then
+		model:GetAttributeChangedSignal(Config.ATTR_IS_ONLINE):Connect(function()
+			updateStatusLight(machine)
+		end)
 	end
 end
 
@@ -116,6 +138,7 @@ local function syncMachine(player: Player, machine: Machine)
 	local status = BuildRules.Evaluate(getInstalled(machine))
 	local problem = if machine.chassis.poweredOff then "Powered off" else status.bootProblem
 	WiringService.SetServerState(player, machine.chassis.ownedItemId, status.playerSlots, problem)
+	updateStatusLight(machine)
 end
 
 -- One box on the player's back stands for every part still in the crate, so both hands stay free for hardware.
@@ -363,6 +386,7 @@ function BuildService.StartPlayer(player: Player)
 	end
 
 	for _, machine in machines do
+		watchStatusLight(machine)
 		syncMachine(player, machine)
 	end
 
@@ -400,6 +424,7 @@ function BuildService.Init()
 		owned.poweredOff = true
 		local machine: Machine = { chassis = owned, parts = {}, visuals = {} }
 		machines[owned.ownedItemId] = machine
+		watchStatusLight(machine)
 		syncMachine(player, machine)
 		BuildService.Broadcast(player)
 	end)

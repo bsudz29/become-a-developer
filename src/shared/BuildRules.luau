@@ -60,6 +60,16 @@ function BuildRules.GetSlotKind(slotId: string): PartsCatalog.PartKind?
 	return if getRamIndex(slotId) then "Ram" else SINGLE_SLOTS[slotId]
 end
 
+-- RAM has several slots, so it reports the first one.
+function BuildRules.GetSlotForKind(kind: PartsCatalog.PartKind): string
+	for slotId, slotKind in SINGLE_SLOTS do
+		if slotKind == kind then
+			return slotId
+		end
+	end
+	return "ram_1"
+end
+
 function BuildRules.CanInstall(installed: InstalledParts, slotId: string, partId: string): (boolean, string?)
 	local part = PartsCatalog[partId]
 	local slotKind = BuildRules.GetSlotKind(slotId)

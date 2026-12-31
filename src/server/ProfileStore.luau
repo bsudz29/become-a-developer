@@ -1,8 +1,11 @@
 --!strict
 
 local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local SaveData = require(script.Parent.SaveData)
 
 type Transform = (any) -> any
@@ -88,9 +91,14 @@ function ProfileStore.New(update: Update, now: () -> number, temporary: boolean?
 	}
 end
 
-local function openMemoryStore(): Store
+local function openMemoryStore(startingCash: number?): Store
 	local records: { [number]: any } = {}
 	return ProfileStore.New(function(userId, transform)
+		if startingCash and records[userId] == nil then
+			local profile = SaveData.New()
+			profile.cash = math.max(0, math.floor(startingCash))
+			records[userId] = { profile = profile, leaseUntil = 0 }
+		end
 		local nextValue = transform(records[userId])
 		if nextValue ~= nil then
 			records[userId] = nextValue
@@ -115,6 +123,13 @@ end
 function ProfileStore.Open(): Store
 	if not RunService:IsStudio() then
 		return openDataStore(DataStoreService:GetDataStore("PlayerProgress"))
+	end
+
+	-- Test mode: a fresh plot with this much cash, and real Studio saves stay untouched.
+	local testCash = Workspace:GetAttribute(Config.ATTR_STUDIO_TEST_CASH)
+	if typeof(testCash) == "number" then
+		warn(`[ProfileStore] Test mode is on: temporary progress starting with ${testCash}. Clear Workspace.{Config.ATTR_STUDIO_TEST_CASH} to use saved progress.`)
+		return openMemoryStore(testCash)
 	end
 
 	local memory = openMemoryStore()
