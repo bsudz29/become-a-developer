@@ -64,7 +64,9 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps.
 
 **Part models (in progress):**
-- **Blender versions (not in the game yet):** `references/blender/` builds a realistic server motherboard and server RAM with baked textures. Run `python3 pcb.py` (needs Pillow), then `board.py` in Blender, both from that folder. Nothing has been uploaded to Roblox. Uploads are permanent, so get the owner's OK first.
+- **Blender models:** `references/blender/` builds the server motherboard and server RAM. Run `python3 pcb.py` (needs Pillow), then `board.py` in Blender, both from that folder. Uploads are permanent, so get the owner's OK for each new model.
+- **In the game:** `server_board_basic` (asset 97129895823985) and `server_ram_basic` (asset 100543757111146), owned by the group. The importer turns each mesh half a turn: slot space = `CFrame.fromMatrix(pos, (0,0,1), (1,0,0), (0,1,0))`. The old block versions are in `ServerStorage.RetiredArt`.
+- **Cables:** `CableRope` settles each cable with a small rope simulation, and the client steps it live while a cable is held. `CablePlugs` clones the plug models in `ReplicatedStorage.CablePlugs`, which `references/cable-plugs.luau` rebuilds. Trim and skirting have no collision, so cables keep 0.3 studs from walls.
 - **PC ports:** `pwr_in` and `eth_1` now sit on `UpgradeTower.PortPanel` (power supply inlet and motherboard Ethernet), not on the monitor. IDs are unchanged, so saved cables still load. `references/pc-tower-model.luau` rebuilds the tower.
 - **Cable guides:** a port attachment can have `CableGuide1`–`CableGuide3` Vector3 attributes, in its host part's space. `CableGeometry` runs the cable through them, which keeps it from cutting through the machine.
 - The office's old desk tower and the old monitor sockets are kept in `ServerStorage.RetiredArt`.

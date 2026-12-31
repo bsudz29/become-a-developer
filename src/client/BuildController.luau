@@ -187,6 +187,10 @@ local function showGhosts(machine: Types.MachineBuild)
 				if descendant:IsA("PartOperation") then
 					descendant.UsePartColor = true -- merged models ignore Color without this
 				end
+				local surface = descendant:FindFirstChildOfClass("SurfaceAppearance")
+				if surface then
+					surface:Destroy() -- textured models ignore Color too
+				end
 				descendant.Color = Config.HIGHLIGHT_COMPATIBLE_COLOR
 				descendant.Transparency = 0.55
 			end

@@ -13,11 +13,11 @@ local MAX_GUIDES = 3
 local GUIDE_STEPS = 4
 
 function CableGeometry.GetDiameter(portType: Types.PortType): number
-	return if portType == "Power" then 0.16 else 0.11
+	return if portType == "Power" then 0.095 else 0.062
 end
 
 function CableGeometry.GetJacketColor(portType: Types.PortType): Color3
-	return if portType == "Power" then Color3.fromRGB(186, 142, 42) else Color3.fromRGB(38, 108, 198)
+	return if portType == "Power" then Color3.fromRGB(26, 27, 30) else Color3.fromRGB(40, 132, 214)
 end
 
 function CableGeometry.GetSocketFrame(attachment: Attachment): CFrame

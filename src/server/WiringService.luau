@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CableGeometry = require(ReplicatedStorage.Shared.CableGeometry)
+local CablePlugs = require(ReplicatedStorage.Shared.CablePlugs)
+local CableRope = require(ReplicatedStorage.Shared.CableRope)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -64,6 +66,8 @@ local function isValidDeviceType(value: any): boolean
 		or value == "Switch"
 		or value == "Outlet"
 end
+
+local SETTLE_STEPS = 110 -- how long a new cable falls before it is shown
 
 local function makePortKey(deviceId: string, portId: string): string
 	return `{deviceId}:{portId}`
@@ -165,40 +169,6 @@ local function registerDevice(state: PlotWiringState, model: Model): DeviceRecor
 	return record
 end
 
-local function buildPlugHead(parent: Instance, name: string, portType: Types.PortType, cf: CFrame)
-	local body = Instance.new("Part")
-	body.Name = name
-	body.Anchored = true
-	body.CanCollide = false
-	body.CanQuery = false
-	body.CanTouch = false
-	body.CastShadow = true
-	body.Transparency = 0
-	body.Material = Enum.Material.SmoothPlastic
-	if portType == "Power" then
-		body.Size = Vector3.new(0.24, 0.24, 0.34)
-		body.Color = Color3.fromRGB(38, 40, 44)
-	else
-		body.Size = Vector3.new(0.18, 0.16, 0.28)
-		body.Color = Color3.fromRGB(48, 96, 168)
-	end
-	body.CFrame = cf * CFrame.new(0, 0, -0.14)
-	body.Parent = parent
-
-	local boot = Instance.new("Part")
-	boot.Name = `{name}_Boot`
-	boot.Anchored = true
-	boot.CanCollide = false
-	boot.CanQuery = false
-	boot.CanTouch = false
-	boot.Transparency = 0
-	boot.Material = Enum.Material.Rubber
-	boot.Size = if portType == "Power" then Vector3.new(0.16, 0.16, 0.18) else Vector3.new(0.12, 0.12, 0.16)
-	boot.Color = CableGeometry.GetJacketColor(portType)
-	boot.CFrame = cf * CFrame.new(0, 0, -0.34)
-	boot.Parent = parent
-end
-
 local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnection, attA: Attachment, attB: Attachment)
 	local cableFolder = Instance.new("Folder")
 	cableFolder.Name = conn.id
@@ -206,48 +176,33 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 	local socketB = CableGeometry.GetSocketFrame(attB)
 	local diameter = CableGeometry.GetDiameter(conn.portType)
 	local jacketColor = CableGeometry.GetJacketColor(conn.portType)
-	local points = CableGeometry.GetPoints(socketA, socketB.Position, socketB, diameter, state.surfaceParams, attA, attB)
-	local segments = #points - 1
+	local rope = CableRope.New(socketA, socketB, diameter, state.surfaceParams, attA, attB)
+	CableRope.Step(rope, socketA, socketB, SETTLE_STEPS)
+	local points = CableRope.GetPoints(rope)
 
-	-- Solid opaque cylindrical cord segments with sphere joints so bends look continuous
-	for i = 1, segments do
-		local a = points[i]
-		local b = points[i + 1]
-		local seg = Instance.new("Part")
-		seg.Name = `Seg_{i}`
-		seg.Shape = Enum.PartType.Cylinder
-		seg.Anchored = true
-		seg.CanCollide = false
-		seg.CanQuery = false
-		seg.CanTouch = false
-		seg.Transparency = 0
-		seg.Material = Enum.Material.Rubber
-		seg.Color = jacketColor
-		if CableGeometry.PositionSegment(seg, a, b, diameter) then
-			seg.Parent = cableFolder
+	for i = 1, #points - 1 do
+		local segment = Instance.new("Part")
+		segment.Name = `Seg_{i}`
+		segment.Shape = Enum.PartType.Cylinder
+		segment.Anchored = true
+		segment.CanCollide = false
+		segment.CanQuery = false
+		segment.CanTouch = false
+		segment.Material = Enum.Material.SmoothPlastic
+		segment.Color = jacketColor
+		if CableGeometry.PositionSegment(segment, points[i], points[i + 1], diameter) then
+			segment.Parent = cableFolder
 		else
-			seg:Destroy()
-		end
-
-		if i < segments then
-			local joint = Instance.new("Part")
-			joint.Name = `Joint_{i}`
-			joint.Shape = Enum.PartType.Ball
-			joint.Anchored = true
-			joint.CanCollide = false
-			joint.CanQuery = false
-			joint.CanTouch = false
-			joint.Transparency = 0
-			joint.Material = Enum.Material.Rubber
-			joint.Color = jacketColor
-			joint.Size = Vector3.new(diameter, diameter, diameter)
-			joint.Position = b
-			joint.Parent = cableFolder
+			segment:Destroy()
 		end
 	end
 
-	buildPlugHead(cableFolder, "PlugA", conn.portType, socketA)
-	buildPlugHead(cableFolder, "PlugB", conn.portType, socketB)
+	for name, socket in { PlugA = { socketA, attA }, PlugB = { socketB, attB } } :: { [string]: { any } } do
+		local plug = CablePlugs.Create(conn.portType, socket[2])
+		plug.Name = name
+		plug:PivotTo(socket[1])
+		plug.Parent = cableFolder
+	end
 	cableFolder.Parent = state.cablesFolder
 
 	state.cableVisuals[conn.id] = {

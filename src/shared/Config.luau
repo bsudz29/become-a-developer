@@ -86,6 +86,7 @@ local Config = {
 
 	-- Hand-built servers
 	PART_TEMPLATES_FOLDER_NAME = "PartTemplates",
+	CABLE_PLUGS_FOLDER_NAME = "CablePlugs",
 	PART_SLOT_TAG = "PartSlot",
 	ATTR_SLOT_ID = "SlotId",
 	BUILD_INTERACT_DISTANCE = 14,

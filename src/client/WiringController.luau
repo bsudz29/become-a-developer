@@ -9,6 +9,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local CableGeometry = require(ReplicatedStorage.Shared.CableGeometry)
+local CablePlugs = require(ReplicatedStorage.Shared.CablePlugs)
+local CableRope = require(ReplicatedStorage.Shared.CableRope)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -19,6 +21,9 @@ type PortTarget = {
 	portId: string,
 	portType: Types.PortType,
 }
+
+local PREVIEW_SEGMENTS = 160
+local PREVIEW_STEPS = 2
 
 local WiringController = {}
 
@@ -34,8 +39,7 @@ local requestSequence = 0
 local pendingRequest: number? = nil
 local previewFolder: Folder? = nil
 local previewSegments: { Part } = {}
-local previewJoints: { Part } = {}
-local previewPlug: Part? = nil
+local previewPlugs: { Model } = {}
 local renderConn: RBXScriptConnection? = nil
 local portMarkers: { [Attachment]: BillboardGui } = {}
 
@@ -243,9 +247,8 @@ local function ensurePreviewObjects()
 	folder.Parent = Workspace
 	previewFolder = folder
 	table.clear(previewSegments)
-	table.clear(previewJoints)
 
-	for i = 1, CableGeometry.MAX_SEGMENTS do
+	for i = 1, PREVIEW_SEGMENTS do
 		local seg = Instance.new("Part")
 		seg.Name = `PreviewSeg_{i}`
 		seg.Shape = Enum.PartType.Cylinder
@@ -255,52 +258,20 @@ local function ensurePreviewObjects()
 		seg.CanTouch = false
 		seg.Transparency = 1
 		seg.CastShadow = false
-		seg.Material = Enum.Material.Rubber
-		seg.Size = Vector3.new(0.2, 0.12, 0.12)
+		seg.Material = Enum.Material.SmoothPlastic
 		seg.Parent = folder
 		table.insert(previewSegments, seg)
-
-		if i < CableGeometry.MAX_SEGMENTS then
-			local joint = Instance.new("Part")
-			joint.Name = `PreviewJoint_{i}`
-			joint.Shape = Enum.PartType.Ball
-			joint.Anchored = true
-			joint.CanCollide = false
-			joint.CanQuery = false
-			joint.CanTouch = false
-			joint.Transparency = 1
-			joint.CastShadow = false
-			joint.Material = Enum.Material.Rubber
-			joint.Size = Vector3.new(0.12, 0.12, 0.12)
-			joint.Parent = folder
-			table.insert(previewJoints, joint)
-		end
 	end
-
-	local plug = Instance.new("Part")
-	plug.Name = "PreviewPlug"
-	plug.Anchored = true
-	plug.CanCollide = false
-	plug.CanQuery = false
-	plug.CanTouch = false
-	plug.Transparency = 1
-	plug.CastShadow = false
-	plug.Material = Enum.Material.SmoothPlastic
-	plug.Size = Vector3.new(0.2, 0.18, 0.3)
-	plug.Parent = folder
-	previewPlug = plug
 end
 
 local function hidePreview()
 	for _, seg in previewSegments do
 		seg.Transparency = 1
 	end
-	for _, joint in previewJoints do
-		joint.Transparency = 1
+	for _, plug in previewPlugs do
+		plug:Destroy()
 	end
-	if previewPlug then
-		previewPlug.Transparency = 1
-	end
+	table.clear(previewPlugs)
 end
 
 local function stopDragging()
@@ -334,19 +305,14 @@ local function startDragging(port: PortTarget)
 	for _, seg in previewSegments do
 		seg.Color = jacketColor
 	end
-	for _, joint in previewJoints do
-		joint.Color = jacketColor
-		joint.Size = Vector3.new(diameter, diameter, diameter)
-	end
-	if previewPlug then
-		previewPlug.Size = if port.portType == "Power"
-			then Vector3.new(0.24, 0.24, 0.32)
-			else Vector3.new(0.18, 0.16, 0.28)
-		previewPlug.Color = if port.portType == "Power"
-			then Color3.fromRGB(38, 40, 44)
-			else Color3.fromRGB(48, 96, 168)
+	local startPlug = CablePlugs.Create(port.portType, port.attachment)
+	local endPlug = CablePlugs.Create(port.portType, port.attachment, true)
+	previewPlugs = { startPlug, endPlug }
+	for _, plug in previewPlugs do
+		plug.Parent = previewFolder
 	end
 
+	local rope: CableRope.Rope? = nil
 	local elapsed = math.huge
 	renderConn = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
@@ -362,41 +328,33 @@ local function startDragging(port: PortTarget)
 		local targetFrame = if snapTarget and not isSamePort(port, snapTarget)
 			then CableGeometry.GetSocketFrame(snapTarget.attachment)
 			else nil
-		local endpoint = if targetFrame then targetFrame.Position else getPointerWorldPoint(pointerPos, sourceFrame.Position)
-		local points = CableGeometry.GetPoints(
-			sourceFrame,
-			endpoint,
-			targetFrame,
-			diameter,
-			surfaceParams,
-			port.attachment,
-			if targetFrame and snapTarget then snapTarget.attachment else nil
-		)
+		local endFrame: CFrame
+		if targetFrame then
+			endFrame = targetFrame
+		else
+			-- The loose plug trails its cable back toward the socket it came from.
+			local endpoint = getPointerWorldPoint(pointerPos, sourceFrame.Position)
+			local back = sourceFrame.Position - endpoint
+			local flat = Vector3.new(back.X, 0, back.Z)
+			local nearFloor = surfaceParams and Workspace:Raycast(endpoint, -Vector3.yAxis * 0.6, surfaceParams)
+			back = flat + Vector3.yAxis * flat.Magnitude * (if nearFloor then 0.12 else -0.35)
+			endFrame = if back.Magnitude > 0.05
+				then CFrame.lookAlong(endpoint, back.Unit, if math.abs(back.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
+				else CFrame.lookAlong(endpoint, sourceFrame.LookVector)
+		end
 
+		local cable = rope or CableRope.New(sourceFrame, endFrame, diameter, surfaceParams, port.attachment)
+		rope = cable
+		CableRope.Refit(cable, sourceFrame, endFrame)
+		CableRope.Step(cable, sourceFrame, endFrame, PREVIEW_STEPS)
+		local points = CableRope.GetPoints(cable)
 		for i, segment in previewSegments do
 			local a = points[i]
 			local b = points[i + 1]
-			local joint = previewJoints[i]
 			segment.Transparency = if b and CableGeometry.PositionSegment(segment, a, b, diameter) then 0 else 1
-			if joint then
-				local showJoint = i + 1 < #points
-				joint.Transparency = if showJoint then 0 else 1
-				if showJoint then
-					joint.Position = b
-				end
-			end
 		end
-
-		if previewPlug then
-			if targetFrame then
-				previewPlug.CFrame = targetFrame * CFrame.new(0, 0, -0.14)
-			else
-				local endDir = points[#points] - points[#points - 1]
-				local dir = if endDir.Magnitude > 0.001 then endDir.Unit else sourceFrame.LookVector
-				previewPlug.CFrame = CFrame.lookAlong(endpoint, dir, if math.abs(dir.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
-			end
-			previewPlug.Transparency = 0
-		end
+		startPlug:PivotTo(sourceFrame)
+		endPlug:PivotTo(endFrame)
 	end)
 
 	updatePortHighlights()
