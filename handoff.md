@@ -30,6 +30,20 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ---
 
+## Current Work: PC Building
+
+**Read first:** [`references/pc-server-building.md`](references/pc-server-building.md) (design, code risks, build order). Cards are in `planned.md`.
+
+**Step 1 — Foundation (code only, on `main`):**
+- [ ] 1a. Remove the unused `UpgradeGame` remote
+- [ ] 1b. Let server capacity and boot state change live (`WiringService`)
+- [ ] 1c. Save v2 with v1 migration and item locations (`SaveData`, `StoreService`)
+- [ ] 1d. Playtest: old save loads, carried and placed items return, cables return
+
+**Next:** Step 2, the first hand-built server.
+
+---
+
 ## Active Queues
 
 ### Coder → Builder Queue (Team Create / MCP)

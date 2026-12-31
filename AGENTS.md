@@ -30,7 +30,7 @@ Work that exists only in Team Create or on one computer can be overwritten by th
 3. **Verify the push:** Run `git fetch` and `git status -sb`, and confirm the branch is not ahead of or behind its upstream. If the push fails, say so clearly. Never force-push to fix it.
 4. **Never let the board get ahead of the code:** Before moving a card to `testing.md` or `done.md`, confirm its `src/` changes are committed and pushed.
 5. **If a managed script was edited in Studio:** Copy the change into the matching `src/` file, then commit and push it before anyone connects Rojo.
-6. **Unfinished or untested code:** Push it to a branch instead of `main`, and tell the user the branch name.
+6. **Work on `main` by default:** Push small commits that build and keep the current game working. Use a branch only when both developers are coding at once or a change would leave the game broken for a while, and tell the user the branch name.
 7. **Before the session ends or Rojo is handed off:** Repeat step 3 and remind the user if anything is still unpushed.
 
 ---
