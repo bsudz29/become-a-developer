@@ -21,6 +21,20 @@ At the beginning of a development session (once per session, unless the user alr
 
 ---
 
+## Always Commit & Push (Required)
+
+Work that exists only in Team Create or on one computer can be overwritten by the next Rojo sync. **GitHub must always have the latest scripts.**
+
+1. **Before editing or running `rojo serve`:** Run `git status` and `git pull`. If there are uncommitted changes or a conflict, stop and tell the user. Never discard changes to get past it.
+2. **After any change to project files (`src/`, docs, or planning board):** Commit the files you changed and run `git push` before saying the task is done. Do this without waiting to be asked. Leave unrelated changes out of the commit and tell the user about them.
+3. **Verify the push:** Run `git fetch` and `git status -sb`, and confirm the branch is not ahead of or behind its upstream. If the push fails, say so clearly. Never force-push to fix it.
+4. **Never let the board get ahead of the code:** Before moving a card to `testing.md` or `done.md`, confirm its `src/` changes are committed and pushed.
+5. **If a managed script was edited in Studio:** Copy the change into the matching `src/` file, then commit and push it before anyone connects Rojo.
+6. **Unfinished or untested code:** Push it to a branch instead of `main`, and tell the user the branch name.
+7. **Before the session ends or Rojo is handed off:** Repeat step 3 and remind the user if anything is still unpushed.
+
+---
+
 ## Workflow & Sync Rules
 
 - **One-way sync only:** Local Folder / GitHub → Roblox Studio Team Create via `rojo serve`.
