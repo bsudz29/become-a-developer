@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
@@ -22,6 +22,13 @@ type Item = {
 	bonus: TextLabel,
 	button: TextButton,
 	featureId: string?,
+}
+type TypeChoice = {
+	frame: TextButton,
+	border: UIStroke,
+	picture: ViewportFrame,
+	labels: { TextLabel }, -- name, what it is, what it earns
+	gameType: GameTypes.GameType,
 }
 type PanelName = "Toolbox" | "Game" | "Properties" | "Output"
 
@@ -56,6 +63,15 @@ local ICONS: { [string]: Color3 } = {
 	spinner_hazard = Color3.fromRGB(232, 128, 48),
 	finish_arch = Color3.fromRGB(224, 224, 228),
 	crown_island = Color3.fromRGB(245, 204, 68),
+	big_backpack = Color3.fromRGB(206, 62, 56),
+	golden_sell_pad = Color3.fromRGB(245, 196, 48),
+	pet_pup = Color3.fromRGB(214, 158, 92),
+	beach_zone = Color3.fromRGB(236, 212, 152),
+	lucky_gems = Color3.fromRGB(206, 72, 214),
+	speed_shoes = Color3.fromRGB(48, 170, 226),
+	pet_dragon = Color3.fromRGB(196, 58, 50),
+	lava_zone = Color3.fromRGB(255, 104, 28),
+	coin_golem = Color3.fromRGB(196, 140, 28),
 }
 local PROPERTIES = { "Playing", "Waiting", "CashPerSecond", "ServersOnline", "Memory", "Status" }
 
@@ -89,6 +105,13 @@ local newGame: Frame
 local titleInput: TextBox
 local newGameStatus: TextLabel
 local publishButton: TextButton
+local cancelButton: TextButton
+local newGameButton: TextButton
+local typeChoices: { TypeChoice } = {}
+local chosenType = GameTypes.DEFAULT
+local replacing = false -- choosing a new game while one is already published
+local replaceConfirmed = false
+local latestState: StudioBoard.State? = nil
 local isCompact = false
 local activePanel: PanelName = "Toolbox"
 local shownPicks = "?"
@@ -176,7 +199,7 @@ local function applyLayout()
 	playButton.Size = if isCompact then UDim2.fromOffset(74, 34) else UDim2.fromOffset(112, 44)
 	playButton.Position = UDim2.new(0, if isCompact then 6 else 12, 0.5, 0)
 	tabs.Position = UDim2.fromOffset(88, 5)
-	tabs.Size = UDim2.new(1, -190, 0, 34)
+	tabs.Size = UDim2.new(1, -242, 0, 34)
 	cashLabel.Size = UDim2.new(0, if isCompact then 90 else 200, 0, if isCompact then 44 else 34)
 	cashLabel.TextSize = if isCompact then 18 else 26
 
@@ -202,6 +225,26 @@ local function applyLayout()
 			panel.Visible = true
 		end
 	end
+	-- The New game window: one picture for each kind of game.
+	local pictureHeight = if isCompact then 60 else 116
+	newGame.Size = UDim2.fromOffset(500, pictureHeight + 236)
+	newGame.Position = UDim2.fromScale(0.5, if isCompact then 0.5 else 0.54)
+	local choiceWidth = (500 - 36 - 12 * (#typeChoices - 1)) / math.max(1, #typeChoices)
+	for index, choice in typeChoices do
+		setBox(choice.frame, 18 + (index - 1) * (choiceWidth + 12), 40, choiceWidth, pictureHeight + 66)
+		choice.picture.Size = UDim2.new(1, 0, 0, pictureHeight)
+		for line, label in choice.labels do
+			label.Position = UDim2.fromOffset(9, pictureHeight + 4 + (line - 1) * 19)
+		end
+	end
+	local below = pictureHeight + 114
+	titleInput.Position = UDim2.fromOffset(18, below)
+	newGameStatus.Position = UDim2.fromOffset(18, below + 36)
+	newGameButton.Size = if isCompact then UDim2.fromOffset(46, 34) else UDim2.fromOffset(104, 44)
+	newGameButton.Text = if isCompact then "New" else "New game"
+	newGameButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
+	taskLabel.Size = UDim2.new(1, -490, 1, 0)
+
 	-- Shorter rows on small screens, so all three updates and the note fit without scrolling.
 	local rowHeight = if isCompact then math.clamp(math.floor((bodyHeight - 26 - 26) / 3), 56, 92) else 92
 	for index, item in items do
@@ -307,11 +350,69 @@ local function buildProperties()
 	end
 end
 
-local function buildNewGame(onPublish: (string) -> ())
+local function pickType(gameType: GameTypes.GameType)
+	-- Keep a name the player typed, but swap the suggested one.
+	if titleInput.Text == "" or titleInput.Text == GameTypes.Get(chosenType).defaultTitle then
+		titleInput.Text = gameType.defaultTitle
+	end
+	chosenType = gameType.id
+	replaceConfirmed = false
+	for _, choice in typeChoices do
+		local isChosen = choice.gameType.id == chosenType
+		choice.border.Color = if isChosen then SELECTED else EDGE
+		choice.border.Thickness = if isChosen then 3 else 1
+	end
+end
+
+local function buildTypeChoices()
+	local level = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
+	for _, choice in typeChoices do
+		choice.frame:Destroy()
+	end
+	table.clear(typeChoices)
+	for _, gameType in GameTypes.GetUnlocked(if typeof(level) == "number" then level else 0) do
+		local frame = makeButton(newGame, `{gameType.name}Choice`, "", 14, PANEL, INK)
+		frame.AutoButtonColor = false
+		local picture = StagePictures.MakeViewport(frame)
+		picture.Interactable = false
+		StagePictures.ShowGame(picture, gameType.id)
+		local labels: { TextLabel } = {}
+		for line, text in { gameType.name, gameType.summary, `{Paper.Money(gameType.cashPerPlayer)} a second per player` } do
+			local label = Paper.Label(frame, text, if line == 1 then BOLD else PLAIN, if line == 1 then 17 else 14, if line == 1 then INK elseif line == 2 then MUTED else GREEN)
+			label.Size = UDim2.new(1, -18, 0, 19)
+			label.TextTruncate = Enum.TextTruncate.AtEnd
+			table.insert(labels, label)
+		end
+		table.insert(typeChoices, {
+			frame = frame,
+			border = frame:FindFirstChildOfClass("UIStroke") :: UIStroke,
+			picture = picture,
+			labels = labels,
+			gameType = gameType,
+		})
+		frame.Activated:Connect(function()
+			pickType(gameType)
+			if latestState then
+				StudioSoftware.Render(latestState)
+			end
+		end)
+	end
+	pickType(GameTypes.Get(chosenType))
+	applyLayout()
+end
+
+local function setReplacing(open: boolean)
+	replacing = open
+	replaceConfirmed = false
+	if latestState then
+		StudioSoftware.Render(latestState)
+	end
+end
+
+local function buildNewGame(onPublish: (string, string, boolean) -> boolean)
 	newGame = makeFrame(root, "NewGame", PANEL)
+	newGame.Active = true
 	newGame.AnchorPoint = Vector2.new(0.5, 0.5)
-	newGame.Position = UDim2.fromScale(0.5, 0.56)
-	newGame.Size = UDim2.fromOffset(400, 210)
 	newGame.ZIndex = 8
 	Paper.Border(newGame, EDGE, 1)
 	local bar = makeFrame(newGame, "Bar", TITLE_BAR)
@@ -319,9 +420,6 @@ local function buildNewGame(onPublish: (string) -> ())
 	local heading = Paper.Label(bar, "New game", BOLD, 15, Color3.new(1, 1, 1))
 	heading.Position = UDim2.fromOffset(12, 0)
 	heading.Size = UDim2.new(1, -24, 1, 0)
-	local prompt = Paper.Label(newGame, "Name", BOLD, 15, INK)
-	prompt.Position = UDim2.fromOffset(18, 44)
-	prompt.Size = UDim2.new(1, -36, 0, 20)
 	titleInput = Instance.new("TextBox")
 	titleInput.Name = "GameTitleInput"
 	titleInput.BackgroundColor3 = Color3.new(1, 1, 1)
@@ -329,9 +427,8 @@ local function buildNewGame(onPublish: (string) -> ())
 	titleInput.ClearTextOnFocus = false
 	titleInput.Font = PLAIN
 	titleInput.PlaceholderText = "Game name"
-	titleInput.Position = UDim2.fromOffset(18, 68)
-	titleInput.Size = UDim2.new(1, -36, 0, 34)
-	titleInput.Text = Config.DEFAULT_GAME_TITLE
+	titleInput.Size = UDim2.new(1, -36, 0, 32)
+	titleInput.Text = GameTypes.Get(chosenType).defaultTitle
 	titleInput.TextColor3 = INK
 	titleInput.TextSize = 17
 	titleInput.TextXAlignment = Enum.TextXAlignment.Left
@@ -341,16 +438,31 @@ local function buildNewGame(onPublish: (string) -> ())
 	titleInput.Parent = newGame
 	Paper.Border(titleInput, EDGE, 1)
 	newGameStatus = Paper.Label(newGame, "", PLAIN, 14, MUTED)
-	newGameStatus.Position = UDim2.fromOffset(18, 108)
-	newGameStatus.Size = UDim2.new(1, -36, 0, 38)
+	newGameStatus.Size = UDim2.new(1, -36, 0, 34)
 	newGameStatus.TextWrapped = true
 	publishButton = makeButton(newGame, "PublishButton", "Publish", 17, GREEN, Color3.new(1, 1, 1))
 	publishButton.AnchorPoint = Vector2.new(1, 1)
-	publishButton.Position = UDim2.new(1, -18, 1, -16)
-	publishButton.Size = UDim2.fromOffset(130, 38)
+	publishButton.Position = UDim2.new(1, -18, 1, -12)
+	publishButton.Size = UDim2.fromOffset(150, 36)
 	publishButton.Activated:Connect(function()
-		onPublish(titleInput.Text)
+		if replacing and not replaceConfirmed then
+			replaceConfirmed = true
+			if latestState then
+				StudioSoftware.Render(latestState)
+			end
+		elseif onPublish(titleInput.Text, chosenType, replacing) then
+			setReplacing(false)
+		end
 	end)
+	cancelButton = makeButton(newGame, "CancelButton", "Cancel", 15, HEADER, INK)
+	cancelButton.AnchorPoint = Vector2.new(1, 1)
+	cancelButton.Position = UDim2.new(1, -178, 1, -12)
+	cancelButton.Size = UDim2.fromOffset(100, 36)
+	cancelButton.Activated:Connect(function()
+		setReplacing(false)
+	end)
+	buildTypeChoices()
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(buildTypeChoices)
 end
 
 function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
@@ -414,6 +526,11 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	playButton = makeButton(ribbon, "PlayGameButton", "▶  Play", 17, GREEN, Color3.new(1, 1, 1))
 	playButton.AnchorPoint = Vector2.new(0, 0.5)
 	playButton.Activated:Connect(handlers.play)
+	newGameButton = makeButton(ribbon, "NewGameButton", "New game", 15, HEADER, INK)
+	newGameButton.AnchorPoint = Vector2.new(1, 0.5)
+	newGameButton.Activated:Connect(function()
+		setReplacing(true)
+	end)
 	taskLabel = Paper.Label(ribbon, "", PLAIN, 16, INK)
 	taskLabel.Name = "Task"
 	taskLabel.Position = UDim2.fromOffset(142, 0)
@@ -458,7 +575,7 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 
 	gameView = makePanel("GameView", "Game")
 	local viewport = StagePictures.MakeViewport(gameView)
-	viewport.Name = "ObbyViewport"
+	viewport.Name = "GameViewport"
 	viewport.Position = UDim2.fromOffset(0, 25)
 	viewport.Size = UDim2.new(1, 0, 1, -25)
 	local world = Instance.new("WorldModel")
@@ -498,6 +615,7 @@ end
 function StudioSoftware.SetOpen(open: boolean)
 	if not open and titleInput then
 		titleInput:ReleaseFocus()
+		setReplacing(false)
 	end
 	if gui then
 		gui.Enabled = open
@@ -515,7 +633,7 @@ local function setEnabled(button: TextButton, enabled: boolean, color: Color3, t
 end
 
 local function renderExplorer(snapshot: Types.HostingSnapshot)
-	local key = `{snapshot.gameTitle}/{table.concat(snapshot.picks, ",")}`
+	local key = `{snapshot.gameTitle}/{snapshot.gameType}/{table.concat(snapshot.picks, ",")}`
 	if key == shownPicks then
 		return
 	end
@@ -541,9 +659,9 @@ local function renderExplorer(snapshot: Types.HostingSnapshot)
 		label.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 	addRow(snapshot.gameTitle, Color3.fromRGB(108, 180, 238), 0)
-	addRow("Platforms", Color3.fromRGB(88, 199, 146), 18)
+	addRow(GameTypes.Get(snapshot.gameType).baseName, Color3.fromRGB(88, 199, 146), 18)
 	for _, id in snapshot.picks do
-		local feature = ObbyVersions.GetFeature(id)
+		local feature = GameTypes.GetFeature(id)
 		if feature then
 			addRow(string.gsub(feature.name, " ", ""), ICONS[id] or Color3.fromRGB(200, 204, 210), 18)
 		end
@@ -567,10 +685,10 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 		return
 	end
 	if snapshot.version > before.version then
-		addLog(`{snapshot.gameTitle} {ObbyVersions.FormatVersion(snapshot.version)} published`, INK)
+		addLog(`{snapshot.gameTitle} {GameTypes.FormatVersion(snapshot.version)} published`, INK)
 	end
 	if snapshot.buildingId and snapshot.buildingId ~= before.buildingId then
-		local feature = ObbyVersions.GetFeature(snapshot.buildingId)
+		local feature = GameTypes.GetFeature(snapshot.buildingId)
 		if feature then
 			addLog(`Building {feature.name}...`, INK)
 		end
@@ -593,13 +711,32 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	if not gui then
 		return
 	end
+	latestState = state
 	local snapshot = state.snapshot
 	local isPublished = snapshot ~= nil and snapshot.hasPublishedGame
-	newGame.Visible = not isPublished
+	newGame.Visible = not isPublished or replacing
+	cancelButton.Visible = isPublished
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
 	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.cashPerTick)} / sec` else ""
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
+	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
+	setEnabled(newGameButton, isPublished and powered and not isBuilding, HEADER, INK)
+
+	local warning = if snapshot and isPublished
+		then `This replaces {snapshot.gameTitle}{if #snapshot.picks > 0 then " and its updates" else ""} for good.`
+		else nil
+	newGameStatus.Text = if state.message ~= "" then state.message
+		elseif not powered then "The PC has no power. Plug it in first."
+		else warning or "Players show up once a server is running."
+	newGameStatus.TextColor3 = if state.message ~= "" and not state.messageIsError then GREEN
+		elseif powered and not state.messageIsError and not warning then MUTED
+		else RED
+	publishButton.Text = if state.busy then "Publishing..."
+		elseif not warning then "Publish"
+		elseif replaceConfirmed then "Yes, replace it"
+		else "Replace game"
+	setEnabled(publishButton, powered and not state.busy and not isBuilding, if warning then RED else GREEN, Color3.new(1, 1, 1))
 
 	if not snapshot or not isPublished then
 		titleText.Text = "Blok Studio"
@@ -612,17 +749,11 @@ function StudioSoftware.Render(state: StudioBoard.State)
 		for _, value in propertyValues do
 			value.Text = ""
 		end
-		newGameStatus.Text = if state.message ~= "" then state.message
-			elseif powered then "Players show up once a server is running."
-			else "The PC has no power. Plug it in first."
-		newGameStatus.TextColor3 = if powered and not state.messageIsError then MUTED else RED
-		publishButton.Text = if state.busy then "Publishing..." else "Publish"
-		setEnabled(publishButton, powered and not state.busy, GREEN, Color3.new(1, 1, 1))
 		return
 	end
 
-	titleText.Text = `{snapshot.gameTitle} {ObbyVersions.FormatVersion(snapshot.version)} - Blok Studio`
-	local building = if snapshot.buildingId then ObbyVersions.GetFeature(snapshot.buildingId) else nil
+	titleText.Text = `{snapshot.gameTitle} {GameTypes.FormatVersion(snapshot.version)} - Blok Studio`
+	local building = if snapshot.buildingId then GameTypes.GetFeature(snapshot.buildingId) else nil
 	local needsRam = snapshot.version + 1 > snapshot.maxVersion
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	local cost = Paper.Money(snapshot.updateCost)
@@ -637,7 +768,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	taskLabel.TextColor3 = if state.messageIsError and state.message ~= "" then RED else INK
 
 	local canPick = not building and not needsRam and canAfford and powered and not state.busy
-	local offers = ObbyVersions.GetOffers(snapshot.picks)
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.picks)
 	for index, item in items do
 		local feature = offers[index]
 		item.frame.Visible = feature ~= nil
@@ -645,7 +776,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 			item.featureId = feature.id
 			item.name.Text = feature.name
 			item.summary.Text = feature.summary
-			item.bonus.Text = ObbyVersions.FormatBonus(feature)
+			item.bonus.Text = GameTypes.FormatBonus(feature)
 			StagePictures.Show(item.picture, feature)
 		elseif not feature then
 			item.featureId = nil
@@ -660,7 +791,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	propertyValues.ServersOnline.Text = tostring(snapshot.onlineServers)
 	propertyValues.Memory.Text = if snapshot.maxVersion == math.huge
 		then "Any update"
-		else `Up to {ObbyVersions.FormatVersion(snapshot.maxVersion)}`
+		else `Up to {GameTypes.FormatVersion(snapshot.maxVersion)}`
 	propertyValues.Status.Text = state.healthTitle
 	propertyValues.Status.TextColor3 = state.healthColor
 end

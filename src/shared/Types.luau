@@ -46,8 +46,9 @@ export type HostingSnapshot = {
 	hasPublishedGame: boolean,
 	hasPoweredComputer: boolean,
 	gameTitle: string,
+	gameType: string, -- see GameTypes
 	version: number,
-	picks: { string }, -- chosen update IDs, oldest first (see ObbyVersions)
+	picks: { string }, -- chosen update IDs, oldest first (see GameTypes)
 	upgradeLevel: number,
 	updateCost: number,
 	activePlayers: number,

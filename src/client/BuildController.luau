@@ -12,7 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -455,7 +455,7 @@ refresh = function()
 	local pcStats = machine.pcStats
 	titleLabel.Text = if pcStats then "Upgrade PC" else "Build Server"
 	statsLabel.Text = if pcStats
-		then `Updates up to {if pcStats.maxVersion == math.huge then "any version" else ObbyVersions.FormatVersion(pcStats.maxVersion)}\n{string.format("%.3g", pcStats.updateSeconds)}s per update, +{pcStats.demand} players`
+		then `Updates up to {if pcStats.maxVersion == math.huge then "any version" else GameTypes.FormatVersion(pcStats.maxVersion)}\n{string.format("%.3g", pcStats.updateSeconds)}s per update, +{pcStats.demand} players`
 		else `{machine.playerSlots} player slots\n{machine.watts} W used of {machine.supplyWatts} W`
 	powerButton.Visible = pcStats == nil
 	powerButton.Text = if machine.poweredOn then "Turn off" else "Turn on"

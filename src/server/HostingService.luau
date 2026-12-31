@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.Parent.BuildService)
@@ -18,8 +18,9 @@ type PlayerHostingState = {
 	hasPublishedGame: boolean,
 	hasPoweredComputer: boolean,
 	gameTitle: string,
+	gameType: string,
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
-	picks: ObbyVersions.Picks,
+	picks: GameTypes.Picks,
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
@@ -44,7 +45,8 @@ local function newState(): PlayerHostingState
 	return {
 		hasPublishedGame = false,
 		hasPoweredComputer = false,
-		gameTitle = Config.DEFAULT_GAME_TITLE,
+		gameTitle = GameTypes.Get(GameTypes.DEFAULT).defaultTitle,
+		gameType = GameTypes.DEFAULT,
 		version = 0,
 		picks = {},
 		upgradeLevel = 1,
@@ -62,16 +64,14 @@ end
 local function getUpdateCost(state: PlayerHostingState): number
 	local idx = math.max(1, state.version) -- v1->v2 uses index 1 ($45), v2->v3 uses index 2 ($110), ...
 	local costs = Config.UPDATE_COSTS
-	if idx <= #costs then
-		return costs[idx]
-	end
-	return costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
+	local cost = if idx <= #costs then costs[idx] else costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
+	return cost * GameTypes.Get(state.gameType).costMultiplier
 end
 
 local function getCashPerPlayer(state: PlayerHostingState): number
-	local _, updateBonus = ObbyVersions.GetBonuses(state.picks)
+	local _, updateBonus = GameTypes.GetBonuses(state.picks)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
-	return Config.CASH_PER_PLAYER_PER_TICK + updateBonus + upgradeBonus
+	return GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + upgradeBonus
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -125,6 +125,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		hasPublishedGame = state.hasPublishedGame,
 		hasPoweredComputer = state.hasPoweredComputer,
 		gameTitle = state.gameTitle,
+		gameType = state.gameType,
 		version = state.version,
 		picks = state.picks,
 		upgradeLevel = state.upgradeLevel,
@@ -222,13 +223,22 @@ local function runComputerAction(player: Player, actionFn: (state: PlayerHosting
 	return result
 end
 
-local function handlePublishGame(player: Player, rawTitle: any): Types.ActionResult
+-- `replace` publishes a new game over the current one. Its updates are lost, so the client asks first.
+local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replace: any): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if state.hasPublishedGame then
+		local rebirthLevel = player:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
+		local level = if typeof(rebirthLevel) == "number" then rebirthLevel else 0
+		if state.hasPublishedGame and (replace ~= true or level < 1) then
 			return { ok = false, error = "Your game is already published." }
 		end
+		if state.updateEndsAt then
+			return { ok = false, error = "Wait for your update to finish first." }
+		end
+		if typeof(gameType) ~= "string" or not GameTypes.IsUnlocked(gameType, level) then
+			return { ok = false, error = "You haven't unlocked that kind of game yet." }
+		end
 
-		local title = Config.DEFAULT_GAME_TITLE
+		local title = GameTypes.Get(gameType).defaultTitle
 		if typeof(rawTitle) == "string" then
 			local trimmed = string.gsub(rawTitle, "^%s*(.-)%s*$", "%1")
 			local length = utf8.len(trimmed)
@@ -240,12 +250,15 @@ local function handlePublishGame(player: Player, rawTitle: any): Types.ActionRes
 
 		state.hasPublishedGame = true
 		state.gameTitle = title
+		state.gameType = gameType
 		state.version = 1
 		state.picks = {}
 		state.upgradeLevel = 1
 		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
 		-- Seed initial demand so players immediately see NPCs arriving/queueing
+		state.activePlayers = 0
 		state.queuedPlayers = Config.BASE_DEMAND_MIN
+		state.isViral = false
 
 		local plotSnapshot = WiringService.GetSnapshot(player)
 		if plotSnapshot then
@@ -291,7 +304,7 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 		if state.updateEndsAt then
 			return { ok = false, error = "Your update is still being built." }
 		end
-		if typeof(featureId) ~= "string" or not ObbyVersions.IsOffered(state.picks, featureId) then
+		if typeof(featureId) ~= "string" or not GameTypes.IsOffered(state.gameType, state.picks, featureId) then
 			return { ok = false, error = "Choose one of the updates on offer." }
 		end
 		local pc = BuildService.GetPcStats(player)
@@ -318,7 +331,7 @@ local function stepPlayer(player: Player, now: number)
 		return
 	end
 
-	local updateBonus = ObbyVersions.GetBonuses(state.picks)
+	local updateBonus = GameTypes.GetBonuses(state.picks)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
 
 	if state.isViral and now >= state.viralEndsAt then
@@ -332,7 +345,7 @@ local function stepPlayer(player: Player, now: number)
 	end
 
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
-		+ updateBonus + BuildService.GetPcStats(player).demand
+		+ GameTypes.Get(state.gameType).demand + updateBonus + BuildService.GetPcStats(player).demand
 	local targetDemand = if state.isViral
 		then math.ceil(baseDemand * Config.VIRAL_DEMAND_MULTIPLIER)
 		else baseDemand
@@ -381,6 +394,7 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 	end
 	return {
 		title = state.gameTitle,
+		gameType = state.gameType,
 		picks = picks,
 		version = if state.updateEndsAt then state.version + 1 else state.version,
 		upgradeLevel = state.upgradeLevel,
@@ -390,6 +404,7 @@ end
 function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgress)
 	local state = newState()
 	state.gameTitle = progress.title
+	state.gameType = progress.gameType
 	state.version = progress.version
 	state.picks = table.clone(progress.picks)
 	state.upgradeLevel = progress.upgradeLevel

@@ -3,7 +3,8 @@
 -- The obby's layout, shared by the PC preview and the course players run themselves.
 -- The course runs along +X from the spawn pad, and the top of the first platforms is Y = 0.
 
-local ObbyVersions = require(script.Parent.ObbyVersions)
+local GameTypes = require(script.Parent.GameTypes)
+local makePart = require(script.Parent.MakePart)
 
 export type Course = {
 	moving: Part?,
@@ -39,39 +40,17 @@ local ObbyCourse = {
 local PLATFORM_HEIGHT = 1.4
 local WHITE = Color3.fromRGB(230, 232, 236)
 
-function ObbyCourse.MakePart(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	cframe: CFrame,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored = true
-	part.CanCollide = false
-	part.Size = size
-	part.CFrame = cframe
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Parent = parent
-	return part
-end
-
 -- Builds every stage the player has chosen. Platforms are solid only when `origin` is given, for a course players run.
-function ObbyCourse.Build(parent: Instance, picks: ObbyVersions.Picks, origin: CFrame?): Course
+function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFrame?): Course
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
 	local course: Course = {}
 
 	local function has(id: string): boolean
-		return ObbyVersions.HasFeature(picks, id)
+		return GameTypes.HasFeature(picks, id)
 	end
 	local function part(name: string, size: Vector3, position: Vector3, color: Color3, material: Enum.Material?): Part
-		return ObbyCourse.MakePart(parent, name, size, base * CFrame.new(position), color, material)
+		return makePart(parent, name, size, base * CFrame.new(position), color, material)
 	end
 	local function platform(name: string, x0: number, x1: number, topY: number, color: Color3, depth: number): Part
 		local made = part(

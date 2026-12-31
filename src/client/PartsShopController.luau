@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -54,7 +54,7 @@ local function describe(part: PartsCatalog.Part): string
 	elseif part.kind == "Motherboard" then
 		return `{part.ramSlots or 0} RAM slots, uses {part.watts} W`
 	elseif part.kind == "PcRam" then
-		return if part.maxVersion then `Build updates up to {ObbyVersions.FormatVersion(part.maxVersion)}` else "Build any update"
+		return if part.maxVersion then `Build updates up to {GameTypes.FormatVersion(part.maxVersion)}` else "Build any update"
 	elseif part.kind == "PcCpu" then
 		return `Updates finish {part.updateSpeed or 1}x faster. Needs wall power`
 	elseif part.kind == "PcGpu" then

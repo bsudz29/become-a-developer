@@ -7,14 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 
 export type Handlers = {
 	close: () -> (),
-	publish: (title: string) -> (),
+	publish: (title: string, gameType: string, replace: boolean) -> boolean, -- true once it is live
 	play: () -> (),
 	pick: (featureId: string) -> (),
 }
@@ -215,7 +215,7 @@ local function buildCard(index: number, onPick: (string) -> ()): Card
 	return card
 end
 
-local function buildPublishSheet(onPublish: (string) -> ())
+local function buildPublishSheet(onPublish: (string, string, boolean) -> boolean)
 	publish = Paper.Sheet(canvas, "PublishSheet", Paper.CARD, -0.8)
 	local sheet = publish.sheet
 	Paper.Tape(sheet, UDim2.fromScale(0.5, 0), 2, 110)
@@ -235,7 +235,7 @@ local function buildPublishSheet(onPublish: (string) -> ())
 	titleInput.PlaceholderText = "Game name"
 	titleInput.Position = UDim2.fromOffset(24, 102)
 	titleInput.Size = UDim2.new(1, -48, 0, 46)
-	titleInput.Text = Config.DEFAULT_GAME_TITLE
+	titleInput.Text = GameTypes.Get(GameTypes.DEFAULT).defaultTitle
 	titleInput.TextColor3 = Paper.BLUE
 	titleInput.TextSize = 23
 	titleInput.Parent = sheet
@@ -250,7 +250,7 @@ local function buildPublishSheet(onPublish: (string) -> ())
 	publishButton.Position = UDim2.new(0, 24, 1, -22)
 	publishButton.Size = UDim2.new(1, -48, 0, 52)
 	publishButton.Activated:Connect(function()
-		onPublish(titleInput.Text)
+		onPublish(titleInput.Text, GameTypes.DEFAULT, false)
 	end)
 end
 
@@ -322,7 +322,7 @@ function StudioBoard.Build(handlers: Handlers): Photo
 	photo = Paper.Sheet(canvas, "GamePhoto", Paper.PHOTO, -1.3)
 	Paper.Tape(photo.sheet, UDim2.fromScale(0.5, 0), 2, 100)
 	local viewport = StagePictures.MakeViewport(photo.sheet)
-	viewport.Name = "ObbyViewport"
+	viewport.Name = "GameViewport"
 	viewport.Position = UDim2.fromOffset(11, 11)
 	viewport.Size = UDim2.new(1, -22, 1, -61)
 	local world = Instance.new("WorldModel")
@@ -443,7 +443,7 @@ local function escape(text: string): string
 end
 
 local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
-	local offers = ObbyVersions.GetOffers(snapshot.picks)
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.picks)
 	for index, card in cards do
 		local feature = offers[index]
 		card.paper.holder.Visible = feature ~= nil
@@ -451,7 +451,7 @@ local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
 			card.featureId = feature.id
 			card.name.Text = feature.name
 			card.summary.Text = feature.summary
-			card.bonus.Text = ObbyVersions.FormatBonus(feature)
+			card.bonus.Text = GameTypes.FormatBonus(feature)
 			card.bonus.TextColor3 = if feature.cash > 0 then Paper.GREEN else Paper.BLUE
 			StagePictures.Show(card.picture, feature)
 		elseif not feature then
@@ -494,7 +494,7 @@ function StudioBoard.Render(state: State)
 		return
 	end
 
-	titleLabel.Text = `{escape(snapshot.gameTitle)}  <font color="#B02A1C" size="{if layout.isCompact then 15 else 19}">{ObbyVersions.FormatVersion(snapshot.version)}</font>`
+	titleLabel.Text = `{escape(snapshot.gameTitle)}  <font color="#B02A1C" size="{if layout.isCompact then 15 else 19}">{GameTypes.FormatVersion(snapshot.version)}</font>`
 	setEnabled(playButton, snapshot.hasPoweredComputer)
 	local queue = if snapshot.queuedPlayers > 0
 		then `<font color="#B02A1C">{snapshot.queuedPlayers}</font>`
@@ -505,7 +505,7 @@ function StudioBoard.Render(state: State)
 
 	local names: { string } = {}
 	for _, id in snapshot.picks do
-		local feature = ObbyVersions.GetFeature(id)
+		local feature = GameTypes.GetFeature(id)
 		if feature then
 			table.insert(names, string.lower(feature.name))
 		end
@@ -514,7 +514,7 @@ function StudioBoard.Render(state: State)
 		then "<b>in the game so far:</b>\nthree platforms. that's it."
 		else `<b>in the game so far:</b>\n{table.concat(names, ", ")}`
 
-	local building = if snapshot.buildingId then ObbyVersions.GetFeature(snapshot.buildingId) else nil
+	local building = if snapshot.buildingId then GameTypes.GetFeature(snapshot.buildingId) else nil
 	local needsRam = snapshot.version + 1 > snapshot.maxVersion
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	headingLabel.Text = if building

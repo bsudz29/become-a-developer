@@ -59,9 +59,7 @@ local Config = {
 
 	-- Hosting & economy tuning (Phase 1 vertical slice)
 	STARTING_CASH = 0,
-	DEFAULT_GAME_TITLE = "Untitled Obby",
 	HOSTING_TICK_SECONDS = 1.0,
-	CASH_PER_PLAYER_PER_TICK = 2,
 	BASE_DEMAND_MIN = 2,
 	BASE_DEMAND_MAX = 4,
 	VIRAL_CHANCE_PER_TICK = 0.08,

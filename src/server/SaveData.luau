@@ -3,7 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Placement = { x: number, z: number, yaw: number }
@@ -19,7 +19,7 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = { title: string, version: number, upgradeLevel: number, picks: ObbyVersions.Picks }
+export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks }
 export type Profile = {
 	version: number,
 	cash: number,
@@ -39,7 +39,7 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = { title = Config.DEFAULT_GAME_TITLE, version = 0, upgradeLevel = 1, picks = {} },
+		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {} },
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -111,7 +111,7 @@ function SaveData.Read(raw: any): Profile?
 		return nil
 	end
 	local progress = raw.gameProgress
-	if typeof(progress) ~= "table" or not isId(progress.title)
+	if typeof(progress) ~= "table" or typeof(progress.title) ~= "string" or #progress.title > 128 or not utf8.len(progress.title)
 		or not isInteger(progress.version, 0) or not isInteger(progress.upgradeLevel, 1)
 	then
 		return nil
@@ -122,14 +122,16 @@ function SaveData.Read(raw: any): Profile?
 		return nil
 	end
 
+	local gameType = GameTypes.Get(progress.gameType)
 	local profile = SaveData.New()
 	profile.cash = raw.cash
 	profile.rebirthLevel = raw.rebirthLevel
 	profile.gameProgress = {
-		title = progress.title,
+		title = if progress.title ~= "" then progress.title else gameType.defaultTitle,
+		gameType = gameType.id,
 		version = progress.version,
 		upgradeLevel = progress.upgradeLevel,
-		picks = ObbyVersions.ReadPicks(progress.picks, progress.version),
+		picks = GameTypes.ReadPicks(gameType.id, progress.picks, progress.version),
 	}
 
 	local seenItems: { [string]: boolean } = {}
