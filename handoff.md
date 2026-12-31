@@ -59,7 +59,9 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. Buying works in a Studio playtest.
 - [x] 2d. `src/client/BuildController.luau`: Build prompt (`F`), Lean in camera, ghosts, one-click fit, Take out, and power. A full automated Studio playtest passed: buy, place, fit 7 parts, wire, online with 8 slots, take out, refit.
 - [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
-- [ ] 2f. Playtest by a person before starting step 3. Checklist in `testing.md`.
+- [ ] 2f. Playtest by a person. Checklist in `testing.md`. Step 3a was started before this, at the user's request.
+- [x] 3a. Hands-on fitting for all six kinds of part, with sounds (`src/client/SeatingSteps.luau`). An automated Studio playtest passed for a full build and a cooler refit.
+- [ ] 3b. Inside cables and a removable side panel.
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 
@@ -85,7 +87,13 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Studio test mode:** Set a number attribute `StudioTestCash` on `Workspace` before pressing Play. You get a fresh plot with that much cash, and your saved progress is left alone. **Remove the attribute afterwards.** It does nothing in the published game.
 
-**Ideas for step 3:** Lean in is already done. Remaining: part turning, CPU lever, paste, RAM clips, inside cables, a side panel, and sounds.
+**How 3a works:**
+- Clicking a ghost starts the part's steps from `SeatingSteps.luau`. Change hints, tap spots, order, and sounds there.
+- `BuildController` runs the steps on the player's device. The server only hears about the part after the last step, through the same `InstallPart` remote, so the steps are for feel and are not enforced by the server.
+- The CPU and RAM start turned the wrong way. `R` or the Turn part button turns them, and they won't go in until the gold marks match.
+- `GoldMark` parts on the motherboard and RAM models in `ReplicatedStorage.PartTemplates` show the match. Keep them if the models are replaced.
+- Tap spots are drawn on top of everything, so a floating part can't hide them.
+- Leaving partway through cancels the part and keeps it in your loose parts.
 
 ---
 
