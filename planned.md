@@ -6,10 +6,9 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **PC building 3b — Inside cables and side panel:** Connect the power supply to the motherboard and CPU inside the case, then close the side panel. Hands-on part fitting (3a) is in testing.
 - [ ] **PC building 4 — Dev PC upgrades:** RAM raises the highest update, CPU speeds up timed updates, and GPU adds demand.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.
-- [ ] **PC building 6 — Time savers:** Quick Fit after the first build of a tier, pre-assembled servers, and selling spare parts.
+- [ ] **PC building 6 — Time savers:** Pre-assembled servers and selling spare parts.
 
 ## UI & UX
 

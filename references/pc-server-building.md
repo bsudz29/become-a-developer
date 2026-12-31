@@ -82,31 +82,22 @@ The first PC keeps its motherboard and accepts every part in this table. The pot
 
 ## 4. Building, step by step
 
-**Controls:** click/tap = pick up, fit, take out. `F` / button = Lean in. `R` / button = Turn. `Esc` / Back = leave. Everything must work on touch with no hover-only information.
+**Controls:** click/tap = pick up, fit, take out. `F` / button = Build. `Esc` / Done = leave. Everything must work on touch with no hover-only information.
+
+**Decision: one click per part, like Build an AI.** Screws, turning, levers, paste, inside cables, and a side panel were dropped because building many servers would get tedious.
 
 | # | Step | Player action | Feedback |
 | --- | --- | --- | --- |
-| 1 | Place case | Place it like current hardware, then Lean in | Camera moves to the open side |
-| 2 | Side panel | Slide off | Scrape, inside lights up |
-| 3 | Motherboard | Line up with the standoffs, fit | Four screws spin in |
-| 4 | CPU | Turn until the gold corner matches, lower, close the lever | Lever clamps, *clunk* |
-| 5 | Cooler | Tap for a dot of paste, seat, tighten | Fan plugs in |
-| 6 | RAM | Match the notch, press each end | *Click* per end, clips close |
-| 7 | Storage | Slide in at an angle, press flat | One screw |
-| 8 | Power supply | Slide into the rear bay | *Thunk* |
-| 9 | GPU (dev PC) | Line up with the slot, press | Slot latch clicks |
-| 10 | Inside cables | Drag board, CPU, and GPU power leads to matching plugs | Plugs snap, lead routes itself |
-| 11 | Close up | Slide panel on | Status light turns amber |
-| 12 | Outside cables | Existing Power and Ethernet wiring | Existing plug feedback |
-| 13 | Power on | Press the front button | Fans spin, lights turn green, slots and income count up |
+| 1 | Place case | Place it like current hardware, then press `F` | Camera moves to the open side |
+| 2 | Fit parts | Click the green ghost | Part snaps in with a sound, and the next part is selected |
+| 3 | Outside cables | Existing Power and Ethernet wiring | Existing plug feedback |
+| 4 | Power on | Press Turn on | Status light turns green |
 
-**Precision rules**
-- Ghosts show only for parts that fit. Snap within about 0.35 studs and 15° on desktop, with a wider range on touch.
-- Wrong turn: the part bumps back with a short reason. **Parts never break or get lost.**
+**Fitting rules**
+- Ghosts show only where the part fits.
+- **Parts never break or get lost.**
 - Order is free wherever it makes sense. Hard rules: motherboard before CPU, RAM, storage, and GPU; CPU before cooler.
 - Parts only come out while the machine is off.
-- A careful build earns a cosmetic "Clean Build" sticker. No income bonus, because the client reports precision and could fake it.
-- The full version is for a player's **first build of each tier**. Afterwards, Quick Fit skips turning, paste, and screws.
 - After hand-building a tier once, players can buy that server pre-assembled for 15% more.
 
 **Boot check: one problem at a time, in this order**
@@ -114,7 +105,6 @@ The first PC keeps its motherboard and accepts every part in this table. The pot
 | Problem | Message |
 | --- | --- |
 | Missing part | "No CPU installed" / "No RAM installed" / "No storage drive" / "No cooler" |
-| Inside cable | "Motherboard isn't plugged in" |
 | Watts | "Power supply too small: needs 280 W, has 200 W" |
 | Outside power | "Not connected to power" |
 | Network (server) | "No network connection" |
@@ -164,17 +154,17 @@ Starting data for that pass, simulated with the real hosting formula and an effi
 | Part models | `ReplicatedStorage.PartTemplates.<itemId>`, pivot on the contact face |
 | Slots | `Attachment` tagged `PartSlot`, with `SlotId` and `SlotType` |
 | Lean-in camera | `Attachment` named `LeanInView`, facing the open side |
-| Moving pieces | `SidePanel`, `PowerButton`, `StatusLight`, `CpuLever` |
+| Moving pieces | `PowerButton`, `StatusLight` |
 | Plot | `StarterPlot.PartsShelf`, and the same in `OfficePlot` |
 
 ## 8. Build order
 
 1. **Foundation:** remove `UpgradeGame`, save v2 with migration, item locations, live capacity.
 2. **One server, simple version:** Basic parts, crate, ghost slots, one-click fit, boot check. Gray-box models are fine. **Playtest before continuing.**
-3. **Precision pass:** Lean in, turning, lever, paste, clips, inside cables, sounds, touch.
+3. ~~Precision pass~~ **Dropped:** building stays one click per part.
 4. **Dev PC upgrades:** RAM, CPU, GPU, timed updates.
 5. **Pro and Elite tiers:** new parts at placeholder prices.
-6. **Time savers:** Quick Fit, pre-assembled servers, selling spares.
+6. **Time savers:** Pre-assembled servers, selling spares.
 
 **Later, not in this plan:** racks, heat and fans, breaker limits, chaos events, delivery van.
 
