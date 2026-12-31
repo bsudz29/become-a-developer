@@ -12,7 +12,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Rebirth-unlocked game genres:** Tie into Studio rebirth progression to unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) with rotating trending hype bonuses.
 - [ ] **Playtest bonuses & update bugs (on hold):** Playing your own obby is built (see `testing.md`), with no reward. Bugs, ratings, and fixes are on hold because they could get tedious. If they come back, keep them light: an occasional quick fix and a small bonus, never a chore after every update.
 - [ ] **Daily return hook:** Give players one new decision each day, not just a daily reward. For example, the PC could offer a choice of three "trending today" themes, and the pick boosts the matching update or game type until the next reset. Show a "Tomorrow" teaser on the PC before players leave. Could pair with offline earnings, dev events, and the junkyard's rotating stock. From [The Return Hook](references/README.md#the-return-hook-a-reason-to-come-back-tomorrow).
-- [ ] **Junkyard / used parts bargain bin:** Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
+- [ ] **Junkyard / used parts bargain bin:** (The yard is built in town; it needs stock and buying.) Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 - [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
 
 ## UI & UX
@@ -22,7 +22,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
 - [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips and trays after obstacle-aware routing is ready.
 - [ ] **Tie the hardware store to game making:** Climbable obby from the plaza up the cooling fins to the roof fan, checkpoint pads and studded blocks in the plaza, screens showing a game being built, and signs about making games.
-- [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
+- [ ] **Leaderboards outside hardware store:** (Waiting for the user's reference pictures; the first board models were rejected.) Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
 - [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
 
 ## Systems & Mechanics
@@ -44,7 +44,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **PC & desk visual glow-ups:** Evolve the physical dev desk across tiers (*Potato + crate → Used laptop → Office PC → Dual-monitor → RGB ultrawide rig*).
 - [ ] **Reactive studio soundscape:** Chunky plug-in *SNAP*, breaker *CLUNK*, potato hum, escalating server fan roar during viral spikes, and mechanical keyboard clacks.
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
-- [ ] **Walk-in furniture & decor store:** Second town store where players buy desks, chairs, shelves, rugs, plants, posters, lamps, and wall art to customize their studio using Layout Edit Mode (pairs with studio themes and the Studio Decor Pack pass).
+- [ ] **Walk-in furniture & decor store:** (The outside is built in town; it needs an interior, items, and buying.) Second town store where players buy desks, chairs, shelves, rugs, plants, posters, lamps, and wall art to customize their studio using Layout Edit Mode (pairs with studio themes and the Studio Decor Pack pass).
 - [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
 
 ## Backlog / Ideas
@@ -54,7 +54,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Monetization
 
-- [ ] **Top 10 Donation Board:** Public leaderboard of top donors placed outside the hardware store, paired with celebratory server-wide feedback (chime, shoutout, donor tag) to encourage big spenders.
+- [ ] **Top 10 Donation Board:** (Waiting for the user's reference pictures; the first board models were rejected.) Public leaderboard of top donors placed outside the hardware store, paired with celebratory server-wide feedback (chime, shoutout, donor tag) to encourage big spenders.
 - [ ] **Game Pass — Braided / RGB Cable Kit:** Glowing, rainbow, braided, and matte cable sleeves plus custom plug styles.
 - [ ] **Game Pass — Junior IT Tech (Auto-Reset):** Automatically resets tripped breakers or slows overheating in late-game studios.
 - [ ] **Game Pass — 2x Cash / Sponsor Deal:** Classic progression multiplier to double hosting revenue without locking content behind a paywall.
