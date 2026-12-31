@@ -11,6 +11,16 @@ This is a collaborative Roblox game project developed across macOS and Windows u
 
 ---
 
+## Session Start — Role Check
+
+At the beginning of a development session (once per session, unless the user already told you):
+1. Ask whether the user is **developing solo** or **developing with 2 people**.
+2. **Solo:** Assume **both Builder (Studio / Team Create) and Coder (`src/` / Rojo)** responsibilities, while still following the Team Create safety rules below (never edit Rojo-managed scripts inside Studio).
+3. **2 people:** Ask whether this session is the **Builder** (Team Create / Studio MCP — instances, tags, attributes, builds only; never edit or create scripts inside `ReplicatedStorage.Shared`, `ServerScriptService.Server`, or `StarterPlayerScripts.Client`) or the **Coder** (Rojo Driver — `src/` `.luau` scripts, `git pull` before connecting `rojo serve`, `git push` on handoff).
+4. Use `handoff.md` to sync Studio ↔ code contracts and queues whenever switching roles or handing off.
+
+---
+
 ## Workflow & Sync Rules
 
 - **One-way sync only:** Local Folder / GitHub → Roblox Studio Team Create via `rojo serve`.
@@ -53,6 +63,7 @@ When asked to **"add to ideas"**, **"plan a feature"**, or **"add to game-plan"*
    - **Systems & Mechanics**
    - **Studio & Visuals**
    - **Backlog / Ideas**
+   - **Monetization**
 2. When moving a card between files (`planned.md` → `testing.md` → `done.md`), use `- [ ]` in `ideas.md`/`planned.md`/`testing.md` and `- [x]` in `done.md`. Preserve any `## Reference Tables` section verbatim.
 3. After updating any of the four planning board files, commit only those updated file(s) and run `git push` to the current branch's upstream. Verify the push succeeded and report any failure. Leave unrelated changes out of the commit.
 
