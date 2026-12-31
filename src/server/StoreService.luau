@@ -106,7 +106,7 @@ local function attachCarryVisual(player: Player, catalogItem: Catalog.CatalogIte
 	local box = Instance.new("Part")
 	box.Name = "Body"
 	box.Size = if catalogItem.deviceType == "Server"
-		then Vector3.new(2, 2.4, 2)
+		then Vector3.new(2.7, 1.1, 2.9)
 		elseif catalogItem.deviceType == "Switch" then Vector3.new(2, 0.7, 1.4)
 		else Vector3.new(1.6, 0.5, 0.8)
 	box.Color = if catalogItem.deviceType == "Server"
@@ -118,7 +118,7 @@ local function attachCarryVisual(player: Player, catalogItem: Catalog.CatalogIte
 	box.CanQuery = false
 	box.CanTouch = false
 	box.Massless = true
-	box.CFrame = root.CFrame * CFrame.new(0, 0.4, -2.1)
+	box.CFrame = root.CFrame * CFrame.new(0, 0.4, -box.Size.Z * 0.5 - 1.1)
 	box.Parent = model
 
 	local weld = Instance.new("WeldConstraint")
@@ -155,10 +155,10 @@ local function buildFallbackDeviceModel(catalogItem: Catalog.CatalogItem): Model
 	body.Anchored = true
 	body.Material = Enum.Material.Metal
 	if catalogItem.deviceType == "Server" then
-		body.Size = Vector3.new(2.2, 3.0, 2.2)
+		body.Size = Vector3.new(2.64, 0.95, 2.7)
 		body.Color = Color3.fromRGB(92, 102, 120)
-		addPortAttachment(body, "pwr_in", "Power", Vector3.new(-0.6, -0.3, 1.15))
-		addPortAttachment(body, "eth_1", "Ethernet", Vector3.new(0.6, -0.3, 1.15))
+		addPortAttachment(body, "pwr_in", "Power", Vector3.new(-0.6, 0, 1.36))
+		addPortAttachment(body, "eth_1", "Ethernet", Vector3.new(0.6, 0, 1.36))
 	elseif catalogItem.deviceType == "Switch" then
 		body.Size = Vector3.new(2.2, 0.8, 1.6)
 		body.Color = Color3.fromRGB(58, 118, 196)

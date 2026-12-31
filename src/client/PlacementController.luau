@@ -144,9 +144,11 @@ local function openInspectModal(item: Catalog.CatalogItem)
 	end
 end
 
-local function getGhostSize(deviceType: Types.DeviceType): Vector3
-	if deviceType == "Server" then
-		return Vector3.new(2.2, 3.0, 2.2)
+local function getGhostSize(itemId: string, deviceType: Types.DeviceType): Vector3
+	if itemId == "server_chassis_basic" then
+		return Vector3.new(2.64, 0.96, 2.9) -- 4U
+	elseif deviceType == "Server" then
+		return Vector3.new(2.64, 0.48, 2.9) -- 2U
 	elseif deviceType == "Switch" then
 		return Vector3.new(2.2, 0.8, 1.6)
 	end
@@ -296,7 +298,7 @@ end
 local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	destroyGhost()
 
-	local size = getGhostSize(item.deviceType)
+	local size = getGhostSize(item.itemId, item.deviceType)
 	local model = Instance.new("Model")
 	model.Name = "PlacementGhost"
 
@@ -312,7 +314,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	part.Parent = model
 	model.PrimaryPart = part
 
-	-- Bright directional bar on the local -Z front/ports face (matches HardwareTemplates)
+	-- Bright directional bar on the local -Z front face (matches HardwareTemplates)
 	local stripe = Instance.new("Part")
 	stripe.Name = "FrontStripe"
 	stripe.Anchored = true
@@ -332,7 +334,16 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	stripeWeld.Parent = stripe
 	stripe.Anchored = false
 
-	-- Port preview dots (gold Power + blue Ethernet) on local -Z front/ports face
+	-- Port preview dots (gold Power + blue Ethernet) on the face that holds the ports:
+	-- the back of servers, the front of switches, and the top of power strips.
+	local function getPortDotCFrame(side: number): CFrame
+		if item.deviceType == "Server" then
+			return part.CFrame * CFrame.new(-size.X * 0.26 * side, 0, size.Z * 0.5 + 0.09)
+		elseif item.deviceType == "Outlet" then
+			return part.CFrame * CFrame.new(size.X * 0.26 * side, size.Y * 0.5 + 0.09, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		end
+		return part.CFrame * CFrame.new(size.X * 0.26 * side, -size.Y * 0.12, -size.Z * 0.5 - 0.09)
+	end
 	local pwrDot = Instance.new("Part")
 	pwrDot.Name = "PowerPreviewDot"
 	pwrDot.Anchored = false
@@ -342,7 +353,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	pwrDot.Material = Enum.Material.Neon
 	pwrDot.Color = Config.CABLE_COLORS.Power
 	pwrDot.Size = Vector3.new(0.28, 0.28, 0.18)
-	pwrDot.CFrame = part.CFrame * CFrame.new(size.X * 0.26, -size.Y * 0.12, -size.Z * 0.5 - 0.09)
+	pwrDot.CFrame = getPortDotCFrame(1)
 	pwrDot.Parent = model
 	local pwrWeld = Instance.new("WeldConstraint")
 	pwrWeld.Part0 = part
@@ -358,7 +369,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	ethDot.Material = Enum.Material.Neon
 	ethDot.Color = Config.CABLE_COLORS.Ethernet
 	ethDot.Size = Vector3.new(0.28, 0.28, 0.18)
-	ethDot.CFrame = part.CFrame * CFrame.new(-size.X * 0.26, -size.Y * 0.12, -size.Z * 0.5 - 0.09)
+	ethDot.CFrame = getPortDotCFrame(-1)
 	ethDot.Parent = model
 	local ethWeld = Instance.new("WeldConstraint")
 	ethWeld.Part0 = part
@@ -376,7 +387,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 	frontLabel.Size = UDim2.fromScale(1, 1)
 	frontLabel.BackgroundTransparency = 1
 	frontLabel.Font = Enum.Font.GothamBlack
-	frontLabel.Text = "FRONT / PORTS"
+	frontLabel.Text = if item.deviceType == "Switch" then "FRONT / PORTS" else "FRONT"
 	frontLabel.TextColor3 = Color3.fromRGB(20, 22, 28)
 	frontLabel.TextScaled = true
 	frontLabel.Parent = frontGui

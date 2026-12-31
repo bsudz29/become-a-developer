@@ -6,7 +6,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 MATS={}
 def srgb(h):
     h=h.lstrip('#'); c=[int(h[i:i+2],16)/255 for i in (0,2,4)]; return [x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in c]
-def mat(name,hexc,rough=.5,metal=0,grain=0,var=.06,brushed=False,edge=.004,img=None,maps=None):
+def mat(name,hexc,rough=.5,metal=0,grain=0,var=.06,brushed=False,edge=.004,img=None,maps=None,rust=0):
     if name in MATS: return MATS[name]
     m=bpy.data.materials.new(name); m.use_nodes=True; nt=m.node_tree; N=nt.nodes; L=nt.links; N.clear()
     out=N.new('ShaderNodeOutputMaterial'); b=N.new('ShaderNodeBsdfPrincipled'); L.new(b.outputs[0],out.inputs[0])
@@ -29,6 +29,12 @@ def mat(name,hexc,rough=.5,metal=0,grain=0,var=.06,brushed=False,edge=.004,img=N
         be=N.new('ShaderNodeBevel'); be.inputs['Radius'].default_value=edge*1.6; be.samples=4; ge=N.new('ShaderNodeNewGeometry'); dt=N.new('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; L.new(be.outputs[0],dt.inputs[0]); L.new(ge.outputs['Normal'],dt.inputs[1])
         rm=N.new('ShaderNodeMapRange'); rm.inputs[1].default_value=.995; rm.inputs[2].default_value=.8; rm.inputs[3].default_value=0; rm.inputs[4].default_value=.35 if metal else .16; L.new(dt.outputs['Value'],rm.inputs[0])
         m2=N.new('ShaderNodeMix'); m2.data_type='RGBA'; L.new(rm.outputs[0],m2.inputs['Factor']); L.new(col,m2.inputs[6]); m2.inputs[7].default_value=(*[min(1,x*1.8+.08) for x in c],1); col=m2.outputs[2]
+        if rust: # blotchy rust with fine speckle
+            n1=N.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value=3.2; n1.inputs['Detail'].default_value=12; n1.inputs['Roughness'].default_value=.72; L.new(tc.outputs['Object'],n1.inputs['Vector'])
+            cr=N.new('ShaderNodeMapRange'); cr.inputs[1].default_value=.66-rust*.2; cr.inputs[2].default_value=.72-rust*.2; L.new(n1.outputs['Fac'],cr.inputs[0])
+            n2=N.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value=38; n2.inputs['Detail'].default_value=8; L.new(tc.outputs['Object'],n2.inputs['Vector'])
+            rc=N.new('ShaderNodeMix'); rc.data_type='RGBA'; L.new(n2.outputs['Fac'],rc.inputs['Factor']); rc.inputs[6].default_value=(*srgb('#40261a'),1); rc.inputs[7].default_value=(*srgb('#865034'),1)
+            m3=N.new('ShaderNodeMix'); m3.data_type='RGBA'; L.new(cr.outputs[0],m3.inputs['Factor']); L.new(col,m3.inputs[6]); L.new(rc.outputs[2],m3.inputs[7]); col=m3.outputs[2]
     L.new(col,b.inputs['Base Color'])
     if maps:
         ro=tex(maps+'_rgh.png',True); me=tex(maps+'_met.png',True); L.new(ro,b.inputs['Roughness']); L.new(me,b.inputs['Metallic']); hg=tex(maps+'_hgt.png',True)

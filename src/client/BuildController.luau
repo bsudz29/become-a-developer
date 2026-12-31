@@ -49,6 +49,7 @@ local openConnections: { RBXScriptConnection } = {}
 local selectedPartId: string? = nil
 local selectedSlotId: string? = nil -- an installed part the player tapped
 local ghostFolder: Folder? = nil
+local workLight: Part? = nil -- lights the case while building, for this player only
 local hiddenParts: { [BasePart]: number } = {} -- original LocalTransparencyModifier
 local savedCameraType = Enum.CameraType.Custom
 local savedCameraCFrame: CFrame? = nil
@@ -256,6 +257,10 @@ local function close()
 		connection:Disconnect()
 	end
 	table.clear(openConnections)
+	if workLight then
+		workLight:Destroy()
+		workLight = nil
+	end
 	RunService:UnbindFromRenderStep(CAMERA_BINDING)
 	for part, original in hiddenParts do
 		part.LocalTransparencyModifier = original
@@ -502,6 +507,22 @@ local function open(machineId: string, model: Model)
 	gui.Enabled = true
 
 	local view = getLeanInView(model)
+	local lamp = Instance.new("Part")
+	lamp.Name = "BuildWorkLight"
+	lamp.Anchored = true
+	lamp.CanCollide = false
+	lamp.CanQuery = false
+	lamp.CanTouch = false
+	lamp.Transparency = 1
+	lamp.Size = Vector3.one * 0.1
+	lamp.CFrame = view * CFrame.new(0.8, 0.5, 0)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 244, 228)
+	light.Brightness = 1.6
+	light.Range = 7
+	light.Parent = lamp
+	lamp.Parent = Workspace
+	workLight = lamp
 	RunService:BindToRenderStep(CAMERA_BINDING, Enum.RenderPriority.Last.Value, function()
 		local character = localPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
