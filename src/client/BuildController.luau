@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -35,7 +36,7 @@ local PROMPT_NAME = "BuildPrompt"
 local CAMERA_BINDING = "BuildLeanIn"
 local PROMPT_REFRESH_SECONDS = 0.5
 -- Parts are offered in the order a server goes together.
-local KIND_ORDER = { "Motherboard", "Cpu", "Cooler", "Ram", "Storage", "PowerSupply" }
+local KIND_ORDER = { "PcRam", "PcCpu", "PcGpu", "Motherboard", "Cpu", "Cooler", "Ram", "Storage", "PowerSupply" }
 
 local localPlayer = Players.LocalPlayer
 local initialized = false
@@ -70,6 +71,17 @@ local function getOwnPlotModel(): Model?
 		end
 	end
 	return nil
+end
+
+-- The dev PC keeps its parts in a tower beside the monitor.
+local function getCase(model: Model): Model
+	local tower = model:FindFirstChild(Config.UPGRADE_TOWER_NAME)
+	return if tower and tower:IsA("Model") then tower else model
+end
+
+-- The dev PC is always open for parts. Servers must be switched off.
+local function isLocked(machine: Types.MachineBuild): boolean
+	return machine.pcStats == nil and machine.poweredOn
 end
 
 local function getInstalled(machine: Types.MachineBuild): BuildRules.InstalledParts
@@ -131,7 +143,7 @@ end
 -- Picks the next part that can go in, so a full kit can be built one tap at a time.
 local function selectNextPart(machine: Types.MachineBuild)
 	selectedPartId = nil
-	if machine.poweredOn then
+	if isLocked(machine) then
 		return
 	end
 	for _, partId in getLoosePartIds() do
@@ -155,7 +167,7 @@ local function showGhosts(machine: Types.MachineBuild)
 	local model = openModel
 	local templates = ReplicatedStorage:FindFirstChild(Config.PART_TEMPLATES_FOLDER_NAME)
 	local template = if templates and partId then templates:FindFirstChild(partId) else nil
-	if not model or not partId or machine.poweredOn or not template or not template:IsA("Model") then
+	if not model or not partId or isLocked(machine) or not template or not template:IsA("Model") then
 		return
 	end
 
@@ -189,6 +201,17 @@ local function showMessage(text: string, color: Color3)
 end
 
 local function showHint(machine: Types.MachineBuild)
+	local pcStats = machine.pcStats
+	if pcStats then
+		if selectedPartId and #getFittingSlots(machine, selectedPartId) > 0 then
+			showMessage(`Tap the green spot to fit the {PartsCatalog[selectedPartId].name}.`, INK)
+		elseif pcStats.powerNote then
+			showMessage(`{pcStats.powerNote}.`, RED)
+		else
+			showMessage("Buy PC parts at the hardware store to upgrade.", INK)
+		end
+		return
+	end
 	local reason = if openModel then openModel:GetAttribute(Config.ATTR_STATUS_REASON) else nil
 	if machine.poweredOn then
 		if openModel and openModel:GetAttribute(Config.ATTR_IS_ONLINE) == true then
@@ -385,7 +408,7 @@ local function buildPartList(machine: Types.MachineBuild)
 			selectedSlotId = nil
 			selectedPartId = partId
 			refresh()
-			if not machine.poweredOn and #getFittingSlots(machine, partId) == 0 then
+			if not isLocked(machine) and #getFittingSlots(machine, partId) == 0 then
 				local _, reason = BuildRules.CanInstall(
 					getInstalled(machine),
 					BuildRules.GetSlotForKind(PartsCatalog[partId].kind),
@@ -414,22 +437,27 @@ refresh = function()
 	if selectedSlotId and not machine.parts[selectedSlotId] then
 		selectedSlotId = nil
 	end
-	titleLabel.Text = "Build Server"
-	statsLabel.Text = `{machine.playerSlots} player slots\n{machine.watts} W used of {machine.supplyWatts} W`
+	local pcStats = machine.pcStats
+	titleLabel.Text = if pcStats then "Upgrade PC" else "Build Server"
+	statsLabel.Text = if pcStats
+		then `Updates up to {if pcStats.maxVersion == math.huge then "any version" else ObbyVersions.FormatVersion(pcStats.maxVersion)}\n{string.format("%.3g", pcStats.updateSeconds)}s per update, +{pcStats.demand} players`
+		else `{machine.playerSlots} player slots\n{machine.watts} W used of {machine.supplyWatts} W`
+	powerButton.Visible = pcStats == nil
 	powerButton.Text = if machine.poweredOn then "Turn off" else "Turn on"
 	powerButton.BackgroundColor3 = if machine.poweredOn then RED else GREEN
-	takeOutButton.Visible = selectedSlotId ~= nil and not machine.poweredOn
+	takeOutButton.Visible = selectedSlotId ~= nil and not machine.poweredOn and pcStats == nil
 	buildPartList(machine)
 	showGhosts(machine)
 	showHint(machine)
-	if machine.poweredOn and (selectedPartId or selectedSlotId) then
+	if isLocked(machine) and (selectedPartId or selectedSlotId) then
 		showMessage("Turn the server off to change its parts.", INK)
 	end
 end
 
 local function getLeanInView(model: Model): CFrame
-	local view = model:FindFirstChild("LeanInView", true)
-	local target = model:GetBoundingBox().Position
+	local case = getCase(model)
+	local view = case:FindFirstChild("LeanInView", true)
+	local target = case:GetBoundingBox().Position
 	if not view or not view:IsA("Attachment") then
 		return CFrame.lookAt(target + model:GetPivot().RightVector * 3.4, target)
 	end
@@ -471,7 +499,7 @@ local function open(machineId: string, model: Model)
 		local character = localPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if not model:IsDescendantOf(Workspace) or not (root and root:IsA("BasePart"))
-			or (root.Position - model:GetPivot().Position).Magnitude > Config.BUILD_INTERACT_DISTANCE
+			or (root.Position - getCase(model):GetPivot().Position).Magnitude > Config.BUILD_INTERACT_DISTANCE
 		then
 			close()
 			return
@@ -616,7 +644,7 @@ local function refreshPrompts()
 		if typeof(machineId) ~= "string" or not snapshot.machines[machineId] then
 			continue
 		end
-		local primary = model.PrimaryPart
+		local primary = getCase(model).PrimaryPart
 		if not primary then
 			continue
 		end
@@ -624,8 +652,9 @@ local function refreshPrompts()
 		if not prompt then
 			local created = Instance.new("ProximityPrompt")
 			created.Name = PROMPT_NAME
-			created.ActionText = "Build"
-			created.ObjectText = "Server"
+			local isPc = snapshot.machines[machineId].pcStats ~= nil
+			created.ActionText = if isPc then "Upgrade" else "Build"
+			created.ObjectText = if isPc then "PC" else "Server"
 			-- Its own key, because the PC prompt covers most of the garage with E.
 			created.KeyboardKeyCode = Enum.KeyCode.F
 			created.GamepadKeyCode = Enum.KeyCode.ButtonY

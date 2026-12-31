@@ -1,7 +1,9 @@
 --!strict
 
--- Pure rules for hand-built servers. The client uses them for previews; the server must run them again.
+-- Pure rules for hand-built servers and dev PC upgrades. The client uses them for previews; the server must run them again.
+local Config = require(script.Parent.Config)
 local PartsCatalog = require(script.Parent.PartsCatalog)
+local Types = require(script.Parent.Types)
 
 -- Slot ID -> part ID for everything inside one chassis.
 export type InstalledParts = { [string]: string }
@@ -23,6 +25,10 @@ local SINGLE_SLOTS: { [string]: PartsCatalog.PartKind } = {
 	storage = "Storage",
 	power_supply = "PowerSupply",
 }
+
+-- An empty PC slot means the original part is still in it, so the PC always works.
+local PC_SLOTS: { [string]: PartsCatalog.PartKind } = { pc_ram = "PcRam", pc_cpu = "PcCpu", pc_gpu = "PcGpu" }
+local TIER_ORDER: { [string]: number } = { Basic = 1, Pro = 2, Elite = 3 }
 
 local NEEDS_MOTHERBOARD: { [string]: boolean } = { Cpu = true, Ram = true, Storage = true }
 local TIER_MATCHED: { [string]: boolean } = { Cpu = true, Ram = true }
@@ -57,12 +63,27 @@ local function hasRam(installed: InstalledParts): boolean
 end
 
 function BuildRules.GetSlotKind(slotId: string): PartsCatalog.PartKind?
-	return if getRamIndex(slotId) then "Ram" else SINGLE_SLOTS[slotId]
+	return if getRamIndex(slotId) then "Ram" else SINGLE_SLOTS[slotId] or PC_SLOTS[slotId]
+end
+
+function BuildRules.IsPcSlot(slotId: string): boolean
+	return PC_SLOTS[slotId] ~= nil
+end
+
+-- The potato can only run the original CPU and graphics.
+function BuildRules.NeedsWallPower(partId: string): boolean
+	local part = PartsCatalog[partId]
+	return part ~= nil and (part.kind == "PcCpu" or part.kind == "PcGpu")
 end
 
 -- RAM has several slots, so it reports the first one.
 function BuildRules.GetSlotForKind(kind: PartsCatalog.PartKind): string
 	for slotId, slotKind in SINGLE_SLOTS do
+		if slotKind == kind then
+			return slotId
+		end
+	end
+	for slotId, slotKind in PC_SLOTS do
 		if slotKind == kind then
 			return slotId
 		end
@@ -78,6 +99,14 @@ function BuildRules.CanInstall(installed: InstalledParts, slotId: string, partId
 	end
 	if part.kind ~= slotKind then
 		return false, `{part.name} doesn't go there.`
+	end
+	if PC_SLOTS[slotId] then
+		-- PC parts swap in place, but only for a better one.
+		local current = getInstalledPart(installed, slotId)
+		if current and TIER_ORDER[part.tier] <= TIER_ORDER[current.tier] then
+			return false, "Your PC already has that part or a better one."
+		end
+		return true, nil
 	end
 	if installed[slotId] then
 		return false, "Take out the old part first."
@@ -103,6 +132,9 @@ end
 function BuildRules.CanRemove(installed: InstalledParts, slotId: string): (boolean, string?)
 	if not installed[slotId] then
 		return false, "Nothing is installed there."
+	end
+	if PC_SLOTS[slotId] then
+		return false, "Fit a better part to replace this one."
 	end
 	if slotId == "cpu" and installed.cooler then
 		return false, "Take off the CPU cooler first."
@@ -159,6 +191,32 @@ function BuildRules.Evaluate(installed: InstalledParts): BuildStatus
 		bootProblem = bootProblem,
 		limitNote = limitNote,
 	}
+end
+
+function BuildRules.EvaluatePc(installed: InstalledParts, onWallPower: boolean): Types.PcStats
+	local ram = getInstalledPart(installed, "pc_ram")
+	local cpu = getInstalledPart(installed, "pc_cpu")
+	local gpu = getInstalledPart(installed, "pc_gpu")
+	local speed = if cpu and onWallPower then cpu.updateSpeed or 1 else 1
+	return {
+		maxVersion = if ram then ram.maxVersion or math.huge else Config.PC_STARTING_MAX_VERSION,
+		updateSeconds = Config.UPDATE_SECONDS / speed,
+		demand = if gpu and onWallPower then gpu.demand or 0 else 0,
+		powerNote = if (cpu or gpu) and not onWallPower then "Connect the PC to a wall outlet to use its CPU and GPU" else nil,
+	}
+end
+
+-- Name of the smallest RAM that can build this version.
+function BuildRules.GetRamForVersion(version: number): string
+	local best: PartsCatalog.Part? = nil
+	for _, part in PartsCatalog do
+		if part.kind == "PcRam" and (part.maxVersion or math.huge) >= version
+			and (not best or TIER_ORDER[part.tier] < TIER_ORDER[best.tier])
+		then
+			best = part
+		end
+	end
+	return if best then best.name else "more RAM"
 end
 
 return BuildRules

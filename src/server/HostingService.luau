@@ -3,9 +3,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
@@ -25,6 +27,7 @@ type PlayerHostingState = {
 	viralEndsAt: number,
 	nextViralAllowedAt: number,
 	lastCashPerTick: number,
+	updateEndsAt: number?, -- os.clock() time; the update is already paid for
 }
 
 local HostingService = {}
@@ -129,6 +132,8 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		isViral = state.isViral,
 		cashPerPlayer = getCashPerPlayer(state),
 		cashPerTick = state.lastCashPerTick,
+		maxVersion = BuildService.GetPcStats(player).maxVersion,
+		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 	}
 end
 
@@ -246,10 +251,38 @@ local function handlePublishGame(player: Player, rawTitle: any): Types.ActionRes
 	end)
 end
 
+local function finishUpdate(player: Player, state: PlayerHostingState)
+	if hostingByUserId[player.UserId] ~= state then
+		return -- The player left or rebirthed while it was building.
+	end
+	state.updateEndsAt = nil
+	state.version += 1
+	-- Updates draw a small burst of new players immediately
+	local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
+	if burst > 0 then
+		state.queuedPlayers += burst
+	end
+
+	local plotSnapshot = WiringService.GetSnapshot(player)
+	if plotSnapshot then
+		rebalanceCapacity(player, plotSnapshot)
+	else
+		broadcast(player)
+	end
+end
+
 local function handleReleaseUpdate(player: Player): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
 		if not state.hasPublishedGame then
 			return { ok = false, error = "Publish your game first." }
+		end
+
+		if state.updateEndsAt then
+			return { ok = false, error = "Your update is still being built." }
+		end
+		local pc = BuildService.GetPcStats(player)
+		if state.version + 1 > pc.maxVersion then
+			return { ok = false, error = `Your PC needs {BuildRules.GetRamForVersion(state.version + 1)} for this update.` }
 		end
 
 		local cost = getUpdateCost(state)
@@ -257,20 +290,9 @@ local function handleReleaseUpdate(player: Player): Types.ActionResult
 			return { ok = false, error = `Need ${cost} to release an update.` }
 		end
 
-		state.version += 1
-		-- Updates draw a small burst of new players immediately
-		local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
-		if burst > 0 then
-			state.queuedPlayers += burst
-		end
-
-		local plotSnapshot = WiringService.GetSnapshot(player)
-		if plotSnapshot then
-			rebalanceCapacity(player, plotSnapshot)
-		else
-			broadcast(player)
-		end
-
+		state.updateEndsAt = os.clock() + pc.updateSeconds
+		task.delay(pc.updateSeconds, finishUpdate, player, state)
+		broadcast(player)
 		return { ok = true }
 	end)
 end
@@ -294,7 +316,8 @@ local function stepPlayer(player: Player, now: number)
 		end
 	end
 
-	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX) + updateBonus
+	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
+		+ updateBonus + BuildService.GetPcStats(player).demand
 	local targetDemand = if state.isViral
 		then math.ceil(baseDemand * Config.VIRAL_DEMAND_MULTIPLIER)
 		else baseDemand
@@ -332,6 +355,16 @@ end
 function HostingService.GetSnapshot(player: Player): Types.HostingSnapshot
 	local state = hostingByUserId[player.UserId] or newState()
 	return buildSnapshot(player, state)
+end
+
+-- An update that is still building is already paid for, so it saves as finished.
+function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
+	local state = hostingByUserId[player.UserId] or newState()
+	return {
+		title = state.gameTitle,
+		version = if state.updateEndsAt then state.version + 1 else state.version,
+		upgradeLevel = state.upgradeLevel,
+	}
 end
 
 function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgress)

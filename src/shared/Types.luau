@@ -56,6 +56,8 @@ export type HostingSnapshot = {
 	isViral: boolean,
 	cashPerPlayer: number,
 	cashPerTick: number,
+	maxVersion: number, -- highest version the PC's RAM can build
+	updateSecondsLeft: number?, -- set while an update is being built
 }
 
 export type CarriedItemSnapshot = {
@@ -71,6 +73,13 @@ export type LoosePart = {
 	location: string, -- "Crate" or "Shelf"
 }
 
+export type PcStats = {
+	maxVersion: number, -- highest game version the PC can build
+	updateSeconds: number,
+	demand: number,
+	powerNote: string?, -- set when fitted parts are waiting for wall power
+}
+
 export type MachineBuild = {
 	machineId: string,
 	parts: { [string]: LoosePart }, -- slot ID -> installed part
@@ -80,6 +89,7 @@ export type MachineBuild = {
 	supplyWatts: number,
 	bootProblem: string?,
 	limitNote: string?,
+	pcStats: PcStats?, -- set only for the dev PC
 }
 
 export type BuildSnapshot = {

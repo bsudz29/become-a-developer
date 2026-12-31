@@ -78,6 +78,12 @@ local Config = {
 	DEMAND_BONUS_PER_UPDATE = 1,
 	CASH_BONUS_PER_UPGRADE = 1,
 
+	-- Dev PC upgrades
+	UPDATE_SECONDS = 10, -- with the original CPU
+	PC_STARTING_MAX_VERSION = 2, -- with the original RAM
+	UPGRADE_TOWER_NAME = "UpgradeTower", -- Model inside the Computer that holds the part slots
+	ATTR_ORIGINAL_SLOT_ID = "OriginalSlotId", -- old parts that hide once their slot is upgraded
+
 	-- Hand-built servers
 	PART_TEMPLATES_FOLDER_NAME = "PartTemplates",
 	PART_SLOT_TAG = "PartSlot",

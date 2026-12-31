@@ -10,6 +10,7 @@ local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
+local PlotService = require(script.Parent.PlotService)
 local StoreService = require(script.Parent.StoreService)
 local WiringService = require(script.Parent.WiringService)
 
@@ -17,6 +18,7 @@ type Machine = {
 	chassis: StoreService.OwnedItem,
 	parts: { [string]: StoreService.OwnedItem }, -- slot ID -> installed part
 	visuals: { [string]: Model },
+	isPc: boolean, -- the dev PC: always on, and parts swap in place
 }
 
 local BuildService = {}
@@ -26,11 +28,61 @@ local characterConnections: { [Player]: RBXScriptConnection } = {}
 local initialized = false
 
 -- Parts that others depend on go in first when a save is restored.
-local RESTORE_ORDER = { "motherboard", "cpu", "cooler", "ram_1", "ram_2", "ram_3", "ram_4", "storage", "power_supply" }
+local RESTORE_ORDER = { "motherboard", "cpu", "cooler", "ram_1", "ram_2", "ram_3", "ram_4", "storage", "power_supply", "pc_ram", "pc_cpu", "pc_gpu" }
 
 local function isChassis(owned: StoreService.OwnedItem): boolean
 	local part = PartsCatalog[owned.itemId]
 	return part ~= nil and part.kind == "Chassis"
+end
+
+local function findPcModel(player: Player): Model?
+	local plot = PlotService.GetPlot(player)
+	for _, descendant in if plot then plot.model:GetDescendants() else {} do
+		if descendant:IsA("Model") and descendant:GetAttribute(Config.ATTR_DEVICE_TYPE) == "Computer" then
+			return descendant
+		end
+	end
+	return nil
+end
+
+-- Follows power cables from the device to see whether they reach a wall outlet.
+local function isOnWallPower(player: Player, deviceId: string): boolean
+	local wiring = WiringService.GetSnapshot(player)
+	if not wiring then
+		return false
+	end
+	local visited: { [string]: boolean } = { [deviceId] = true }
+	local queue = { deviceId }
+	while #queue > 0 do
+		local current = table.remove(queue) :: string
+		local status = wiring.devices[current]
+		if status and status.deviceType == "Outlet" then
+			return true
+		end
+		for _, cable in wiring.connections do
+			if cable.portType == "Power" and (cable.a.deviceId == current or cable.b.deviceId == current) then
+				local other = if cable.a.deviceId == current then cable.b.deviceId else cable.a.deviceId
+				if not visited[other] then
+					visited[other] = true
+					table.insert(queue, other)
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function showOriginalPart(machine: Machine, slotId: string, visible: boolean)
+	local model = machine.chassis.model
+	for _, descendant in if model then model:GetDescendants() else {} do
+		if descendant:IsA("Model") and descendant:GetAttribute(Config.ATTR_ORIGINAL_SLOT_ID) == slotId then
+			for _, part in descendant:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.Transparency = if visible then 0 else 1
+				end
+			end
+		end
+	end
 end
 
 local function getInstalled(machine: Machine): BuildRules.InstalledParts
@@ -97,11 +149,22 @@ local function putOnShelf(owned: StoreService.OwnedItem)
 	owned.slotId = nil
 end
 
+local function hideVisual(machine: Machine, slotId: string)
+	local visual = machine.visuals[slotId]
+	if visual then
+		visual:Destroy()
+		machine.visuals[slotId] = nil
+	end
+end
+
 local function install(machine: Machine, slotId: string, owned: StoreService.OwnedItem)
 	owned.location = "Installed"
 	owned.machineId = machine.chassis.ownedItemId
 	owned.slotId = slotId
 	machine.parts[slotId] = owned
+	if machine.isPc then
+		showOriginalPart(machine, slotId, false)
+	end
 	showPart(machine, slotId, owned.itemId)
 end
 
@@ -122,6 +185,7 @@ local function buildSnapshot(player: Player): Types.BuildSnapshot
 			supplyWatts = status.supplyWatts,
 			bootProblem = status.bootProblem,
 			limitNote = status.limitNote,
+			pcStats = if machine.isPc then BuildRules.EvaluatePc(getInstalled(machine), isOnWallPower(player, machineId)) else nil,
 		}
 	end
 
@@ -135,6 +199,9 @@ local function buildSnapshot(player: Player): Types.BuildSnapshot
 end
 
 local function syncMachine(player: Player, machine: Machine)
+	if machine.isPc then
+		return -- The PC has no boot check. HostingService reads its stats when it needs them.
+	end
 	local status = BuildRules.Evaluate(getInstalled(machine))
 	local problem = if machine.chassis.poweredOff then "Powered off" else status.bootProblem
 	WiringService.SetServerState(player, machine.chassis.ownedItemId, status.playerSlots, problem)
@@ -198,15 +265,16 @@ local function findMachine(player: Player, machineId: any): (Machine?, string?)
 	local machine = if typeof(machineId) == "string" then machines[machineId] else nil
 	local model = if machine then machine.chassis.model else nil
 	if not machine or not model then
-		return nil, "That isn't a server you can build."
+		return nil, "That isn't a machine you can build."
 	end
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if not (root and root:IsA("BasePart")) then
 		return nil, "Character not ready."
 	end
-	if (root.Position - model:GetPivot().Position).Magnitude > Config.BUILD_INTERACT_DISTANCE then
-		return nil, "Move closer to the server."
+	local tower = model:FindFirstChild(Config.UPGRADE_TOWER_NAME)
+	if (root.Position - (if tower and tower:IsA("Model") then tower else model):GetPivot().Position).Magnitude > Config.BUILD_INTERACT_DISTANCE then
+		return nil, "Move closer to the machine."
 	end
 	return machine, nil
 end
@@ -289,7 +357,10 @@ local function handleInstall(player: Player, machineId: any, slotId: any, ownedI
 	if typeof(slotId) ~= "string" or typeof(ownedItemId) ~= "string" then
 		return { ok = false, error = "Invalid part." }
 	end
-	if not machine.chassis.poweredOff then
+	if BuildRules.IsPcSlot(slotId) ~= machine.isPc then
+		return { ok = false, error = "That part doesn't go there." }
+	end
+	if not machine.isPc and not machine.chassis.poweredOff then
 		return { ok = false, error = "Turn the server off first." }
 	end
 	for _, owned in StoreService.GetOwnedItems(player) or {} do
@@ -297,6 +368,14 @@ local function handleInstall(player: Player, machineId: any, slotId: any, ownedI
 			local fits, reason = BuildRules.CanInstall(getInstalled(machine), slotId, owned.itemId)
 			if not fits then
 				return { ok = false, error = reason }
+			end
+			if BuildRules.NeedsWallPower(owned.itemId) and not isOnWallPower(player, machine.chassis.ownedItemId) then
+				return { ok = false, error = "Plug the PC into a wall outlet first. The potato can't run this." }
+			end
+			local replaced = machine.parts[slotId]
+			if replaced then
+				putOnShelf(replaced)
+				hideVisual(machine, slotId)
 			end
 			install(machine, slotId, owned)
 			syncMachine(player, machine)
@@ -315,7 +394,7 @@ local function handleRemove(player: Player, machineId: any, slotId: any): Types.
 	if typeof(slotId) ~= "string" then
 		return { ok = false, error = "Invalid slot." }
 	end
-	if not machine.chassis.poweredOff then
+	if not machine.isPc and not machine.chassis.poweredOff then
 		return { ok = false, error = "Turn the server off first." }
 	end
 	local canRemove, reason = BuildRules.CanRemove(getInstalled(machine), slotId)
@@ -324,11 +403,7 @@ local function handleRemove(player: Player, machineId: any, slotId: any): Types.
 	end
 	putOnShelf(machine.parts[slotId])
 	machine.parts[slotId] = nil
-	local visual = machine.visuals[slotId]
-	if visual then
-		visual:Destroy()
-		machine.visuals[slotId] = nil
-	end
+	hideVisual(machine, slotId)
 	syncMachine(player, machine)
 	BuildService.Broadcast(player)
 	return { ok = true }
@@ -339,7 +414,7 @@ local function handleSetPower(player: Player, machineId: any, turnOn: any): Type
 	if not machine then
 		return { ok = false, error = problem }
 	end
-	if typeof(turnOn) ~= "boolean" then
+	if machine.isPc or typeof(turnOn) ~= "boolean" then
 		return { ok = false, error = "Invalid power setting." }
 	end
 	if turnOn then
@@ -361,15 +436,27 @@ function BuildService.StartPlayer(player: Player)
 	local ownedItems = StoreService.GetOwnedItems(player) or {}
 	for _, owned in ownedItems do
 		if isChassis(owned) and owned.model then
-			machines[owned.ownedItemId] = { chassis = owned, parts = {}, visuals = {} }
+			machines[owned.ownedItemId] = { chassis = owned, parts = {}, visuals = {}, isPc = false }
 		end
+	end
+	local pcModel = findPcModel(player)
+	local pcId = if pcModel then pcModel:GetAttribute(Config.ATTR_DEVICE_ID) else nil
+	if pcModel and typeof(pcId) == "string" and pcModel:FindFirstChild(Config.UPGRADE_TOWER_NAME) then
+		-- The PC belongs to the plot, so it stands in as a chassis without being a saved item.
+		machines[pcId] = {
+			chassis = { ownedItemId = pcId, itemId = "dev_pc", location = "Placed", model = pcModel },
+			parts = {},
+			visuals = {},
+			isPc = true,
+		}
 	end
 
 	for _, slotId in RESTORE_ORDER do
 		for _, owned in ownedItems do
 			if owned.location == "Installed" and owned.slotId == slotId then
 				local machine = if owned.machineId then machines[owned.machineId] else nil
-				if machine and BuildRules.CanInstall(getInstalled(machine), slotId, owned.itemId) then
+				if machine and BuildRules.IsPcSlot(slotId) == machine.isPc
+					and BuildRules.CanInstall(getInstalled(machine), slotId, owned.itemId) then
 					install(machine, slotId, owned)
 				end
 			end
@@ -386,8 +473,10 @@ function BuildService.StartPlayer(player: Player)
 	end
 
 	for _, machine in machines do
-		watchStatusLight(machine)
-		syncMachine(player, machine)
+		if not machine.isPc then
+			watchStatusLight(machine)
+			syncMachine(player, machine)
+		end
 	end
 
 	local oldConnection = characterConnections[player]
@@ -399,6 +488,15 @@ function BuildService.StartPlayer(player: Player)
 		updateCrateVisual(player)
 	end)
 	BuildService.Broadcast(player)
+end
+
+function BuildService.GetPcStats(player: Player): Types.PcStats
+	for machineId, machine in machinesByUserId[player.UserId] or {} do
+		if machine.isPc then
+			return BuildRules.EvaluatePc(getInstalled(machine), isOnWallPower(player, machineId))
+		end
+	end
+	return BuildRules.EvaluatePc({}, false)
 end
 
 function BuildService.StopPlayer(player: Player)
@@ -422,11 +520,18 @@ function BuildService.Init()
 			return
 		end
 		owned.poweredOff = true
-		local machine: Machine = { chassis = owned, parts = {}, visuals = {} }
+		local machine: Machine = { chassis = owned, parts = {}, visuals = {}, isPc = false }
 		machines[owned.ownedItemId] = machine
 		watchStatusLight(machine)
 		syncMachine(player, machine)
 		BuildService.Broadcast(player)
+	end)
+
+	-- Moving the PC between the potato and a wall outlet changes which parts work.
+	WiringService.OnStateChanged(function(player)
+		if machinesByUserId[player.UserId] then
+			Remotes.Get().BuildStateUpdated:FireClient(player, buildSnapshot(player))
+		end
 	end)
 
 	local remotes = Remotes.Get()

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -704,9 +705,14 @@ local function refreshUI()
 	end
 
 	local nextFeature = ObbyVersions.GetNextFeature(snapshot.version)
-	local canUpdate = not actionBusy and snapshot.hasPoweredComputer and snapshot.cash >= snapshot.updateCost
+	local updateLeft = snapshot.updateSecondsLeft
+	local needsRam = snapshot.version + 1 > snapshot.maxVersion
+	local canUpdate = not actionBusy and not updateLeft and not needsRam and snapshot.hasPoweredComputer and snapshot.cash >= snapshot.updateCost
 	if osUpdateBtn then
-		osUpdateBtn.Text = if actionBusy then "Updating..." else "Update Game"
+		osUpdateBtn.Text = if updateLeft then `Building update... {math.ceil(updateLeft)}s`
+			elseif actionBusy then "Updating..."
+			elseif needsRam then `Needs {BuildRules.GetRamForVersion(snapshot.version + 1)}`
+			else "Update Game"
 		osUpdateBtn.Active = canUpdate
 		osUpdateBtn.BackgroundColor3 = if canUpdate then BLUE_BTN else DISABLED_BTN
 	end

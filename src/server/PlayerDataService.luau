@@ -40,12 +40,11 @@ local function capture(player: Player): SaveData.Profile?
 		return nil
 	end
 
-	local hosting = HostingService.GetSnapshot(player)
 	local items, layout = StoreService.GetSaveLayout(player, plot)
 	local profile = SaveData.New()
 	profile.cash = EconomyService.GetCash(player)
 	profile.rebirthLevel = if player:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1 then 1 else 0
-	profile.gameProgress = { title = hosting.gameTitle, version = hosting.version, upgradeLevel = hosting.upgradeLevel }
+	profile.gameProgress = HostingService.GetSaveProgress(player)
 	profile.items = items
 	profile.layout = layout
 	profile.cables = WiringService.GetSaveCables(player)
