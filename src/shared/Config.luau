@@ -77,6 +77,12 @@ local Config = {
 	DEMAND_BONUS_PER_UPDATE = 1,
 	CASH_BONUS_PER_UPGRADE = 1,
 
+	-- Hand-built servers
+	PART_TEMPLATES_FOLDER_NAME = "PartTemplates",
+	PART_SLOT_TAG = "PartSlot",
+	ATTR_SLOT_ID = "SlotId",
+	BUILD_INTERACT_DISTANCE = 14,
+
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)
 	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",
 	PLACEMENT_BOUNDS_NAME = "PlacementBounds",

@@ -51,8 +51,8 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - `SaveData.Item.location` is `Carried`, `Placed`, `Crate`, `Shelf`, or `Installed` (with `machineId` and `slotId`). `StoreService` saves and restores all five, but only `Carried` and `Placed` have gameplay so far.
 
 **Step 2 — First hand-built server (in progress):**
-- [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox. Nothing in the game uses them yet.
-- [ ] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving.
+- [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox.
+- [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. **Not playtested in Studio.**
 - [ ] 2c. Shopping crate in `StoreService`.
 - [ ] 2d. `src/client/BuildController.luau`: ghost slots and one-click fit.
 - [ ] 2e. Builder: gray-box part models and slots, using the Studio contract in section 7 of the plan.
@@ -60,12 +60,20 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 
-**Notes for 2b:**
-- `BuildRules.CanInstall`, `CanRemove`, and `Evaluate` are pure. The server must run them itself and also check ownership, distance, and that the machine is off. The client sends only machine, part, and slot IDs.
-- Send results to wiring with `WiringService.SetServerState(player, machineId, status.playerSlots, status.bootProblem)`. When the machine is switched off, pass "Powered off" as the problem.
-- `StoreService` looks items up in `Catalog` only. Teach it about `PartsCatalog`: place the chassis as a `Server` device, and keep loose parts out of `carryNextItem`.
-- On load: place machines, attach items whose location is `Installed`, call `SetServerState`, then restore cables. If a machine or slot is missing, move the part to `Shelf`.
-- The save has no field for the machine's power switch yet. Add an optional one, and default to on.
+**How 2b works:**
+- The chassis is a normal `Catalog` item (`server_chassis_basic`), so the existing buy, carry, and place flow handles it. It uses a gray placeholder until `ServerStorage.HardwareTemplates.ServerChassisBasic` exists.
+- New machines start switched off. Parts only go in or out while the machine is off. Turning it on fails with the first boot problem.
+- Remotes: `InstallPart(machineId, slotId, ownedItemId)`, `RemovePart(machineId, slotId)`, and `SetMachinePower(machineId, on)` return an `ActionResult`. `GetBuildState()` and the `BuildStateUpdated` event give a `Types.BuildSnapshot`.
+- `machineId` is the chassis model's `DeviceId`. Removed parts go to `Shelf`. On load, parts that can't go back in also go to `Shelf`.
+- Part models appear by cloning `ServerStorage.PartTemplates.<partId>` onto the `Attachment` tagged `PartSlot` with the matching `SlotId`. Without art, building still works but parts are invisible.
+
+**Regression check for 2b:** Sync, press Play, and confirm an existing save still loads and the normal store, placing, and wiring still work.
+
+**Notes for 2c:**
+- Players can't get loose parts yet. Add a purchase remote that takes part IDs and counts, checks the total and the store distance on the server, charges once, and adds each part to the player's owned items with location `Crate`. Then call `BuildService.Broadcast`.
+- `BuildService` already requires `StoreService`, so `StoreService` must not require `BuildService`. Put the parts purchase in `BuildService` or use a callback.
+- Exclude the chassis from parts purchases: it is sold through `Catalog`.
+- The store needs a display with `ItemId = server_chassis_basic` before players can buy the chassis.
 
 ---
 
@@ -73,7 +81,8 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ### Coder → Builder Queue (Team Create / MCP)
 
-- *(No open Builder tasks — check `planned.md` or add new requests here.)*
+- [ ] **Server chassis store display:** Tag a display `StoreDisplay` with `ItemId = server_chassis_basic`.
+- [ ] **Gray-box server parts (2e):** Make `HardwareTemplates.ServerChassisBasic` with the same bottom pivot and `pwr_in`/`eth_1` rear ports as `StarterServer`, plus `PartSlot` attachments. Make one model per part in `ServerStorage.PartTemplates`, named with the IDs in `src/shared/PartsCatalog.luau`.
 
 ### Builder → Coder Queue (`src/` / Rojo)
 

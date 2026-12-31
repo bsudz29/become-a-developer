@@ -15,6 +15,7 @@ export type Item = {
 	placement: Placement?, -- Placed only
 	machineId: string?, -- Installed only
 	slotId: string?, -- Installed only
+	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
 export type GameProgress = { title: string, version: number, upgradeLevel: number }
@@ -92,6 +93,9 @@ local function readItem(raw: any, version: number): Item
 	elseif raw.location ~= "Carried" then
 		-- Never drop an owned item because its location is damaged.
 		item.location = "Shelf"
+	end
+	if raw.poweredOff == true then
+		item.poweredOff = true
 	end
 	return item
 end

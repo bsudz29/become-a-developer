@@ -14,12 +14,13 @@ local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
 local WiringService = require(script.Parent.WiringService)
 
-type OwnedItem = {
+export type OwnedItem = {
 	ownedItemId: string,
 	itemId: string,
 	location: SaveData.ItemLocation,
 	machineId: string?,
 	slotId: string?,
+	poweredOff: boolean?,
 	model: Model?,
 	unavailablePlacement: SaveData.Placement?,
 }
@@ -31,6 +32,7 @@ local carriedItemByUserId: { [number]: OwnedItem } = {}
 local carriedVisualByUserId: { [number]: Model } = {}
 local purchaseInFlight: { [number]: boolean } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
+local devicePlacedCallbacks: { (player: Player, owned: OwnedItem) -> () } = {}
 local initialized = false
 
 local function getDisplayPosition(instance: Instance): Vector3?
@@ -340,6 +342,9 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 	local placedModel = makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
 	carried.location = "Placed"
 	WiringService.RegisterDevice(player, placedModel)
+	for _, callback in devicePlacedCallbacks do
+		callback(player, carried)
+	end
 	carryNextItem(player)
 	return { ok = true }
 end
@@ -458,6 +463,7 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 			location = savedItem.location,
 			machineId = savedItem.machineId,
 			slotId = savedItem.slotId,
+			poweredOff = savedItem.poweredOff,
 		}
 		table.insert(ownedList, owned)
 		local catalogItem = Catalog[savedItem.itemId]
@@ -493,6 +499,15 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 	carryNextItem(player)
 end
 
+-- Live list: BuildService changes part locations in place so they are saved with everything else.
+function StoreService.GetOwnedItems(player: Player): { OwnedItem }?
+	return ownedItemsByUserId[player.UserId]
+end
+
+function StoreService.OnDevicePlaced(callback: (player: Player, owned: OwnedItem) -> ())
+	table.insert(devicePlacedCallbacks, callback)
+end
+
 function StoreService.GetSaveLayout(player: Player, plot: PlotService.PlotRecord): ({ SaveData.Item }, { [string]: SaveData.Placement })
 	local items: { SaveData.Item } = {}
 	local layout: { [string]: SaveData.Placement } = {}
@@ -505,6 +520,7 @@ function StoreService.GetSaveLayout(player: Player, plot: PlotService.PlotRecord
 			location = owned.location,
 			machineId = owned.machineId,
 			slotId = owned.slotId,
+			poweredOff = owned.poweredOff,
 			placement = if owned.model then savePlacement(plot, owned.model) else owned.unavailablePlacement,
 		})
 	end

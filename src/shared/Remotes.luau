@@ -22,6 +22,11 @@ export type RemoteSet = {
 	RequestMoveDevice: RemoteFunction,
 	CarriedItemUpdated: RemoteEvent,
 	GetCarriedItem: RemoteFunction,
+	InstallPart: RemoteFunction,
+	RemovePart: RemoteFunction,
+	SetMachinePower: RemoteFunction,
+	BuildStateUpdated: RemoteEvent,
+	GetBuildState: RemoteFunction,
 }
 
 local cachedRemotes: RemoteSet? = nil
@@ -76,6 +81,11 @@ local function getRemotes(): RemoteSet
 		RequestMoveDevice = getOrCreateChild(folder, "RemoteFunction", "RequestMoveDevice") :: RemoteFunction,
 		CarriedItemUpdated = getOrCreateChild(folder, "RemoteEvent", "CarriedItemUpdated") :: RemoteEvent,
 		GetCarriedItem = getOrCreateChild(folder, "RemoteFunction", "GetCarriedItem") :: RemoteFunction,
+		InstallPart = getOrCreateChild(folder, "RemoteFunction", "InstallPart") :: RemoteFunction,
+		RemovePart = getOrCreateChild(folder, "RemoteFunction", "RemovePart") :: RemoteFunction,
+		SetMachinePower = getOrCreateChild(folder, "RemoteFunction", "SetMachinePower") :: RemoteFunction,
+		BuildStateUpdated = getOrCreateChild(folder, "RemoteEvent", "BuildStateUpdated") :: RemoteEvent,
+		GetBuildState = getOrCreateChild(folder, "RemoteFunction", "GetBuildState") :: RemoteFunction,
 	}
 
 	cachedRemotes = remotes

@@ -1,5 +1,6 @@
 --!strict
 
+local PartsCatalog = require(script.Parent.PartsCatalog)
 local Types = require(script.Parent.Types)
 
 export type CatalogItem = {
@@ -26,6 +27,19 @@ local Catalog: { [string]: CatalogItem } = {
 		benefit = "+4 concurrent NPC player slots once powered and connected to Ethernet.",
 		compatibility = "Needs 1 Power port and 1 Ethernet path to a powered PC.",
 		slotCapacity = 4,
+		unlockRequirement = nil,
+	},
+	-- The empty chassis is placed like other hardware. BuildService handles the parts inside it.
+	server_chassis_basic = {
+		id = "server_chassis_basic",
+		name = PartsCatalog.server_chassis_basic.name,
+		category = "Server",
+		deviceType = "Server",
+		templateName = "ServerChassisBasic",
+		price = PartsCatalog.server_chassis_basic.price,
+		benefit = "Empty case for a server you build yourself. A full Basic build holds 8 players.",
+		compatibility = "Needs a motherboard, CPU, cooler, RAM, storage, and power supply.",
+		slotCapacity = 0,
 		unlockRequirement = nil,
 	},
 	network_switch = {

@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local HostingService = require(script.Parent.HostingService)
 local PlotService = require(script.Parent.PlotService)
@@ -53,6 +54,7 @@ end
 
 local function teardown(player: Player)
 	HostingService.StopPlayer(player)
+	BuildService.StopPlayer(player)
 	StoreService.StopPlayer(player)
 	WiringService.StopPlayer(player)
 	PlotService.StopPlayer(player)
@@ -127,6 +129,7 @@ local function restore(player: Player, profile: SaveData.Profile): boolean
 	EconomyService.StartPlayer(player, profile.cash)
 	StoreService.StartPlayer(player, plot, profile)
 	WiringService.StartPlot(plot, profile.cables)
+	BuildService.StartPlayer(player)
 	HostingService.StartPlayer(player, profile.gameProgress)
 	return true
 end

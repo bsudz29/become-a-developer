@@ -65,4 +65,26 @@ export type CarriedItemSnapshot = {
 	deviceType: DeviceType,
 }
 
+export type LoosePart = {
+	ownedItemId: string,
+	partId: string,
+	location: string, -- "Crate" or "Shelf"
+}
+
+export type MachineBuild = {
+	machineId: string,
+	parts: { [string]: LoosePart }, -- slot ID -> installed part
+	poweredOn: boolean,
+	playerSlots: number,
+	watts: number,
+	supplyWatts: number,
+	bootProblem: string?,
+	limitNote: string?,
+}
+
+export type BuildSnapshot = {
+	machines: { [string]: MachineBuild },
+	looseParts: { LoosePart },
+}
+
 return {}
