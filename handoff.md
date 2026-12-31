@@ -35,12 +35,27 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Read first:** [`references/pc-server-building.md`](references/pc-server-building.md) (design, code risks, build order). Cards are in `planned.md`.
 
 **Step 1 — Foundation (code only, on `main`):**
-- [ ] 1a. Remove the unused `UpgradeGame` remote
-- [ ] 1b. Let server capacity and boot state change live (`WiringService`)
-- [ ] 1c. Save v2 with v1 migration and item locations (`SaveData`, `StoreService`)
+- [x] 1a. Remove the unused `UpgradeGame` remote
+- [x] 1b. Let server capacity and boot state change live (`WiringService`)
+- [x] 1c. Save v2 with v1 migration and item locations (`SaveData`, `StoreService`)
 - [ ] 1d. Playtest: old save loads, carried and placed items return, cables return
 
-**Next:** Step 2, the first hand-built server.
+**State:** 1a–1c are pushed. All scripts compile, the Rojo build works, and 16 save-migration checks passed outside Roblox. **Nothing has been playtested in Studio yet.**
+
+**1d playtest:** Sync with Rojo and join on an account with an existing save. Check cash, game version, placed items, cables, and any carried item. Then buy, place, and wire a server, leave, and rejoin.
+
+**Save warning:** Joining with this code converts a save to version 2. Older code rejects version 2 and kicks the player, so do not sync or publish code older than this. If something is wrong, fix forward instead of reverting `SaveData.luau`.
+
+**What step 2 can use:**
+- `WiringService.SetServerState(player, deviceId, slotCapacity, bootProblem?)` updates slots live. A `bootProblem` such as "No CPU installed" keeps the server offline and becomes its status text. Nothing calls it yet.
+- `SaveData.Item.location` is `Carried`, `Placed`, `Crate`, `Shelf`, or `Installed` (with `machineId` and `slotId`). `StoreService` saves and restores all five, but only `Carried` and `Placed` have gameplay so far.
+
+**Next — Step 2, the first hand-built server:**
+1. `src/shared/PartsCatalog.luau`: Basic server parts from section 3 of the plan.
+2. `src/shared/BuildRules.luau`: slots, fit rules, watts, and boot check as pure functions.
+3. `src/server/BuildService.luau`: install and remove parts with server-side checks. After loading, restore installed parts and call `SetServerState`.
+4. Shopping crate in `StoreService`, then `src/client/BuildController.luau` for ghosts and one-click fit.
+5. Builder: gray-box part models and slots, using the Studio contract in section 7 of the plan.
 
 ---
 

@@ -17,6 +17,9 @@ local WiringService = require(script.Parent.WiringService)
 type OwnedItem = {
 	ownedItemId: string,
 	itemId: string,
+	location: SaveData.ItemLocation,
+	machineId: string?,
+	slotId: string?,
 	model: Model?,
 	unavailablePlacement: SaveData.Placement?,
 }
@@ -235,7 +238,7 @@ local function carryNextItem(player: Player)
 	clearCarryVisual(userId)
 	for _, owned in ownedItemsByUserId[userId] or {} do
 		local catalogItem = Catalog[owned.itemId]
-		if not owned.model and catalogItem then
+		if owned.location == "Carried" and not owned.model and catalogItem then
 			carriedItemByUserId[userId] = owned
 			attachCarryVisual(player, catalogItem)
 			break
@@ -284,6 +287,7 @@ local function handlePurchaseRequest(player: Player, itemId: any): Types.ActionR
 		local owned: OwnedItem = {
 			ownedItemId = `owned_{HttpService:GenerateGUID(false)}`,
 			itemId = catalogItem.id,
+			location = "Carried",
 		}
 		table.insert(ownedList, owned)
 		carryNextItem(player)
@@ -334,6 +338,7 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 	end
 
 	local placedModel = makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
+	carried.location = "Placed"
 	WiringService.RegisterDevice(player, placedModel)
 	carryNextItem(player)
 	return { ok = true }
@@ -447,7 +452,13 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 	local ownedList: { OwnedItem } = {}
 	ownedItemsByUserId[player.UserId] = ownedList
 	for _, savedItem in profile.items do
-		local owned: OwnedItem = { ownedItemId = savedItem.id, itemId = savedItem.itemId }
+		local owned: OwnedItem = {
+			ownedItemId = savedItem.id,
+			itemId = savedItem.itemId,
+			location = savedItem.location,
+			machineId = savedItem.machineId,
+			slotId = savedItem.slotId,
+		}
 		table.insert(ownedList, owned)
 		local catalogItem = Catalog[savedItem.itemId]
 		local placement = savedItem.placement
@@ -456,6 +467,9 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 				local position, yaw = resolvePlacement(plot, placement)
 				if position then
 					makePlacedModel(plot, owned, catalogItem, position, yaw)
+				else
+					-- The saved spot is no longer inside the plot, so hand the item back.
+					owned.location = "Carried"
 				end
 			else
 				owned.unavailablePlacement = placement
@@ -488,6 +502,9 @@ function StoreService.GetSaveLayout(player: Player, plot: PlotService.PlotRecord
 		table.insert(items, {
 			id = owned.ownedItemId,
 			itemId = owned.itemId,
+			location = owned.location,
+			machineId = owned.machineId,
+			slotId = owned.slotId,
 			placement = if owned.model then savePlacement(plot, owned.model) else owned.unavailablePlacement,
 		})
 	end

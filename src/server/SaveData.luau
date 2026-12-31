@@ -6,7 +6,16 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Placement = { x: number, z: number, yaw: number }
-export type Item = { id: string, itemId: string, placement: Placement? }
+-- Carried: in hand or waiting to be carried. Crate/Shelf: loose parts. Installed: inside a machine's slot.
+export type ItemLocation = "Carried" | "Placed" | "Crate" | "Shelf" | "Installed"
+export type Item = {
+	id: string,
+	itemId: string,
+	location: ItemLocation,
+	placement: Placement?, -- Placed only
+	machineId: string?, -- Installed only
+	slotId: string?, -- Installed only
+}
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
 export type GameProgress = { title: string, version: number, upgradeLevel: number }
 export type Profile = {
@@ -20,7 +29,8 @@ export type Profile = {
 }
 
 local SaveData = {}
-local VERSION = 1
+local VERSION = 2
+local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
 	return {
@@ -63,8 +73,33 @@ local function readPort(raw: any): Types.PortRef?
 	return { deviceId = raw.deviceId, portId = raw.portId }
 end
 
+local function readItem(raw: any, version: number): Item
+	local placement = readPlacement(raw.placement)
+	local item: Item = { id = raw.id, itemId = raw.itemId, location = "Carried" }
+
+	-- Version 1 had no location: an item was either placed or waiting to be carried.
+	if version == 1 or raw.location == "Placed" then
+		if placement then
+			item.location = "Placed"
+			item.placement = placement
+		end
+	elseif raw.location == "Installed" and isId(raw.machineId) and isId(raw.slotId) then
+		item.location = "Installed"
+		item.machineId = raw.machineId
+		item.slotId = raw.slotId
+	elseif raw.location == "Crate" then
+		item.location = "Crate"
+	elseif raw.location ~= "Carried" then
+		-- Never drop an owned item because its location is damaged.
+		item.location = "Shelf"
+	end
+	return item
+end
+
 function SaveData.Read(raw: any): Profile?
-	if typeof(raw) ~= "table" or raw.version ~= VERSION or not isInteger(raw.cash, 0) then
+	if typeof(raw) ~= "table" or not isInteger(raw.version, OLDEST_READABLE_VERSION)
+		or raw.version > VERSION or not isInteger(raw.cash, 0)
+	then
 		return nil
 	end
 	if raw.rebirthLevel ~= 0 and raw.rebirthLevel ~= 1 then
@@ -93,7 +128,7 @@ function SaveData.Read(raw: any): Profile?
 			and isId(item.itemId) and not seenItems[item.id]
 		then
 			seenItems[item.id] = true
-			table.insert(profile.items, { id = item.id, itemId = item.itemId, placement = readPlacement(item.placement) })
+			table.insert(profile.items, readItem(item, raw.version))
 		end
 	end
 	for deviceId, placement in raw.layout do
