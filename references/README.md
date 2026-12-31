@@ -38,3 +38,11 @@ Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here f
 - **Summary:** A player builds a third PC, then swaps in a better GPU and power supply to raise income.
 - **Breakdown & Implementation Ideas:** See the [PC & Server Building Plan](pc-server-building.md).
 - **Status:** Planned
+
+### The Return Hook: A Reason to Come Back Tomorrow
+- **Link:** <https://www.instagram.com/reel/DhnVJ0Lg0D8/>
+- **Source:** Instagram
+- **Summary:** A game keeps players by giving them a reason to return tomorrow, not by adding more content.
+- **Breakdown:** One thing resets each day. A daily reward is the lazy version; a daily decision is better, such as a new map, order, or target. Show it before players leave, so they know what tomorrow is for.
+- **Implementation Ideas:** See **Daily return hook** in [`ideas.md`](../ideas.md).
+- **Status:** Logged
