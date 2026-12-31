@@ -1,6 +1,6 @@
-# Completed Features — Become a Developer
+# Done — Become a Developer
 
-Archive of finished items moved out of [`game-plan.md`](game-plan.md) to keep the active plan short and easy to scan.
+Archive of verified completed work. Paired with [`ideas.md`](ideas.md), [`planned.md`](planned.md), and [`testing.md`](testing.md) on [`board.html`](board.html).
 
 ---
 

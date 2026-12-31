@@ -36,5 +36,6 @@ See [`WORKFLOW.md`](WORKFLOW.md) for full step-by-step guides (including how to 
 - `src/client/` → `StarterPlayer.StarterPlayerScripts.Client`
 - `WORKFLOW.md` → day-to-day parallel workflow (building & coding together safely)
 - `references/` → categorized inspiration links and visual/mechanic breakdowns
-- `game-plan.md` → structured feature notes and implementation tasks
+- `ideas.md` / `planned.md` / `testing.md` / `done.md` → status-split planning files (run `python3 board.py` for the local Kanban view via `board.html`)
+- `handoff.md` → shared Coder ↔ Builder handoff inbox
 - `AGENTS.md` / `CLAUDE.md` → shared project rules for AI coding assistants

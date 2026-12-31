@@ -1,0 +1,1378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Become a Developer — Planning Board</title>
+<style>
+  :root {
+    --bg: #121418;
+    --surface: #191c22;
+    --surface-2: #21252d;
+    --card: #232730;
+    --card-hover: #292e39;
+    --border: #313744;
+    --text: #eef0f4;
+    --muted: #98a2b3;
+    --faint: #6c7689;
+
+    --ideas: #a78bfa;
+    --planned: #60a5fa;
+    --testing: #fbbf24;
+    --done: #34d399;
+    --danger: #f87171;
+
+    --cat-core: #f59e0b;
+    --cat-ui: #60a5fa;
+    --cat-systems: #34d399;
+    --cat-visuals: #f472b6;
+    --cat-backlog: #a78bfa;
+    --cat-other: #94a3b8;
+
+    --radius: 10px;
+    --radius-sm: 7px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(18, 20, 24, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-size: 17px;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--faint);
+  }
+  .status-pill.live .status-dot { background: var(--done); box-shadow: 0 0 8px var(--done); }
+  .status-pill.live { color: #a7f3d0; border-color: rgba(52, 211, 153, 0.35); }
+  .status-pill.saving .status-dot { background: var(--testing); }
+  .status-pill.saving { color: #fde68a; border-color: rgba(251, 191, 36, 0.35); }
+  .status-pill.standalone .status-dot { background: var(--planned); }
+  .status-pill.standalone { color: #bfdbfe; border-color: rgba(96, 165, 250, 0.35); }
+  .status-pill.error .status-dot { background: var(--danger); }
+  .status-pill.error { color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  button, .btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+  }
+  button:hover { background: #2c323e; border-color: #424a5c; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+  }
+  button.danger:hover { background: rgba(248, 113, 113, 0.22); }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    flex: 1;
+    min-width: 200px;
+    max-width: 340px;
+  }
+  .search-wrap input {
+    width: 100%;
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--planned); }
+
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip:hover { color: var(--text); border-color: #464f62; }
+  .chip.active {
+    background: rgba(96, 165, 250, 0.16);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #dbeafe;
+  }
+
+  /* Standalone notice */
+  .banner {
+    display: none;
+    margin: 14px 20px 0;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    background: rgba(96, 165, 250, 0.08);
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    font-size: 13px;
+    color: #dbeafe;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .banner.show { display: flex; }
+  .banner code {
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+
+  /* Board */
+  main {
+    flex: 1;
+    padding: 16px 20px 24px;
+    overflow-x: auto;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(275px, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .column {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 150px);
+    min-height: 220px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .column.drag-over {
+    border-color: var(--planned);
+    background: #1d222c;
+  }
+
+  .col-header {
+    padding: 12px 12px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .col-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .col-bar {
+    width: 4px;
+    height: 16px;
+    border-radius: 4px;
+  }
+  .col-title {
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.01em;
+  }
+  .col-file {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .col-count {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+
+  .col-body {
+    padding: 10px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    min-height: 90px;
+  }
+
+  .empty-state {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px 12px;
+    text-align: center;
+    color: var(--faint);
+    font-size: 12px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 11px;
+    cursor: grab;
+    transition: transform 0.1s, border-color 0.15s, background 0.15s, opacity 0.15s;
+    position: relative;
+  }
+  .card:hover {
+    background: var(--card-hover);
+    border-color: #465066;
+  }
+  .card:active { cursor: grabbing; }
+  .card.dragging { opacity: 0.35; transform: scale(0.98); }
+  .card.drop-before { box-shadow: 0 -2px 0 0 var(--planned); }
+  .card.drop-after { box-shadow: 0 2px 0 0 var(--planned); }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .cat-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .cat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 3px;
+    word-break: break-word;
+  }
+  .card-body {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 0;
+    word-break: break-word;
+  }
+  .card-body code, .card-title code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    background: rgba(0, 0, 0, 0.32);
+    padding: 0 4px;
+    border-radius: 4px;
+    color: #cbd5e1;
+  }
+  .card.done-card .card-title {
+    color: #cbd5e1;
+  }
+
+  .col-footer {
+    padding: 8px 10px 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    gap: 6px;
+  }
+  .add-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    text-align: left;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+  .add-btn:hover {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    border-color: #4b5563;
+  }
+  .mini-export {
+    padding: 6px 8px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Reference tables drawer */
+  .ref-section {
+    margin: 18px 20px 26px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ref-toggle {
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: none;
+    border-radius: 0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .ref-toggle:hover { background: var(--surface-2); }
+  .ref-content {
+    display: none;
+    padding: 4px 16px 16px;
+    border-top: 1px solid var(--border);
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .ref-content.open { display: grid; }
+  .ref-content h3 {
+    font-size: 13px;
+    margin: 12px 0 8px;
+    color: #dbeafe;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  td { color: #d8dee9; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 480px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  }
+  .modal h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+  }
+  .field textarea { min-height: 92px; resize: vertical; }
+  .field input:focus, .field textarea:focus, .field select:focus {
+    border-color: var(--planned);
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .modal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .modal-footer-right {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 60;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+
+  @media (max-width: 1020px) {
+    .board { grid-template-columns: repeat(2, minmax(260px, 1fr)); }
+    .column { max-height: none; }
+  }
+  @media (max-width: 620px) {
+    .board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>Become a Developer — Board</h1>
+        <span id="statusPill" class="status-pill"><span class="status-dot"></span><span id="statusText">Connecting…</span></span>
+      </div>
+      <div class="actions">
+        <input id="fileLoader" type="file" accept=".md" multiple style="display:none" />
+        <button id="loadFilesBtn" style="display:none">Load .md files</button>
+        <button id="reloadBtn" title="Reload from disk">Reload</button>
+        <button id="newCardBtn" class="primary">+ New Card</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input id="searchInput" type="search" placeholder="Search cards…" />
+      </div>
+      <div id="categoryFilters" class="filters"></div>
+    </div>
+  </header>
+
+  <div id="standaloneBanner" class="banner">
+    <div>
+      <strong>Standalone mode:</strong> run <code>python3 board.py</code> (or <code>python board.py</code> on Windows) for instant auto-save to disk.
+      Or load <code>ideas.md</code>, <code>planned.md</code>, <code>testing.md</code>, and <code>done.md</code> manually and use each column’s Copy/Save buttons.
+    </div>
+    <button id="bannerLoadBtn">Load .md files</button>
+  </div>
+
+  <main>
+    <div id="board" class="board"></div>
+  </main>
+
+  <section id="refSection" class="ref-section" style="display:none">
+    <button id="refToggle" class="ref-toggle" type="button">
+      <span>Reference Tables (preserved in ideas.md)</span>
+      <span id="refChevron">Show ▾</span>
+    </button>
+    <div id="refContent" class="ref-content"></div>
+  </section>
+</div>
+
+<!-- Edit / Create Modal -->
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle">Edit Card</h2>
+    <div class="field">
+      <label for="cardTitleInput">Title</label>
+      <input id="cardTitleInput" type="text" placeholder="Short feature or task name" />
+    </div>
+    <div class="field">
+      <label for="cardBodyInput">Details (Markdown inline ok: **bold**, `code`)</label>
+      <textarea id="cardBodyInput" placeholder="Clear, implementable details or acceptance checks"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="cardColumnSelect">Column</label>
+        <select id="cardColumnSelect"></select>
+      </div>
+      <div class="field">
+        <label for="cardCategorySelect">Category</label>
+        <select id="cardCategorySelect"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="deleteCardBtn" type="button" class="danger">Delete</button>
+      <div class="modal-footer-right">
+        <button id="cancelModalBtn" type="button">Cancel</button>
+        <button id="saveCardBtn" type="button" class="primary">Save Card</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const COLUMNS = [
+    { key: "ideas", label: "Ideas", filename: "ideas.md", color: "var(--ideas)", checked: false,
+      defaultHeader: "# Ideas — Become a Developer\n\nUncommitted concepts, future systems, and backlog items. Move an item to `planned.md` (or drag it in `board.html`) when it is ready to build." },
+    { key: "planned", label: "Planned", filename: "planned.md", color: "var(--planned)", checked: false,
+      defaultHeader: "# Planned — Become a Developer\n\nActive queue of committed tasks ready to build next. Move finished items to `testing.md` (for verification) or `done.md` (once verified)." },
+    { key: "testing", label: "Testing", filename: "testing.md", color: "var(--testing)", checked: false,
+      defaultHeader: "# Testing — Become a Developer\n\nImplemented features waiting on playtests, edge-case checks, or tuning before moving to `done.md`." },
+    { key: "done", label: "Done", filename: "done.md", color: "var(--done)", checked: true,
+      defaultHeader: "# Done — Become a Developer\n\nArchive of verified completed work. Paired with [`ideas.md`](ideas.md), [`planned.md`](planned.md), and [`testing.md`](testing.md) on [`board.html`](board.html)." },
+  ];
+
+  const CANONICAL_CATEGORIES = [
+    "Core Loop",
+    "UI & UX",
+    "Systems & Mechanics",
+    "Studio & Visuals",
+    "Backlog / Ideas",
+  ];
+
+  const CATEGORY_COLORS = {
+    "Core Loop": "var(--cat-core)",
+    "UI & UX": "var(--cat-ui)",
+    "Systems & Mechanics": "var(--cat-systems)",
+    "Studio & Visuals": "var(--cat-visuals)",
+    "Backlog / Ideas": "var(--cat-backlog)",
+  };
+
+  let mode = "connecting"; // "live" | "standalone"
+  let state = {}; // key -> { header, cards: [{ id, category, title, body }], tail, mtime, dirty }
+  let activeCategory = "All";
+  let searchQuery = "";
+  let draggedCardId = null;
+  let draggedFromCol = null;
+  let editing = null; // { mode: "edit"|"create", colKey, cardId }
+  let pollTimer = null;
+  let savingCount = 0;
+  let nextUid = 1;
+
+  const $ = (id) => document.getElementById(id);
+  const uid = () => `c_${nextUid++}_${Date.now().toString(36)}`;
+
+  function showToast(msg, isError = false) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isError ? " error" : "");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.className = "toast"; }, 2600);
+  }
+
+  function setStatus(kind, text) {
+    const pill = $("statusPill");
+    pill.className = `status-pill ${kind}`;
+    $("statusText").textContent = text;
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatInline(str) {
+    let out = escapeHtml(str);
+    out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    return out;
+  }
+
+  function parseMarkdown(content, fallbackHeader) {
+    const lines = content.replace(/\r\n/g, "\n").split("\n");
+    const headerLines = [];
+    const cards = [];
+    const tailLines = [];
+    let section = "header"; // "header" | "body" | "tail"
+    let currentCategory = "General";
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      if (section === "tail") {
+        tailLines.push(line);
+        continue;
+      }
+
+      const h2Match = line.match(/^##\s+(.+?)\s*$/);
+      if (h2Match) {
+        const heading = h2Match[1];
+        if (/^reference\b/i.test(heading)) {
+          section = "tail";
+          tailLines.push(line);
+        } else {
+          section = "body";
+          currentCategory = heading;
+        }
+        continue;
+      }
+
+      if (section === "header") {
+        if (/^---+\s*$/.test(line)) {
+          section = "body";
+        } else {
+          headerLines.push(line);
+        }
+        continue;
+      }
+
+      // Skip standalone horizontal rules right before Reference Tables
+      if (/^---+\s*$/.test(line)) {
+        continue;
+      }
+
+      const taskMatch = line.match(/^\s*-\s*\[[ xX]\]\s+(.*)$/);
+      if (taskMatch) {
+        const raw = taskMatch[1].trim();
+        const boldMatch = raw.match(/^\*\*(.+?):\*\*\s*(.*)$/);
+        if (boldMatch) {
+          cards.push({
+            id: uid(),
+            category: currentCategory,
+            title: boldMatch[1].trim(),
+            body: boldMatch[2].trim(),
+          });
+        } else {
+          const boldAlt = raw.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+          if (boldAlt) {
+            cards.push({
+              id: uid(),
+              category: currentCategory,
+              title: boldAlt[1].trim(),
+              body: boldAlt[2].trim(),
+            });
+          } else {
+            cards.push({
+              id: uid(),
+              category: currentCategory,
+              title: raw,
+              body: "",
+            });
+          }
+        }
+      }
+    }
+
+    const header = headerLines.join("\n").trim() || fallbackHeader;
+    const tail = tailLines.join("\n").trim();
+    return { header, cards, tail };
+  }
+
+  function serializeColumn(colKey) {
+    const col = COLUMNS.find((c) => c.key === colKey);
+    const data = state[colKey];
+    const check = col.checked ? "x" : " ";
+
+    const groups = new Map();
+    for (const card of data.cards) {
+      const cat = card.category || "General";
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(card);
+    }
+
+    const orderedCats = [];
+    for (const cat of CANONICAL_CATEGORIES) {
+      if (groups.has(cat)) orderedCats.push(cat);
+    }
+    for (const cat of groups.keys()) {
+      if (!orderedCats.includes(cat)) orderedCats.push(cat);
+    }
+
+    let out = `${data.header}\n\n---\n`;
+    for (const cat of orderedCats) {
+      out += `\n## ${cat}\n\n`;
+      for (const card of groups.get(cat)) {
+        const title = card.title.trim();
+        const body = card.body.trim();
+        if (body) {
+          out += `- [${check}] **${title}:** ${body}\n`;
+        } else {
+          out += `- [${check}] ${title}\n`;
+        }
+      }
+    }
+
+    if (data.tail) {
+      out += `\n---\n\n${data.tail}\n`;
+    }
+
+    return out;
+  }
+
+  function getAllCategories() {
+    const set = new Set(CANONICAL_CATEGORIES);
+    for (const col of COLUMNS) {
+      const data = state[col.key];
+      if (!data) continue;
+      for (const card of data.cards) set.add(card.category);
+    }
+    return Array.from(set);
+  }
+
+  function renderReferenceTables() {
+    const section = $("refSection");
+    const container = $("refContent");
+    const tail = state.ideas && state.ideas.tail ? state.ideas.tail : "";
+    if (!tail) {
+      section.style.display = "none";
+      return;
+    }
+
+    const lines = tail.split("\n");
+    let html = "";
+    let blockTitle = "";
+    let tableLines = [];
+
+    const flushTable = () => {
+      if (!tableLines.length) return;
+      const rows = tableLines
+        .filter((l) => !/^\|\s*---/.test(l))
+        .map((l) => l.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+      if (!rows.length) return;
+      html += `<div><h3>${escapeHtml(blockTitle || "Notes")}</h3><table><thead><tr>`;
+      for (const h of rows[0]) html += `<th>${formatInline(h)}</th>`;
+      html += `</tr></thead><tbody>`;
+      for (let i = 1; i < rows.length; i++) {
+        html += `<tr>`;
+        for (const cell of rows[i]) html += `<td>${formatInline(cell)}</td>`;
+        html += `</tr>`;
+      }
+      html += `</tbody></table></div>`;
+      tableLines = [];
+    };
+
+    for (const line of lines) {
+      const h3 = line.match(/^###\s+(.+)$/);
+      if (h3) {
+        flushTable();
+        blockTitle = h3[1].trim();
+      } else if (/^\|/.test(line.trim())) {
+        tableLines.push(line.trim());
+      }
+    }
+    flushTable();
+
+    container.innerHTML = html;
+    section.style.display = html ? "block" : "none";
+  }
+
+  function renderFilters() {
+    const wrap = $("categoryFilters");
+    const cats = ["All", ...getAllCategories()];
+    wrap.innerHTML = "";
+    for (const cat of cats) {
+      const chip = document.createElement("span");
+      chip.className = "chip" + (activeCategory === cat ? " active" : "");
+      chip.textContent = cat;
+      chip.addEventListener("click", () => {
+        activeCategory = cat;
+        renderFilters();
+        renderBoard();
+      });
+      wrap.appendChild(chip);
+    }
+  }
+
+  function matchesFilter(card) {
+    if (activeCategory !== "All" && card.category !== activeCategory) return false;
+    if (searchQuery) {
+      const hay = `${card.title} ${card.body} ${card.category}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  }
+
+  function clearDropIndicators() {
+    document.querySelectorAll(".drag-over, .drop-before, .drop-after").forEach((el) => {
+      el.classList.remove("drag-over", "drop-before", "drop-after");
+    });
+  }
+
+  function renderBoard() {
+    const board = $("board");
+    board.innerHTML = "";
+
+    for (const col of COLUMNS) {
+      const data = state[col.key] || { header: col.defaultHeader, cards: [], tail: "", dirty: false };
+      const visibleCards = data.cards.filter(matchesFilter);
+
+      const colEl = document.createElement("section");
+      colEl.className = "column";
+      colEl.dataset.col = col.key;
+
+      const header = document.createElement("div");
+      header.className = "col-header";
+      header.innerHTML = `
+        <div class="col-title-wrap">
+          <span class="col-bar" style="background:${col.color}"></span>
+          <div>
+            <div class="col-title">${col.label}${data.dirty && mode === "standalone" ? " •" : ""}</div>
+            <div class="col-file">${col.filename}</div>
+          </div>
+        </div>
+        <span class="col-count">${visibleCards.length}${visibleCards.length !== data.cards.length ? `/${data.cards.length}` : ""}</span>
+      `;
+      colEl.appendChild(header);
+
+      const body = document.createElement("div");
+      body.className = "col-body";
+      body.dataset.col = col.key;
+
+      body.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        colEl.classList.add("drag-over");
+      });
+      body.addEventListener("dragleave", (e) => {
+        if (!colEl.contains(e.relatedTarget)) {
+          colEl.classList.remove("drag-over");
+        }
+      });
+      body.addEventListener("drop", (e) => {
+        e.preventDefault();
+        clearDropIndicators();
+        if (!draggedCardId || !draggedFromCol) return;
+        moveCard(draggedFromCol, draggedCardId, col.key, null, false);
+        draggedCardId = null;
+        draggedFromCol = null;
+      });
+
+      if (!visibleCards.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = data.cards.length ? "No cards match filter" : "Drop a card here";
+        body.appendChild(empty);
+      } else {
+        for (const card of visibleCards) {
+          const cardEl = document.createElement("article");
+          cardEl.className = "card" + (col.key === "done" ? " done-card" : "");
+          cardEl.draggable = true;
+          cardEl.dataset.cardId = card.id;
+          cardEl.dataset.col = col.key;
+
+          const dotColor = CATEGORY_COLORS[card.category] || "var(--cat-other)";
+          cardEl.innerHTML = `
+            <div class="card-meta">
+              <span class="cat-tag"><span class="cat-dot" style="background:${dotColor}"></span>${escapeHtml(card.category)}</span>
+            </div>
+            <div class="card-title">${formatInline(card.title)}</div>
+            ${card.body ? `<p class="card-body">${formatInline(card.body)}</p>` : ""}
+          `;
+
+          cardEl.addEventListener("dragstart", (e) => {
+            draggedCardId = card.id;
+            draggedFromCol = col.key;
+            cardEl.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", card.id);
+          });
+          cardEl.addEventListener("dragend", () => {
+            cardEl.classList.remove("dragging");
+            clearDropIndicators();
+            draggedCardId = null;
+            draggedFromCol = null;
+          });
+          cardEl.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (draggedCardId === card.id) return;
+            const rect = cardEl.getBoundingClientRect();
+            const after = e.clientY > rect.top + rect.height / 2;
+            cardEl.classList.toggle("drop-before", !after);
+            cardEl.classList.toggle("drop-after", after);
+            colEl.classList.add("drag-over");
+          });
+          cardEl.addEventListener("dragleave", () => {
+            cardEl.classList.remove("drop-before", "drop-after");
+          });
+          cardEl.addEventListener("drop", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!draggedCardId || !draggedFromCol) return;
+            const rect = cardEl.getBoundingClientRect();
+            const after = e.clientY > rect.top + rect.height / 2;
+            clearDropIndicators();
+            moveCard(draggedFromCol, draggedCardId, col.key, card.id, after);
+            draggedCardId = null;
+            draggedFromCol = null;
+          });
+          cardEl.addEventListener("click", () => {
+            openEditModal(col.key, card.id);
+          });
+
+          body.appendChild(cardEl);
+        }
+      }
+
+      colEl.appendChild(body);
+
+      const footer = document.createElement("div");
+      footer.className = "col-footer";
+
+      const addBtn = document.createElement("button");
+      addBtn.className = "add-btn";
+      addBtn.textContent = "+ Add card";
+      addBtn.addEventListener("click", () => openCreateModal(col.key));
+      footer.appendChild(addBtn);
+
+      if (mode === "standalone") {
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "mini-export";
+        copyBtn.title = `Copy ${col.filename}`;
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => copyColumn(col.key));
+        footer.appendChild(copyBtn);
+
+        const dlBtn = document.createElement("button");
+        dlBtn.className = "mini-export";
+        dlBtn.title = `Download ${col.filename}`;
+        dlBtn.textContent = "Save";
+        dlBtn.addEventListener("click", () => downloadColumn(col.key));
+        footer.appendChild(dlBtn);
+      }
+
+      colEl.appendChild(footer);
+      board.appendChild(colEl);
+    }
+
+    renderReferenceTables();
+  }
+
+  async function saveColumns(keys) {
+    const unique = [...new Set(keys)];
+    if (mode !== "live") {
+      for (const k of unique) state[k].dirty = true;
+      renderBoard();
+      return;
+    }
+
+    savingCount += 1;
+    setStatus("saving", "Saving…");
+    try {
+      for (const key of unique) {
+        const content = serializeColumn(key);
+        const res = await fetch(`/api/board/${key}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        state[key].mtime = json.mtime;
+        state[key].dirty = false;
+      }
+      savingCount = Math.max(0, savingCount - 1);
+      if (savingCount === 0) setStatus("live", "Live Sync");
+    } catch (err) {
+      savingCount = Math.max(0, savingCount - 1);
+      setStatus("error", "Save failed");
+      showToast(`Could not save to disk: ${err.message}`, true);
+    }
+  }
+
+  function moveCard(fromCol, cardId, toCol, targetCardId, insertAfter) {
+    if (fromCol === toCol && cardId === targetCardId) return;
+    const fromCards = state[fromCol].cards;
+    const idx = fromCards.findIndex((c) => c.id === cardId);
+    if (idx === -1) return;
+
+    const [card] = fromCards.splice(idx, 1);
+    const toCards = state[toCol].cards;
+
+    if (targetCardId) {
+      let targetIdx = toCards.findIndex((c) => c.id === targetCardId);
+      if (targetIdx === -1) {
+        toCards.push(card);
+      } else {
+        if (insertAfter) targetIdx += 1;
+        toCards.splice(targetIdx, 0, card);
+      }
+    } else {
+      toCards.push(card);
+    }
+
+    renderBoard();
+    saveColumns([fromCol, toCol]);
+    if (fromCol !== toCol) {
+      const targetLabel = COLUMNS.find((c) => c.key === toCol).label;
+      showToast(`Moved to ${targetLabel}`);
+    }
+  }
+
+  function populateSelects(colKey, category) {
+    const colSel = $("cardColumnSelect");
+    colSel.innerHTML = "";
+    for (const col of COLUMNS) {
+      const opt = document.createElement("option");
+      opt.value = col.key;
+      opt.textContent = `${col.label} (${col.filename})`;
+      if (col.key === colKey) opt.selected = true;
+      colSel.appendChild(opt);
+    }
+
+    const catSel = $("cardCategorySelect");
+    catSel.innerHTML = "";
+    const cats = getAllCategories();
+    if (category && !cats.includes(category)) cats.push(category);
+    for (const cat of cats) {
+      const opt = document.createElement("option");
+      opt.value = cat;
+      opt.textContent = cat;
+      if (cat === category) opt.selected = true;
+      catSel.appendChild(opt);
+    }
+  }
+
+  function openCreateModal(colKey = "ideas") {
+    editing = { mode: "create", colKey, cardId: null };
+    $("modalTitle").textContent = "New Card";
+    $("cardTitleInput").value = "";
+    $("cardBodyInput").value = "";
+    $("deleteCardBtn").style.visibility = "hidden";
+    populateSelects(colKey, activeCategory === "All" ? "Systems & Mechanics" : activeCategory);
+    $("modalBackdrop").classList.add("open");
+    setTimeout(() => $("cardTitleInput").focus(), 20);
+  }
+
+  function openEditModal(colKey, cardId) {
+    const card = state[colKey].cards.find((c) => c.id === cardId);
+    if (!card) return;
+    editing = { mode: "edit", colKey, cardId };
+    $("modalTitle").textContent = "Edit Card";
+    $("cardTitleInput").value = card.title;
+    $("cardBodyInput").value = card.body;
+    $("deleteCardBtn").style.visibility = "visible";
+    populateSelects(colKey, card.category);
+    $("modalBackdrop").classList.add("open");
+    setTimeout(() => $("cardTitleInput").focus(), 20);
+  }
+
+  function closeModal() {
+    editing = null;
+    $("modalBackdrop").classList.remove("open");
+  }
+
+  function commitModal() {
+    if (!editing) return;
+    const title = $("cardTitleInput").value.trim();
+    const body = $("cardBodyInput").value.trim().replace(/\n+/g, " ");
+    const targetCol = $("cardColumnSelect").value;
+    const category = $("cardCategorySelect").value;
+
+    if (!title) {
+      showToast("Title is required", true);
+      $("cardTitleInput").focus();
+      return;
+    }
+
+    if (editing.mode === "create") {
+      state[targetCol].cards.push({ id: uid(), category, title, body });
+      closeModal();
+      renderFilters();
+      renderBoard();
+      saveColumns([targetCol]);
+      showToast(`Added to ${COLUMNS.find((c) => c.key === targetCol).label}`);
+    } else {
+      const fromCol = editing.colKey;
+      const cards = state[fromCol].cards;
+      const idx = cards.findIndex((c) => c.id === editing.cardId);
+      if (idx === -1) return closeModal();
+
+      const updated = { ...cards[idx], title, body, category };
+      if (fromCol === targetCol) {
+        cards[idx] = updated;
+        closeModal();
+        renderFilters();
+        renderBoard();
+        saveColumns([fromCol]);
+      } else {
+        cards.splice(idx, 1);
+        state[targetCol].cards.push(updated);
+        closeModal();
+        renderFilters();
+        renderBoard();
+        saveColumns([fromCol, targetCol]);
+        showToast(`Moved to ${COLUMNS.find((c) => c.key === targetCol).label}`);
+      }
+    }
+  }
+
+  function deleteCurrentCard() {
+    if (!editing || editing.mode !== "edit") return;
+    const { colKey, cardId } = editing;
+    const cards = state[colKey].cards;
+    const idx = cards.findIndex((c) => c.id === cardId);
+    if (idx === -1) return closeModal();
+    const removed = cards.splice(idx, 1)[0];
+    closeModal();
+    renderBoard();
+    saveColumns([colKey]);
+    showToast(`Deleted "${removed.title}"`);
+  }
+
+  async function copyColumn(key) {
+    const text = serializeColumn(key);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`Copied ${COLUMNS.find((c) => c.key === key).filename}`);
+    } catch {
+      showToast("Clipboard blocked by browser", true);
+    }
+  }
+
+  function downloadColumn(key) {
+    const col = COLUMNS.find((c) => c.key === key);
+    const blob = new Blob([serializeColumn(key)], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = col.filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    state[key].dirty = false;
+    renderBoard();
+    showToast(`Downloaded ${col.filename}`);
+  }
+
+  function initEmptyState() {
+    state = {};
+    for (const col of COLUMNS) {
+      state[col.key] = { header: col.defaultHeader, cards: [], tail: "", mtime: 0, dirty: false };
+    }
+  }
+
+  async function loadFromServer() {
+    const res = await fetch("/api/board", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    for (const col of COLUMNS) {
+      const entry = data.files[col.key];
+      const parsed = parseMarkdown(entry.content || "", col.defaultHeader);
+      state[col.key] = { ...parsed, mtime: entry.mtime || 0, dirty: false };
+    }
+    mode = "live";
+    setStatus("live", "Live Sync");
+    $("standaloneBanner").classList.remove("show");
+    $("loadFilesBtn").style.display = "none";
+    $("reloadBtn").style.display = "";
+    renderFilters();
+    renderBoard();
+    startPolling();
+  }
+
+  function enterStandalone() {
+    mode = "standalone";
+    setStatus("standalone", "Standalone");
+    $("standaloneBanner").classList.add("show");
+    $("loadFilesBtn").style.display = "";
+    $("reloadBtn").style.display = "none";
+    if (!Object.keys(state).length) initEmptyState();
+    renderFilters();
+    renderBoard();
+  }
+
+  function startPolling() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      if (mode !== "live" || savingCount > 0 || draggedCardId || editing) return;
+      try {
+        const res = await fetch("/api/mtimes", { cache: "no-store" });
+        if (!res.ok) return;
+        const mtimes = await res.json();
+        const changed = COLUMNS.some((col) => mtimes[col.key] !== state[col.key].mtime);
+        if (changed) {
+          await loadFromServer();
+          showToast("Synced external file changes");
+        }
+      } catch {
+        // Server stopped or restarting
+        setStatus("error", "Server offline");
+      }
+    }, 2000);
+  }
+
+  async function handleManualFiles(fileList) {
+    let loaded = 0;
+    for (const file of fileList) {
+      const match = COLUMNS.find((c) => c.filename.toLowerCase() === file.name.toLowerCase());
+      if (!match) continue;
+      const text = await file.text();
+      const parsed = parseMarkdown(text, match.defaultHeader);
+      state[match.key] = { ...parsed, mtime: file.lastModified, dirty: false };
+      loaded += 1;
+    }
+    if (loaded > 0) {
+      renderFilters();
+      renderBoard();
+      showToast(`Loaded ${loaded} file${loaded === 1 ? "" : "s"}`);
+    } else {
+      showToast("Select ideas.md, planned.md, testing.md, or done.md", true);
+    }
+  }
+
+  // Event wiring
+  $("newCardBtn").addEventListener("click", () => openCreateModal("ideas"));
+  $("reloadBtn").addEventListener("click", () => loadFromServer().then(() => showToast("Reloaded")).catch(() => showToast("Reload failed", true)));
+  $("loadFilesBtn").addEventListener("click", () => $("fileLoader").click());
+  $("bannerLoadBtn").addEventListener("click", () => $("fileLoader").click());
+  $("fileLoader").addEventListener("change", (e) => {
+    handleManualFiles(e.target.files);
+    e.target.value = "";
+  });
+  $("searchInput").addEventListener("input", (e) => {
+    searchQuery = e.target.value.trim().toLowerCase();
+    renderBoard();
+  });
+  $("cancelModalBtn").addEventListener("click", closeModal);
+  $("saveCardBtn").addEventListener("click", commitModal);
+  $("deleteCardBtn").addEventListener("click", deleteCurrentCard);
+  $("modalBackdrop").addEventListener("click", (e) => {
+    if (e.target === $("modalBackdrop")) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("modalBackdrop").classList.contains("open")) closeModal();
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && $("modalBackdrop").classList.contains("open")) commitModal();
+  });
+  $("refToggle").addEventListener("click", () => {
+    const content = $("refContent");
+    const open = content.classList.toggle("open");
+    $("refChevron").textContent = open ? "Hide ▴" : "Show ▾";
+  });
+
+  // Boot
+  initEmptyState();
+  if (location.protocol === "file:") {
+    enterStandalone();
+  } else {
+    loadFromServer().catch(() => enterStandalone());
+  }
+})();
+</script>
+</body>
+</html>

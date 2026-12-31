@@ -37,16 +37,24 @@ When given a TikTok, Instagram, YouTube, or web link (or a screenshot/descriptio
 
 ---
 
-## Game Plan Workflow
+## Planning Board Workflow (`ideas.md`, `planned.md`, `testing.md`, `done.md`)
 
-When asked to **"add to game-plan"** (or similar phrasing):
-1. Append well-structured, actionable feature notes into `game-plan.md` under the appropriate category:
+Tasks are split by status so agents only read what they need (keeping token usage low). `board.html` + `python3 board.py` provide a local Trello-style Kanban view over these four files.
+
+- **`ideas.md`** — Uncommitted concepts, backlog items, and reference tables (only read when brainstorming or updating the backlog).
+- **`planned.md`** — Active queue of tasks ready to build next.
+- **`testing.md`** — Built features waiting on playtests, edge-case checks, or tuning.
+- **`done.md`** — Archive of finished work (skip during normal turns unless history is needed).
+
+When asked to **"add to ideas"**, **"plan a feature"**, or **"add to game-plan"** (or similar phrasing):
+1. Add concise, actionable checkboxes (`- [ ] **Title:** Details`) to the matching status file under one of its category headings:
    - **Core Loop**
    - **UI & UX**
    - **Systems & Mechanics**
+   - **Studio & Visuals**
    - **Backlog / Ideas**
-2. Keep tasks concise, clear, and implementable (include dependencies or server/client split when relevant).
-3. After every update to `game-plan.md`, commit the update and run `git push` to the current branch’s upstream. Verify the push succeeded and report any failure. Leave unrelated changes out of the commit.
+2. When moving a card between files (`planned.md` → `testing.md` → `done.md`), use `- [ ]` in `ideas.md`/`planned.md`/`testing.md` and `- [x]` in `done.md`. Preserve any `## Reference Tables` section verbatim.
+3. After updating any of the four planning board files, commit only those updated file(s) and run `git push` to the current branch's upstream. Verify the push succeeded and report any failure. Leave unrelated changes out of the commit.
 
 ---
 
@@ -55,7 +63,7 @@ When asked to **"add to game-plan"** (or similar phrasing):
 - A collaborator maintains a local macOS-only Obsidian vault with Roblox game resources outside this repository.
 - You may read from that local vault path when explicitly asked to pull ideas, systems, or notes from the user's Obsidian resources (for example, when the path is provided in chat or in a gitignored `*.local.md` file).
 - **Never hardcode any local macOS filesystem path into tracked project files, docs, or scripts**, because collaborators on Windows do not have access to it.
-- Do not commit local Obsidian configs, symlinks, or raw vault dumps into Git. Distill useful notes into portable markdown inside `game-plan.md` or `references/`.
+- Do not commit local Obsidian configs, symlinks, or raw vault dumps into Git. Distill useful notes into portable markdown inside `ideas.md` (or `planned.md`) or `references/`.
 
 ---
 
