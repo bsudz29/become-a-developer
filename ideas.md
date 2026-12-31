@@ -4,12 +4,20 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ---
 
+## Core Loop
+
+- [ ] **Rebirth-unlocked game genres:** Unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) through progression/rebirths, with rotating trending hype bonuses.
+- [ ] **Playtest bonuses:** Let players jump into a quick playable version of their own game (starting with the obby). Completing a playtest grants flat coins plus a temporary "QA Verified" demand/rating buff and later matches each genre's mini-challenge.
+
 ## UI & UX
 
-- [ ] **Cable motion & management:** Add subtle cable motion and cable management tools once core interactions feel right.
+- [ ] **Cable anti-clip routing, detail & physics:** Replace straight clipping cords with obstacle-aware splines/raycasts around desks, walls, and racks, plus better plug detail (strain-relief boots, subtle sway) and surface clamping before adding cable ratings.
+- [ ] **Cable management rating:** Reward tidy cable runs with snap-on clips/trays and a cleanliness bonus once anti-clip routing and cable detail are in place.
+- [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store.
 
 ## Systems & Mechanics
 
+- [ ] **Modular buildable server racks:** Empty rack chassis (`4U` / `8U` / `12U`) where players snap in Compute Blades (NPC slots), Cooling Fans (heat), UPS Batteries (outages), and Top-of-Rack Switches (rear Ethernet distribution), with light adjacency/hot-aisle bonuses distinct from *Build an AI*.
 - [ ] **Physical CPU, GPU & RAM slots:** Let players physically install CPU, GPU, and RAM upgrades into labeled PC slots and apply their benefits while developing.
 - [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Give clear visual feedback to trace a tripped breaker or overheated server.
 
@@ -19,6 +27,8 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
 
 ## Monetization
+
+- [ ] **Top 10 Donation Board:** Public leaderboard of top donors placed outside the hardware store, paired with celebratory server-wide feedback (chime, shoutout, donor tag) to encourage big spenders.
 
 - [ ] **Game Pass — Braided / RGB Cable Kit:** Glowing, rainbow, braided, and matte cable sleeves plus custom plug styles.
 - [ ] **Game Pass — Junior IT Tech (Auto-Reset):** Automatically resets tripped breakers or slows overheating in late-game studios.
