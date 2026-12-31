@@ -78,7 +78,7 @@
       "y": 60,
       "w": 60,
       "h": 38,
-      "facing": "N",
+      "facing": "S",
       "notes": "Existing walk-in store. Keep clear sightline from the main road."
     },
     {
@@ -89,7 +89,7 @@
       "y": 125,
       "w": 20,
       "h": 6,
-      "facing": "N",
+      "facing": "S",
       "notes": "Top CCU & Revenue outside the store entrance."
     },
     {
@@ -100,7 +100,7 @@
       "y": 125,
       "w": 18,
       "h": 6,
-      "facing": "N",
+      "facing": "S",
       "notes": "Top 10 Donors right beside the leaderboards."
     },
     {
