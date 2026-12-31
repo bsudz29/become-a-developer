@@ -82,6 +82,10 @@ local Config = {
 	PART_SLOT_TAG = "PartSlot",
 	ATTR_SLOT_ID = "SlotId",
 	BUILD_INTERACT_DISTANCE = 14,
+	PARTS_COUNTER_TAG = "PartsCounter",
+	PARTS_COUNTER_DISTANCE = 12,
+	MAX_PARTS_PER_LINE = 20,
+	MAX_LOOSE_PARTS = 80,
 
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)
 	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",

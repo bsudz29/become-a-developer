@@ -28,6 +28,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 | Other hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `BasicSwitch` and `SpareOutlet` have bottom-center pivots. Switch front and jacks face `-Z`. Outlet sockets face up (`+Y`), with its indicator on the `-Z` edge. |
 | Hand-built server case | `ServerStorage.HardwareTemplates.ServerChassisBasic` | Bottom-center pivot, `FRONT = -Z`, `PORTS/REAR = +Z`, open side `+X`. `Chassis` holds `pwr_in`, `eth_1`, `LeanInView`, and one `PartSlot`-tagged attachment per slot with `SlotId`. Also has `StatusLight` and `PowerButton` parts, not scripted yet. |
 | Server part models | `ServerStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
+| Parts counter | `HardwareStore.StarterDisplays.ServerPartsCounter` | `PlinthCounter` is tagged `PartsCounter`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
 ---
@@ -55,7 +56,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Step 2 — First hand-built server (in progress):**
 - [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox.
 - [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. Loads cleanly in a Studio playtest with an existing save. Fitting parts in-game is untested until 2c and 2d.
-- [ ] 2c. Shopping crate in `StoreService`.
+- [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. **A real purchase has not been tested in-game.**
 - [ ] 2d. `src/client/BuildController.luau`: ghost slots and one-click fit.
 - [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
 - [ ] 2f. Playtest before starting step 3.
@@ -71,10 +72,17 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Regression check for 2b:** Sync, press Play, and confirm an existing save still loads and the normal store, placing, and wiring still work.
 
-**Notes for 2c:**
-- Players can't get loose parts yet. Add a purchase remote that takes part IDs and counts, checks the total and the store distance on the server, charges once, and adds each part to the player's owned items with location `Crate`. Then call `BuildService.Broadcast`.
-- `BuildService` already requires `StoreService`, so `StoreService` must not require `BuildService`. Put the parts purchase in `BuildService` or use a callback.
-- Exclude the chassis from parts purchases: it is sold through `Catalog`.
+**How 2c works:**
+- `BuyParts({ [partId]: count })` buys the whole cart or nothing. Parts get location `Crate`, and a cardboard box shows on the player's back until every crate part is used.
+- Parts can be installed straight from the crate, so there is no unpacking step.
+- The counter is any `BasePart` tagged `PartsCounter`.
+
+**Notes for 2d (`src/client/BuildController.luau`):**
+- Read `GetBuildState`, then listen to `BuildStateUpdated`. Loose parts are in `looseParts`, and machines are keyed by `DeviceId`.
+- Near an own server case, offer Build and Power. Let the player pick a loose part, use `BuildRules.CanInstall` to show ghosts only in slots that fit, then click/tap to call `InstallPart`.
+- Clone `PartTemplates` for ghosts. `ServerStorage` is not visible to clients, so move or copy that folder to `ReplicatedStorage` first and update `BuildService.showPart` and the contract table.
+- Drive `StatusLight` from the machine model's `IsOnline` attribute. Show boot problems and `limitNote` in plain text.
+- Everything must work on touch. Lean in, turning, and sounds belong to step 3.
 
 ---
 

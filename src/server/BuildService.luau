@@ -1,6 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -9,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local EconomyService = require(script.Parent.EconomyService)
 local StoreService = require(script.Parent.StoreService)
 local WiringService = require(script.Parent.WiringService)
 
@@ -21,6 +23,7 @@ type Machine = {
 local BuildService = {}
 
 local machinesByUserId: { [number]: { [string]: Machine } } = {}
+local characterConnections: { [Player]: RBXScriptConnection } = {}
 local initialized = false
 
 -- Parts that others depend on go in first when a save is restored.
@@ -115,7 +118,51 @@ local function syncMachine(player: Player, machine: Machine)
 	WiringService.SetServerState(player, machine.chassis.ownedItemId, status.playerSlots, problem)
 end
 
+-- One box on the player's back stands for every part still in the crate, so both hands stay free for hardware.
+local function updateCrateVisual(player: Player)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local hasParts = false
+	for _, owned in StoreService.GetOwnedItems(player) or {} do
+		if owned.location == "Crate" then
+			hasParts = true
+			break
+		end
+	end
+
+	local existing = character:FindFirstChild("PartsCrate")
+	if not hasParts then
+		if existing then
+			existing:Destroy()
+		end
+		return
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if existing or not (root and root:IsA("BasePart")) then
+		return
+	end
+
+	local crate = Instance.new("Part")
+	crate.Name = "PartsCrate"
+	crate.Size = Vector3.new(1.8, 1.4, 1.1)
+	crate.Color = Color3.fromRGB(176, 132, 84)
+	crate.Material = Enum.Material.Cardboard
+	crate.CanCollide = false
+	crate.CanQuery = false
+	crate.CanTouch = false
+	crate.Massless = true
+	crate.CFrame = root.CFrame * CFrame.new(0, 0.3, 1.2)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = crate
+	weld.Parent = crate
+	crate.Parent = character
+end
+
 function BuildService.Broadcast(player: Player)
+	updateCrateVisual(player)
 	Remotes.Get().BuildStateUpdated:FireClient(player, buildSnapshot(player))
 end
 
@@ -139,6 +186,76 @@ local function findMachine(player: Player, machineId: any): (Machine?, string?)
 		return nil, "Move closer to the server."
 	end
 	return machine, nil
+end
+
+local function isNearPartsCounter(player: Player): boolean
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return false
+	end
+	for _, counter in CollectionService:GetTagged(Config.PARTS_COUNTER_TAG) do
+		if counter:IsA("BasePart") and (counter.Position - root.Position).Magnitude <= Config.PARTS_COUNTER_DISTANCE then
+			return true
+		end
+	end
+	return false
+end
+
+-- cart: part ID -> how many. The whole cart is bought, or nothing is.
+local function handleBuyParts(player: Player, cart: any): Types.ActionResult
+	local ownedItems = StoreService.GetOwnedItems(player)
+	if not ownedItems or not machinesByUserId[player.UserId] then
+		return { ok = false, error = "Wait for your plot to load." }
+	end
+	if typeof(cart) ~= "table" then
+		return { ok = false, error = "Invalid order." }
+	end
+
+	local total = 0
+	local partCount = 0
+	for partId, count in cart do
+		local part = if typeof(partId) == "string" then PartsCatalog[partId] else nil
+		if not part or part.kind == "Chassis" or typeof(count) ~= "number"
+			or count % 1 ~= 0 or count < 1 or count > Config.MAX_PARTS_PER_LINE
+		then
+			return { ok = false, error = "Invalid order." }
+		end
+		total += part.price * count
+		partCount += count
+	end
+	if partCount == 0 then
+		return { ok = false, error = "Your crate is empty." }
+	end
+
+	local looseCount = 0
+	for _, owned in ownedItems do
+		if owned.location == "Crate" or owned.location == "Shelf" then
+			looseCount += 1
+		end
+	end
+	if looseCount + partCount > Config.MAX_LOOSE_PARTS then
+		return { ok = false, error = "Use some of your spare parts first." }
+	end
+	if not isNearPartsCounter(player) then
+		return { ok = false, error = "Move closer to the parts counter." }
+	end
+	if not EconomyService.TrySpend(player, total) then
+		return { ok = false, error = `Not enough cash (${total} needed).` }
+	end
+
+	for partId, count in cart do
+		for _ = 1, count do
+			local owned: StoreService.OwnedItem = {
+				ownedItemId = `owned_{HttpService:GenerateGUID(false)}`,
+				itemId = partId,
+				location = "Crate",
+			}
+			table.insert(ownedItems, owned)
+		end
+	end
+	BuildService.Broadcast(player)
+	return { ok = true }
 end
 
 local function handleInstall(player: Player, machineId: any, slotId: any, ownedItemId: any): Types.ActionResult
@@ -248,11 +365,25 @@ function BuildService.StartPlayer(player: Player)
 	for _, machine in machines do
 		syncMachine(player, machine)
 	end
+
+	local oldConnection = characterConnections[player]
+	if oldConnection then
+		oldConnection:Disconnect()
+	end
+	characterConnections[player] = player.CharacterAdded:Connect(function(character)
+		character:WaitForChild("HumanoidRootPart", 10)
+		updateCrateVisual(player)
+	end)
 	BuildService.Broadcast(player)
 end
 
 function BuildService.StopPlayer(player: Player)
 	machinesByUserId[player.UserId] = nil
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
 end
 
 function BuildService.Init()
@@ -274,6 +405,7 @@ function BuildService.Init()
 	end)
 
 	local remotes = Remotes.Get()
+	remotes.BuyParts.OnServerInvoke = handleBuyParts
 	remotes.InstallPart.OnServerInvoke = handleInstall
 	remotes.RemovePart.OnServerInvoke = handleRemove
 	remotes.SetMachinePower.OnServerInvoke = handleSetPower
