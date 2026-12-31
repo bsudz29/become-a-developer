@@ -6,6 +6,8 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Core Loop
 
+- [ ] **Starter wiring onboarding:** Revisit after the core systems are working and the overall progression, unlock order, and early milestones are clear. Guide players from an unplugged server to their first active players. Highlight power and Ethernet connections, use live connection state to complete steps, and point players to **Games → Obby** to publish and **Analytics** to diagnose an offline server.
+- [ ] **First-upgrade onboarding:** Revisit after the core systems and overall upgrade progression are established. Confirm which purchase should come first, then guide players through buying, carrying, placing, and wiring it. If that purchase is a second server, explain any extra power or Ethernet ports it needs and show the added capacity and queued players it admits.
 - [ ] **Rebirth-unlocked game genres:** Tie into Studio rebirth progression to unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) with rotating trending hype bonuses.
 - [ ] **Playtest bonuses & update bugs:** Let players jump into a quick playable version of their own game (starting with the obby). Updates carry a small chance to ship with a bug that trims satisfaction until caught via playtest or a quick hotfix; completing a playtest grants flat coins plus a temporary "QA Verified" demand/rating buff (matching each genre later).
 - [ ] **Junkyard / used parts bargain bin:** Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
