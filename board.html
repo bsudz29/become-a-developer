@@ -1331,9 +1331,10 @@
     const dirtyCount = Array.isArray(gs.dirtyFiles) ? gs.dirtyFiles.length : 0;
     const ahead = gs.ahead || 0;
     const behind = gs.behind || 0;
+    const hideManualSync = Boolean(gs.autoSync) && !gs.lastAutoSyncError;
     badge.style.display = "";
-    pullBtn.style.display = "";
-    syncBtn.style.display = "";
+    pullBtn.style.display = hideManualSync ? "none" : "";
+    syncBtn.style.display = hideManualSync ? "none" : "";
 
     const parts = [];
     if (dirtyCount > 0) parts.push(`${dirtyCount} unsynced`);
@@ -1346,7 +1347,7 @@
       badge.title = gs.lastAutoSyncError;
       badge.className = "git-badge pending";
       syncBtn.classList.add("needs-sync");
-      syncBtn.textContent = gitBusy ? "Syncing…" : "Sync to GitHub";
+      syncBtn.textContent = gitBusy ? "Syncing…" : "Retry Sync";
     } else if (parts.length > 0) {
       badge.textContent = parts.join(" · ") + autoSuffix;
       badge.title = "";
