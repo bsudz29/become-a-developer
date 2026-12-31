@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
+local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
@@ -279,18 +280,35 @@ local function findMachine(player: Player, machineId: any): (Machine?, string?)
 	return machine, nil
 end
 
-local function isNearPartsCounter(player: Player): boolean
+-- Every part in the cart must come from a shelf the player is standing at.
+local function isNearShelves(player: Player, cart: { [string]: number }): boolean
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if not (root and root:IsA("BasePart")) then
 		return false
 	end
-	for _, counter in CollectionService:GetTagged(Config.PARTS_COUNTER_TAG) do
-		if counter:IsA("BasePart") and (counter.Position - root.Position).Magnitude <= Config.PARTS_COUNTER_DISTANCE then
-			return true
+	local nearby: { [string]: boolean } = {}
+	for _, shelf in CollectionService:GetTagged(Config.PARTS_SHELF_TAG) do
+		if shelf:IsA("BasePart") and (shelf.Position - root.Position).Magnitude <= Config.PARTS_SHELF_DISTANCE then
+			local partId = shelf:GetAttribute(Config.ATTR_PART_ID)
+			if typeof(partId) == "string" then
+				nearby[partId] = true
+			end
+			local kitId = shelf:GetAttribute(Config.ATTR_KIT_ID)
+			local kit = if typeof(kitId) == "string" then PartsKits[kitId] else nil
+			if kit then
+				for id in kit.parts do
+					nearby[id] = true
+				end
+			end
 		end
 	end
-	return false
+	for partId in cart do
+		if not nearby[partId] then
+			return false
+		end
+	end
+	return true
 end
 
 -- cart: part ID -> how many. The whole cart is bought, or nothing is.
@@ -328,8 +346,8 @@ local function handleBuyParts(player: Player, cart: any): Types.ActionResult
 	if looseCount + partCount > Config.MAX_LOOSE_PARTS then
 		return { ok = false, error = "Use some of your spare parts first." }
 	end
-	if not isNearPartsCounter(player) then
-		return { ok = false, error = "Move closer to the parts counter." }
+	if not isNearShelves(player, cart) then
+		return { ok = false, error = "Move closer to that shelf." }
 	end
 	if not EconomyService.TrySpend(player, total) then
 		return { ok = false, error = `Not enough cash (${total} needed).` }

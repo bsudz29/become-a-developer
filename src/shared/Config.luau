@@ -90,8 +90,14 @@ local Config = {
 	PART_SLOT_TAG = "PartSlot",
 	ATTR_SLOT_ID = "SlotId",
 	BUILD_INTERACT_DISTANCE = 14,
-	PARTS_COUNTER_TAG = "PartsCounter",
-	PARTS_COUNTER_DISTANCE = 12,
+	PARTS_SHELF_TAG = "PartsShelf", -- one product on a store shelf; needs PartId or KitId
+	PRICE_TAG_TAG = "PriceTag", -- shelf label filled in from the catalog; needs PartId or KitId
+	ATTR_PART_ID = "PartId",
+	ATTR_KIT_ID = "KitId",
+	PARTS_SHELF_DISTANCE = 14,
+	PARTS_SHELF_PROMPT_DISTANCE = 8,
+	SPINNER_TAG = "Spinner", -- decorative models each client turns around their own up axis
+	ATTR_SPIN_SPEED = "SpinSpeed", -- degrees per second
 	MAX_PARTS_PER_LINE = 20,
 	MAX_LOOSE_PARTS = 80,
 

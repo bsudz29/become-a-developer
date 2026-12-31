@@ -1,13 +1,14 @@
 --!strict
 
+-- Every part has its own spot on a store shelf. One press buys one and drops it in the crate on the player's back.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
+local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -17,47 +18,29 @@ local INK = Color3.fromRGB(34, 36, 40)
 local MUTED = Color3.fromRGB(98, 100, 104)
 local GREEN = Color3.fromRGB(56, 134, 78)
 local RED = Color3.fromRGB(172, 66, 62)
-local BORDER = Color3.fromRGB(78, 80, 82)
-local BUTTON = Color3.fromRGB(214, 211, 203)
-local SELECTED = Color3.fromRGB(196, 224, 203)
+local MESSAGE_SECONDS = 2.5
 
-type Line = { partId: string, kitCount: number }
-
--- Shown in the order a server is assembled. The count is what one full kit needs.
-local SERVER_LINES: { Line } = {
-	{ partId = "server_board_basic", kitCount = 1 },
-	{ partId = "server_cpu_basic", kitCount = 1 },
-	{ partId = "server_cooler_basic", kitCount = 1 },
-	{ partId = "server_ram_basic", kitCount = 2 },
-	{ partId = "server_storage_basic", kitCount = 1 },
-	{ partId = "server_psu_basic", kitCount = 1 },
-}
-local PC_LINES: { Line } = {
-	{ partId = "pc_ram_basic", kitCount = 0 },
-	{ partId = "pc_ram_pro", kitCount = 0 },
-	{ partId = "pc_ram_elite", kitCount = 0 },
-	{ partId = "pc_cpu_basic", kitCount = 0 },
-	{ partId = "pc_cpu_pro", kitCount = 0 },
-	{ partId = "pc_gpu_basic", kitCount = 0 },
-	{ partId = "pc_gpu_pro", kitCount = 0 },
-	{ partId = "pc_gpu_elite", kitCount = 0 },
+type Product = {
+	name: string,
+	detail: string,
+	price: number,
+	cart: { [string]: number },
 }
 
 local localPlayer = Players.LocalPlayer
 local initialized = false
 local busy = false
-local cart: { [string]: number } = {}
-local openCounter: BasePart? = nil
+local looseCounts: { [string]: number } = {}
+local shownShelf: Instance? = nil
+local shownProduct: Product? = nil
+local messageId = 0
 
-local modal: Frame
-local messageLabel: TextLabel
-local buyButton: TextButton
-local countLabels: { [string]: TextLabel } = {}
-local serverList: ScrollingFrame
-local pcList: ScrollingFrame
-local serverTab: TextButton
-local pcTab: TextButton
-local kitButton: TextButton
+local card: Frame
+local nameLabel: TextLabel
+local priceLabel: TextLabel
+local detailLabel: TextLabel
+local statusLabel: TextLabel
+local highlight: Highlight
 
 local function describe(part: PartsCatalog.Part): string
 	if part.kind == "Cpu" then
@@ -68,8 +51,7 @@ local function describe(part: PartsCatalog.Part): string
 		return `Supplies {part.supplyWatts or 0} W`
 	elseif part.kind == "Motherboard" then
 		return `{part.ramSlots or 0} RAM slots, uses {part.watts} W`
-	end
-	if part.kind == "PcRam" then
+	elseif part.kind == "PcRam" then
 		return if part.maxVersion then `Build updates up to {ObbyVersions.FormatVersion(part.maxVersion)}` else "Build any update"
 	elseif part.kind == "PcCpu" then
 		return `Updates finish {part.updateSpeed or 1}x faster. Needs wall power`
@@ -79,7 +61,66 @@ local function describe(part: PartsCatalog.Part): string
 	return `Needed to start, uses {part.watts} W`
 end
 
-local function makeText(parent: Instance, text: string, size: number, color: Color3, bold: boolean): TextLabel
+local function getProduct(shelf: Instance): Product?
+	local partId = shelf:GetAttribute(Config.ATTR_PART_ID)
+	local part = if typeof(partId) == "string" then PartsCatalog[partId] else nil
+	if part then
+		return { name = part.name, detail = describe(part), price = part.price, cart = { [part.id] = 1 } }
+	end
+	local kitId = shelf:GetAttribute(Config.ATTR_KIT_ID)
+	local kit = if typeof(kitId) == "string" then PartsKits[kitId] else nil
+	if kit then
+		local price = 0
+		for id, count in kit.parts do
+			price += PartsCatalog[id].price * count
+		end
+		return { name = kit.name, detail = kit.detail, price = price, cart = kit.parts }
+	end
+	return nil
+end
+
+local function showStatus()
+	local product = shownProduct
+	if not product then
+		return
+	end
+	local owned = math.huge
+	for id, count in product.cart do
+		owned = math.min(owned, (looseCounts[id] or 0) // count)
+	end
+	statusLabel.TextColor3 = MUTED
+	statusLabel.Text = if owned > 0 then `You have {owned} spare` else "Goes in the crate on your back"
+end
+
+local function showMessage(text: string, color: Color3)
+	messageId += 1
+	local id = messageId
+	statusLabel.Text = text
+	statusLabel.TextColor3 = color
+	task.delay(MESSAGE_SECONDS, function()
+		if messageId == id then
+			showStatus()
+		end
+	end)
+end
+
+local function buy(product: Product)
+	if busy then
+		return
+	end
+	busy = true
+	local ok, result = pcall(function(): Types.ActionResult
+		return Remotes.Get().BuyParts:InvokeServer(product.cart)
+	end)
+	busy = false
+	if ok and result.ok then
+		showMessage("Bought! It's in your crate.", GREEN)
+	else
+		showMessage(if ok then result.error or "Purchase failed." else "Purchase failed. Try again.", RED)
+	end
+end
+
+local function makeText(text: string, size: number, color: Color3, bold: boolean, y: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Font = if bold then Enum.Font.SourceSansBold else Enum.Font.SourceSans
@@ -88,141 +129,10 @@ local function makeText(parent: Instance, text: string, size: number, color: Col
 	label.TextSize = size
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Parent = parent
+	label.Position = UDim2.fromOffset(0, y)
+	label.Size = UDim2.new(1, 0, 0, size + 4)
+	label.Parent = card
 	return label
-end
-
-local function makeButton(parent: Instance, text: string, onActivated: () -> ()): TextButton
-	local button = Instance.new("TextButton")
-	button.BackgroundColor3 = BUTTON
-	button.Font = Enum.Font.SourceSansBold
-	button.Text = text
-	button.TextColor3 = INK
-	button.TextSize = 17
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
-	corner.Parent = button
-	button.Activated:Connect(onActivated)
-	button.Parent = parent
-	return button
-end
-
-local function refresh()
-	local total = 0
-	for partId, label in countLabels do
-		local count = cart[partId] or 0
-		total += PartsCatalog[partId].price * count
-		label.Text = tostring(count)
-	end
-	buyButton.Text = if busy then "Buying..." else `Buy (${total})`
-	buyButton.BackgroundColor3 = if total > 0 and not busy then GREEN else Color3.fromRGB(150, 152, 150)
-	buyButton.Active = total > 0 and not busy
-end
-
-local function showMessage(text: string, color: Color3)
-	messageLabel.Text = text
-	messageLabel.TextColor3 = color
-end
-
-local function showTab(showPcParts: boolean)
-	serverList.Visible = not showPcParts
-	pcList.Visible = showPcParts
-	kitButton.Visible = not showPcParts
-	serverTab.BackgroundColor3 = if showPcParts then BUTTON else SELECTED
-	pcTab.BackgroundColor3 = if showPcParts then SELECTED else BUTTON
-end
-
-local function close()
-	openCounter = nil
-	modal.Visible = false
-end
-
-local function open(counter: BasePart)
-	openCounter = counter
-	table.clear(cart)
-	showMessage("Parts ride home in a crate on your back.", MUTED)
-	refresh()
-	modal.Visible = true
-end
-
-local function changeCount(partId: string, change: number)
-	if busy then
-		return
-	end
-	local count = math.clamp((cart[partId] or 0) + change, 0, Config.MAX_PARTS_PER_LINE)
-	cart[partId] = if count > 0 then count else nil
-	refresh()
-end
-
-local function buy()
-	if busy or next(cart) == nil then
-		return
-	end
-	busy = true
-	refresh()
-	local ok, result = pcall(function(): Types.ActionResult
-		return Remotes.Get().BuyParts:InvokeServer(cart)
-	end)
-	busy = false
-	if ok and result.ok then
-		table.clear(cart)
-		showMessage("Packed! Take the crate to your server or PC.", GREEN)
-	else
-		showMessage(if ok then result.error or "Purchase failed." else "Purchase failed. Try again.", RED)
-	end
-	refresh()
-end
-
-local function buildList(lines: { Line }): ScrollingFrame
-	local list = Instance.new("ScrollingFrame")
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(0, 72)
-	list.Size = UDim2.new(1, 0, 1, -146)
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.CanvasSize = UDim2.new()
-	list.ScrollBarThickness = 5
-	list.ScrollBarImageColor3 = BORDER
-	list.Parent = modal
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 4)
-	layout.Parent = list
-
-	for index, line in lines do
-		local part = PartsCatalog[line.partId]
-		local row = Instance.new("Frame")
-		row.Name = line.partId
-		row.BackgroundColor3 = Color3.fromRGB(243, 241, 236)
-		row.BorderSizePixel = 0
-		row.LayoutOrder = index
-		row.Size = UDim2.new(1, -8, 0, 48)
-		row.Parent = list
-
-		local nameLabel = makeText(row, `{part.name}  ${part.price}`, 16, INK, true)
-		nameLabel.Position = UDim2.fromOffset(8, 4)
-		nameLabel.Size = UDim2.new(1, -134, 0, 20)
-		local detail = makeText(row, describe(part), 14, MUTED, false)
-		detail.Position = UDim2.fromOffset(8, 24)
-		detail.Size = UDim2.new(1, -134, 0, 18)
-
-		local minus = makeButton(row, "-", function()
-			changeCount(line.partId, -1)
-		end)
-		minus.Position = UDim2.new(1, -120, 0, 6)
-		minus.Size = UDim2.fromOffset(36, 36)
-		local count = makeText(row, "0", 17, INK, true)
-		count.Position = UDim2.new(1, -84, 0, 6)
-		count.Size = UDim2.fromOffset(40, 36)
-		count.TextXAlignment = Enum.TextXAlignment.Center
-		countLabels[line.partId] = count
-		local plus = makeButton(row, "+", function()
-			changeCount(line.partId, 1)
-		end)
-		plus.Position = UDim2.new(1, -44, 0, 6)
-		plus.Size = UDim2.fromOffset(36, 36)
-	end
-	return list
 end
 
 local function buildUI()
@@ -230,90 +140,103 @@ local function buildUI()
 	gui.Name = "PartsShopUI"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 5
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	modal = Instance.new("Frame")
-	modal.Name = "PartsShop"
-	modal.AnchorPoint = Vector2.new(0.5, 0.5)
-	modal.Position = UDim2.fromScale(0.5, 0.5)
-	modal.Size = UDim2.new(0.94, 0, 0.94, 0)
-	modal.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
-	modal.Visible = false
-	modal.Parent = gui
+	card = Instance.new("Frame")
+	card.Name = "ShelfCard"
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Position = UDim2.new(0.5, 0, 0, 14)
+	card.Size = UDim2.new(0.9, 0, 0, 86)
+	card.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
+	card.Visible = false
+	card.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(440, 440)
-	limit.Parent = modal
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = BORDER
-	stroke.Thickness = 2
-	stroke.Parent = modal
+	limit.MaxSize = Vector2.new(380, 86)
+	limit.Parent = card
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 4)
+	corner.Parent = card
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 12)
-	pad.PaddingBottom = UDim.new(0, 12)
+	pad.PaddingTop = UDim.new(0, 8)
 	pad.PaddingLeft = UDim.new(0, 14)
 	pad.PaddingRight = UDim.new(0, 14)
-	pad.Parent = modal
+	pad.Parent = card
 
-	makeText(modal, "Computer Parts", 21, INK, true).Size = UDim2.new(1, -40, 0, 26)
-	local closeButton = makeButton(modal, "X", close)
-	closeButton.AnchorPoint = Vector2.new(1, 0)
-	closeButton.Position = UDim2.fromScale(1, 0)
-	closeButton.Size = UDim2.fromOffset(32, 28)
-	closeButton.Modal = true -- frees the cursor in first person
+	nameLabel = makeText("", 20, INK, true, 0)
+	nameLabel.Size = UDim2.new(1, -90, 0, 24)
+	priceLabel = makeText("", 20, GREEN, true, 0)
+	priceLabel.TextXAlignment = Enum.TextXAlignment.Right
+	detailLabel = makeText("", 15, INK, false, 26)
+	statusLabel = makeText("", 15, MUTED, false, 48)
 
-	serverTab = makeButton(modal, "Server", function()
-		showTab(false)
-	end)
-	serverTab.Position = UDim2.fromOffset(0, 34)
-	serverTab.Size = UDim2.new(0.5, -4, 0, 32)
-	pcTab = makeButton(modal, "PC upgrades", function()
-		showTab(true)
-	end)
-	pcTab.Position = UDim2.new(0.5, 4, 0, 34)
-	pcTab.Size = UDim2.new(0.5, -4, 0, 32)
-	serverList = buildList(SERVER_LINES)
-	pcList = buildList(PC_LINES)
-
-	messageLabel = makeText(modal, "", 15, MUTED, false)
-	messageLabel.AnchorPoint = Vector2.new(0, 1)
-	messageLabel.Position = UDim2.new(0, 0, 1, -44)
-	messageLabel.Size = UDim2.new(1, 0, 0, 22)
-
-	kitButton = makeButton(modal, "Add full kit", function()
-		for _, line in SERVER_LINES do
-			changeCount(line.partId, line.kitCount)
-		end
-	end)
-	kitButton.AnchorPoint = Vector2.new(0, 1)
-	kitButton.Position = UDim2.fromScale(0, 1)
-	kitButton.Size = UDim2.new(0.5, -5, 0, 38)
-
-	buyButton = makeButton(modal, "Buy", buy)
-	buyButton.AnchorPoint = Vector2.new(1, 1)
-	buyButton.Position = UDim2.fromScale(1, 1)
-	buyButton.Size = UDim2.new(0.5, -5, 0, 38)
-	buyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-	showTab(false)
+	highlight = Instance.new("Highlight")
+	highlight.Name = "ShelfHighlight"
+	highlight.FillTransparency = 1
+	highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+	highlight.Enabled = false
+	highlight.Parent = gui
 end
 
-local function attachPrompt(counter: Instance)
-	if not counter:IsA("BasePart") or counter:FindFirstChild("PartsShopPrompt") then
+local function attachPrompt(shelf: Instance)
+	if not shelf:IsA("BasePart") or shelf:FindFirstChild("ShelfPrompt") then
+		return
+	end
+	local product = getProduct(shelf)
+	if not product then
+		warn(`[PartsShopController] Shelf '{shelf:GetFullName()}' has no known PartId or KitId.`)
 		return
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "PartsShopPrompt"
-	prompt.ActionText = "Shop"
-	prompt.ObjectText = "Computer Parts"
-	-- Its own key, because the display prompts nearby use E.
-	prompt.KeyboardKeyCode = Enum.KeyCode.F
-	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
-	prompt.MaxActivationDistance = 9
+	prompt.Name = "ShelfPrompt"
+	prompt.ActionText = `Buy for ${product.price}`
+	prompt.ObjectText = product.name
+	prompt.MaxActivationDistance = Config.PARTS_SHELF_PROMPT_DISTANCE
 	prompt.RequiresLineOfSight = false
-	prompt.Parent = counter
-	prompt.Triggered:Connect(function()
-		open(counter)
+	prompt.Parent = shelf
+
+	prompt.PromptShown:Connect(function()
+		shownShelf = shelf
+		shownProduct = product
+		messageId += 1
+		nameLabel.Text = product.name
+		priceLabel.Text = `${product.price}`
+		detailLabel.Text = product.detail
+		showStatus()
+		card.Visible = true
+		highlight.Adornee = shelf.Parent
+		highlight.Enabled = true
 	end)
+	prompt.PromptHidden:Connect(function()
+		if shownShelf == shelf then
+			shownShelf = nil
+			shownProduct = nil
+			card.Visible = false
+			highlight.Enabled = false
+			highlight.Adornee = nil
+		end
+	end)
+	prompt.Triggered:Connect(function()
+		buy(product)
+	end)
+end
+
+-- Price tags read the catalog, so they can't fall out of date.
+local function fillPriceTag(tag: Instance)
+	local product = getProduct(tag)
+	local nameText = tag:FindFirstChild("NameText", true)
+	local priceText = tag:FindFirstChild("PriceText", true)
+	if product and nameText and nameText:IsA("TextLabel") and priceText and priceText:IsA("TextLabel") then
+		nameText.Text = product.name
+		priceText.Text = `${product.price}`
+	end
+end
+
+local function watchTag(tagName: string, callback: (Instance) -> ())
+	for _, instance in CollectionService:GetTagged(tagName) do
+		task.spawn(callback, instance)
+	end
+	CollectionService:GetInstanceAddedSignal(tagName):Connect(callback)
 end
 
 function PartsShopController.Init()
@@ -322,25 +245,28 @@ function PartsShopController.Init()
 	end
 	initialized = true
 	buildUI()
-	for _, counter in CollectionService:GetTagged(Config.PARTS_COUNTER_TAG) do
-		attachPrompt(counter)
-	end
-	CollectionService:GetInstanceAddedSignal(Config.PARTS_COUNTER_TAG):Connect(attachPrompt)
 
-	-- Close the menu when the player walks away.
-	RunService.Heartbeat:Connect(function()
-		local counter = openCounter
-		if not counter then
-			return
+	local remotes = Remotes.Get()
+	local receivedUpdate = false
+	local function applySnapshot(snapshot: Types.BuildSnapshot)
+		table.clear(looseCounts)
+		for _, loose in snapshot.looseParts do
+			looseCounts[loose.partId] = (looseCounts[loose.partId] or 0) + 1
 		end
-		local character = localPlayer.Character
-		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-		if not (root and root:IsA("BasePart"))
-			or (root.Position - counter.Position).Magnitude > Config.PARTS_COUNTER_DISTANCE
-		then
-			close()
+	end
+	remotes.BuildStateUpdated.OnClientEvent:Connect(function(snapshot: Types.BuildSnapshot)
+		receivedUpdate = true
+		applySnapshot(snapshot)
+	end)
+	task.spawn(function()
+		local initial = remotes.GetBuildState:InvokeServer() :: Types.BuildSnapshot
+		if not receivedUpdate then
+			applySnapshot(initial)
 		end
 	end)
+
+	watchTag(Config.PARTS_SHELF_TAG, attachPrompt)
+	watchTag(Config.PRICE_TAG_TAG, fillPriceTag)
 end
 
 return PartsShopController
