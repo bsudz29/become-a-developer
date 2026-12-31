@@ -6,6 +6,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
+- [ ] **Realistic part models:** Motherboards and RAM are done. Next: CPU, cooler, storage, power supply, GPU, then the server case.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.
 - [ ] **PC building 6 — Time savers:** Pre-assembled servers and selling spare parts.
 

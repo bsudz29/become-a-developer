@@ -63,6 +63,11 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps.
 
+**Part models (in progress):**
+- Detailed: server motherboard, server RAM, all PC RAM, and the PC tower's motherboard. Built by `references/part-models.luau`, which merges many small shapes into two unions per model so they stay cheap.
+- Still plain: CPU, cooler, storage, and power supply for servers, then the server case and the PC CPU and GPU. Use the same helper functions and style. When a template changes, also replace its copy in `HardwareStore.StarterDisplays.ServerPartsCounter`.
+- The user wants parts to look like their real versions. Blender 5.3 is installed on the Mac, but imports create permanent Roblox assets, so ask before uploading.
+
 **Step 4 — Dev PC upgrades (done, needs a person to playtest):**
 - An open tower beside the desk (`Computer.UpgradeTower` in `StarterPlot` and `OfficePlot`) holds three slots: `pc_ram`, `pc_cpu`, `pc_gpu`. The prompt is `F`, the same screen as servers.
 - An empty slot means the original part is still there, so the PC always works. A new part swaps in with one click, and only if it is a better tier. The old one goes to the player's spare parts.

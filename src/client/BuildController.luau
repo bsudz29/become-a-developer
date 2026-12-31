@@ -184,6 +184,9 @@ local function showGhosts(machine: Types.MachineBuild)
 				descendant.CanTouch = false
 				descendant.CanQuery = true
 				descendant.CastShadow = false
+				if descendant:IsA("PartOperation") then
+					descendant.UsePartColor = true -- merged models ignore Color without this
+				end
 				descendant.Color = Config.HIGHLIGHT_COMPATIBLE_COLOR
 				descendant.Transparency = 0.55
 			end
