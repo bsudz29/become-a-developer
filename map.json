@@ -1,0 +1,118 @@
+{
+  "width": 400,
+  "height": 280,
+  "gridSize": 5,
+  "notes": "Starter town hub blockout (in studs). WalkSpeed 16 studs/s → 160 studs ≈ 10s walk. Keep Junkyard along the path from plots to the Hardware Store.",
+  "items": [
+    {
+      "id": "plot_1",
+      "name": "Plot 1",
+      "kind": "plot",
+      "x": 25,
+      "y": 30,
+      "w": 44,
+      "h": 44,
+      "facing": "S",
+      "notes": "Expansion pad for Garage / Office / Skyscraper (24x20 starter shack shown inside)."
+    },
+    {
+      "id": "plot_2",
+      "name": "Plot 2",
+      "kind": "plot",
+      "x": 85,
+      "y": 30,
+      "w": 44,
+      "h": 44,
+      "facing": "S",
+      "notes": "Expansion pad (24x20 starter shack shown inside)."
+    },
+    {
+      "id": "plot_3",
+      "name": "Plot 3",
+      "kind": "plot",
+      "x": 270,
+      "y": 30,
+      "w": 44,
+      "h": 44,
+      "facing": "S",
+      "notes": "Expansion pad (24x20 starter shack shown inside)."
+    },
+    {
+      "id": "plot_4",
+      "name": "Plot 4",
+      "kind": "plot",
+      "x": 330,
+      "y": 30,
+      "w": 44,
+      "h": 44,
+      "facing": "S",
+      "notes": "Expansion pad (24x20 starter shack shown inside)."
+    },
+    {
+      "id": "road_main",
+      "name": "Main Road",
+      "kind": "road",
+      "x": 15,
+      "y": 95,
+      "w": 370,
+      "h": 26,
+      "facing": "E",
+      "notes": "Main strip linking all starter plots to the Junkyard and Hardware Store."
+    },
+    {
+      "id": "junkyard",
+      "name": "Junkyard",
+      "kind": "building",
+      "x": 135,
+      "y": 145,
+      "w": 42,
+      "h": 30,
+      "facing": "N",
+      "notes": "Bargain bin of cheap used/flickering parts on the walk from plots to the store."
+    },
+    {
+      "id": "hw_store",
+      "name": "Hardware Store",
+      "kind": "building",
+      "x": 205,
+      "y": 145,
+      "w": 60,
+      "h": 38,
+      "facing": "N",
+      "notes": "Existing walk-in store. Keep clear sightline from the main road."
+    },
+    {
+      "id": "leaderboards",
+      "name": "Leaderboards",
+      "kind": "landmark",
+      "x": 205,
+      "y": 132,
+      "w": 20,
+      "h": 6,
+      "facing": "N",
+      "notes": "Top CCU & Revenue outside the store entrance."
+    },
+    {
+      "id": "donation_board",
+      "name": "Donation Board",
+      "kind": "landmark",
+      "x": 230,
+      "y": 132,
+      "w": 18,
+      "h": 6,
+      "facing": "N",
+      "notes": "Top 10 Donors right beside the leaderboards."
+    },
+    {
+      "id": "plaza",
+      "name": "Town Plaza",
+      "kind": "nature",
+      "x": 140,
+      "y": 205,
+      "w": 120,
+      "h": 40,
+      "facing": "N",
+      "notes": "Future town billboards, NPC buzz, and seasonal Game Jam event stage."
+    }
+  ]
+}

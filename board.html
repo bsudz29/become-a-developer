@@ -562,6 +562,133 @@
   }
 
   /* Toast */
+  /* Tabs */
+  .tabs {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .tab-btn:hover { background: var(--surface-2); color: var(--text); }
+  .tab-btn.active {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  /* Map Draft view */
+  .map-view {
+    display: none;
+    padding: 16px 20px 26px;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    align-items: start;
+  }
+  .map-view.active { display: grid; }
+  .map-stage-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .map-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .map-toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .map-canvas-scroll {
+    overflow: auto;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: #141820;
+    padding: 8px;
+  }
+  #mapSvg {
+    display: block;
+    width: 100%;
+    max-width: 960px;
+    height: auto;
+    user-select: none;
+    touch-action: none;
+    background: #181d26;
+    border-radius: 6px;
+  }
+  .map-item { cursor: grab; }
+  .map-item:active { cursor: grabbing; }
+  .map-item.selected rect.zone-box {
+    stroke: #fff;
+    stroke-width: 2.2;
+    filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.6));
+  }
+  .map-item.measure-pick rect.zone-box {
+    stroke: #fbbf24;
+    stroke-width: 2.2;
+    stroke-dasharray: 4 3;
+  }
+  .map-sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .map-sidebar h3 {
+    margin: 0;
+    font-size: 13.5px;
+  }
+  .measure-readout {
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: #fde68a;
+    font-size: 12.5px;
+  }
+  .map-legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  @media (max-width: 980px) {
+    .map-view.active { grid-template-columns: 1fr; }
+  }
+
   .toast {
     position: fixed;
     bottom: 18px;
@@ -596,7 +723,11 @@
   <header>
     <div class="header-top">
       <div class="brand">
-        <h1>Become a Developer — Board</h1>
+        <h1>Become a Developer</h1>
+        <div class="tabs" role="tablist">
+          <button id="tabBoard" class="tab-btn active" type="button" role="tab">Board</button>
+          <button id="tabMap" class="tab-btn" type="button" role="tab">Map Draft</button>
+        </div>
         <span id="statusPill" class="status-pill"><span class="status-dot"></span><span id="statusText">Connecting…</span></span>
       </div>
       <div class="actions">
@@ -609,7 +740,7 @@
         <button id="newCardBtn" class="primary">+ New Card</button>
       </div>
     </div>
-    <div class="toolbar">
+    <div id="boardToolbar" class="toolbar">
       <div class="search-wrap">
         <input id="searchInput" type="search" placeholder="Search cards…" />
       </div>
@@ -625,9 +756,101 @@
     <button id="bannerLoadBtn">Load .md files</button>
   </div>
 
-  <main>
+  <main id="boardMain">
     <div id="board" class="board"></div>
   </main>
+
+  <section id="mapView" class="map-view" aria-label="Map Draft Editor">
+    <div class="map-stage-wrap">
+      <div class="map-toolbar">
+        <div class="map-toolbar-group">
+          <button id="addPlotBtn" type="button">+ Plot</button>
+          <button id="addBuildingBtn" type="button">+ Building</button>
+          <button id="addRoadBtn" type="button">+ Road</button>
+          <button id="addLandmarkBtn" type="button">+ Landmark</button>
+          <button id="addNatureBtn" type="button">+ Area</button>
+        </div>
+        <div class="map-toolbar-group">
+          <button id="measureBtn" type="button" title="Select two blocks to measure studs & walk time">Measure Walk</button>
+          <select id="gridSnapSelect" title="Grid snap size" style="padding:5px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:12.5px;">
+            <option value="1">Snap: 1 stud</option>
+            <option value="5" selected>Snap: 5 studs</option>
+            <option value="10">Snap: 10 studs</option>
+          </select>
+          <button id="mapExportBtn" type="button" style="display:none">Save map.json</button>
+        </div>
+      </div>
+      <div id="measureReadout" class="measure-readout" style="display:none"></div>
+      <div class="map-canvas-scroll">
+        <svg id="mapSvg" viewBox="0 0 400 280"></svg>
+      </div>
+      <div class="map-legend">
+        <span class="legend-dot"><i style="background:#3b82f6"></i>Plot (inner dashed = 24×20 shack)</span>
+        <span class="legend-dot"><i style="background:#f59e0b"></i>Building</span>
+        <span class="legend-dot"><i style="background:#475569"></i>Road</span>
+        <span class="legend-dot"><i style="background:#a78bfa"></i>Landmark</span>
+        <span class="legend-dot"><i style="background:#10b981"></i>Plaza / Area</span>
+      </div>
+    </div>
+
+    <aside class="map-sidebar">
+      <div id="mapInspectorEmpty">
+        <h3>Map Inspector</h3>
+        <p style="color:var(--muted);font-size:12.5px;margin:6px 0 0;">Click a block to edit its size, facing, or notes. Drag any block on the grid to rearrange — changes auto-save to <code>map.json</code>.</p>
+      </div>
+      <div id="mapInspector" style="display:none;flex-direction:column;gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h3>Selected Zone</h3>
+          <button id="mapRotateBtn" type="button" style="padding:4px 9px;font-size:12px;">Rotate 90°</button>
+        </div>
+        <div class="field">
+          <label for="mapNameInput">Name</label>
+          <input id="mapNameInput" type="text" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="mapKindSelect">Type</label>
+            <select id="mapKindSelect">
+              <option value="plot">Plot</option>
+              <option value="building">Building</option>
+              <option value="road">Road</option>
+              <option value="landmark">Landmark</option>
+              <option value="nature">Plaza / Area</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mapFacingSelect">Facing</label>
+            <select id="mapFacingSelect">
+              <option value="N">North (↑)</option>
+              <option value="E">East (→)</option>
+              <option value="S">South (↓)</option>
+              <option value="W">West (←)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="mapWInput">Width (studs)</label>
+            <input id="mapWInput" type="number" min="4" max="380" step="1" />
+          </div>
+          <div class="field">
+            <label for="mapHInput">Depth (studs)</label>
+            <input id="mapHInput" type="number" min="4" max="260" step="1" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="mapItemNotes">Zone Notes</label>
+          <textarea id="mapItemNotes" style="min-height:68px;" placeholder="Notes about this spot…"></textarea>
+        </div>
+        <button id="mapDeleteBtn" type="button" class="danger">Delete Zone</button>
+      </div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+      <div class="field">
+        <label for="mapGlobalNotes">Overall Map Notes</label>
+        <textarea id="mapGlobalNotes" style="min-height:84px;" placeholder="Sightlines, walk times, themes, vibe…"></textarea>
+      </div>
+    </aside>
+  </section>
 
   <section id="refSection" class="ref-section" style="display:none">
     <button id="refToggle" class="ref-toggle" type="button">
@@ -717,6 +940,24 @@
   let gitBusy = false;
   let savingCount = 0;
   let nextUid = 1;
+  let activeTab = "board"; // "board" | "map"
+  let mapData = { width: 400, height: 280, gridSize: 5, notes: "", items: [] };
+  let mapMtime = 0;
+  let selectedMapId = null;
+  let measureMode = false;
+  let measureFirstId = null;
+  let mapDrag = null;
+  let mapSaveTimer = null;
+
+  const MAP_COLORS = {
+    plot: { fill: "rgba(59, 130, 246, 0.22)", stroke: "#60a5fa", text: "#dbeafe" },
+    building: { fill: "rgba(245, 158, 11, 0.22)", stroke: "#fbbf24", text: "#fef3c7" },
+    road: { fill: "rgba(71, 85, 105, 0.55)", stroke: "#94a3b8", text: "#e2e8f0" },
+    landmark: { fill: "rgba(167, 139, 250, 0.28)", stroke: "#c4b5fd", text: "#ede9fe" },
+    nature: { fill: "rgba(16, 185, 129, 0.18)", stroke: "#34d399", text: "#d1fae5" },
+  };
+  const FACING_ORDER = ["N", "E", "S", "W"];
+  const FACING_ARROW = { N: "↑", E: "→", S: "↓", W: "←" };
 
   const $ = (id) => document.getElementById(id);
   const uid = () => `c_${nextUid++}_${Date.now().toString(36)}`;
@@ -1414,6 +1655,295 @@
     }
   }
 
+  function switchTab(tab) {
+    activeTab = tab;
+    const isMap = tab === "map";
+    $("tabBoard").classList.toggle("active", !isMap);
+    $("tabMap").classList.toggle("active", isMap);
+    $("boardMain").style.display = isMap ? "none" : "";
+    $("boardToolbar").style.display = isMap ? "none" : "";
+    $("refSection").style.display = isMap ? "none" : (state.ideas && state.ideas.tail ? "block" : "none");
+    $("newCardBtn").style.display = isMap ? "none" : "";
+    $("mapView").classList.toggle("active", isMap);
+    $("mapExportBtn").style.display = mode === "standalone" ? "" : "none";
+    if (isMap) { renderMap(); renderMapInspector(); }
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function snapVal(val) {
+    const step = Number($("gridSnapSelect").value) || 5;
+    return Math.round(val / step) * step;
+  }
+
+  function clampItem(item) {
+    item.w = Math.max(4, Math.min(mapData.width - 4, Math.round(Number(item.w) || 20)));
+    item.h = Math.max(4, Math.min(mapData.height - 4, Math.round(Number(item.h) || 20)));
+    item.x = Math.max(0, Math.min(mapData.width - item.w, item.x));
+    item.y = Math.max(0, Math.min(mapData.height - item.h, item.y));
+  }
+
+  function renderMapInspector() {
+    $("mapGlobalNotes").value = mapData.notes || "";
+    const item = mapData.items.find((it) => it.id === selectedMapId);
+    if (!item) {
+      $("mapInspectorEmpty").style.display = "";
+      $("mapInspector").style.display = "none";
+      return;
+    }
+    $("mapInspectorEmpty").style.display = "none";
+    $("mapInspector").style.display = "flex";
+    $("mapNameInput").value = item.name || "";
+    $("mapKindSelect").value = item.kind || "building";
+    $("mapFacingSelect").value = item.facing || "N";
+    $("mapWInput").value = item.w;
+    $("mapHInput").value = item.h;
+    $("mapItemNotes").value = item.notes || "";
+  }
+
+  function renderMap() {
+    const svg = $("mapSvg");
+    const W = mapData.width || 400;
+    const H = mapData.height || 280;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.innerHTML = "";
+
+    // Grid lines (every 10 minor, every 50 major)
+    const defs = svgEl("defs");
+    const patMinor = svgEl("pattern", { id: "gridMinor", width: 10, height: 10, patternUnits: "userSpaceOnUse" });
+    patMinor.appendChild(svgEl("path", { d: "M 10 0 L 0 0 0 10", fill: "none", stroke: "rgba(148,163,184,0.10)", "stroke-width": 0.4 }));
+    const patMajor = svgEl("pattern", { id: "gridMajor", width: 50, height: 50, patternUnits: "userSpaceOnUse" });
+    patMajor.appendChild(svgEl("rect", { width: 50, height: 50, fill: "url(#gridMinor)" }));
+    patMajor.appendChild(svgEl("path", { d: "M 50 0 L 0 0 0 50", fill: "none", stroke: "rgba(148,163,184,0.22)", "stroke-width": 0.7 }));
+    defs.appendChild(patMinor);
+    defs.appendChild(patMajor);
+    svg.appendChild(defs);
+    svg.appendChild(svgEl("rect", { width: W, height: H, fill: "url(#gridMajor)" }));
+
+    // Subtle scale bar (50 studs)
+    svg.appendChild(svgEl("line", { x1: 12, y1: H - 10, x2: 62, y2: H - 10, stroke: "#94a3b8", "stroke-width": 1.2 }));
+    const scaleTxt = svgEl("text", { x: 66, y: H - 7.5, fill: "#94a3b8", "font-size": 6, "font-family": "ui-monospace, monospace" });
+    scaleTxt.textContent = "50 studs (~3.1s walk)";
+    svg.appendChild(scaleTxt);
+
+    // Draw roads underneath everything else
+    const sorted = [...mapData.items].sort((a, b) => (a.kind === "road" ? -1 : b.kind === "road" ? 1 : 0));
+
+    for (const item of sorted) {
+      const style = MAP_COLORS[item.kind] || MAP_COLORS.building;
+      const g = svgEl("g", {
+        class: "map-item" +
+          (item.id === selectedMapId ? " selected" : "") +
+          (measureMode && item.id === measureFirstId ? " measure-pick" : ""),
+        "data-id": item.id,
+      });
+
+      g.appendChild(svgEl("rect", {
+        class: "zone-box",
+        x: item.x, y: item.y, width: item.w, height: item.h,
+        rx: item.kind === "road" ? 1.5 : 2.5,
+        fill: style.fill,
+        stroke: style.stroke,
+        "stroke-width": 1.1,
+      }));
+
+      // Inner 24x20 starter shack footprint guide on plots
+      if (item.kind === "plot" && item.w >= 26 && item.h >= 22) {
+        const sx = item.x + (item.w - 24) / 2;
+        const sy = item.y + (item.h - 20) / 2;
+        g.appendChild(svgEl("rect", {
+          x: sx, y: sy, width: 24, height: 20, rx: 1,
+          fill: "rgba(15, 23, 42, 0.35)",
+          stroke: "rgba(219, 234, 254, 0.5)",
+          "stroke-width": 0.6,
+          "stroke-dasharray": "2 1.8",
+        }));
+      }
+
+      // Label + dimensions
+      const cx = item.x + item.w / 2;
+      const cy = item.y + item.h / 2;
+      const arrow = item.kind === "road" ? "" : ` ${FACING_ARROW[item.facing || "N"] || ""}`;
+      const fontSize = Math.min(7, Math.max(3.6, Math.min(item.w, item.h) * 0.28));
+      const label = svgEl("text", {
+        x: cx, y: item.h >= 14 ? cy - 1 : cy + fontSize * 0.32,
+        fill: style.text,
+        "font-size": fontSize,
+        "font-weight": 700,
+        "text-anchor": "middle",
+        "pointer-events": "none",
+      });
+      label.textContent = (item.name || "Zone") + arrow;
+      g.appendChild(label);
+
+      if (item.h >= 14) {
+        const dim = svgEl("text", {
+          x: cx, y: cy + fontSize * 0.95,
+          fill: "rgba(226, 232, 240, 0.72)",
+          "font-size": Math.max(3.2, fontSize * 0.7),
+          "font-family": "ui-monospace, monospace",
+          "text-anchor": "middle",
+          "pointer-events": "none",
+        });
+        dim.textContent = `${item.w}×${item.h}`;
+        g.appendChild(dim);
+      }
+
+      g.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        if (measureMode) {
+          handleMeasureClick(item);
+          return;
+        }
+        selectedMapId = item.id;
+        const pt = getSvgPoint(e);
+        mapDrag = { id: item.id, ox: pt.x - item.x, oy: pt.y - item.y, moved: false };
+        svg.setPointerCapture(e.pointerId);
+        renderMap();
+        renderMapInspector();
+      });
+
+      svg.appendChild(g);
+    }
+
+    // Measurement line overlay if two blocks selected
+    if (measureMode && measureFirstId && selectedMapId && measureFirstId !== selectedMapId) {
+      const a = mapData.items.find((it) => it.id === measureFirstId);
+      const b = mapData.items.find((it) => it.id === selectedMapId);
+      if (a && b) {
+        svg.appendChild(svgEl("line", {
+          x1: a.x + a.w / 2, y1: a.y + a.h / 2,
+          x2: b.x + b.w / 2, y2: b.y + b.h / 2,
+          stroke: "#fbbf24", "stroke-width": 1.3, "stroke-dasharray": "3 2",
+          "pointer-events": "none",
+        }));
+      }
+    }
+  }
+
+  function getSvgPoint(e) {
+    const svg = $("mapSvg");
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * mapData.width,
+      y: ((e.clientY - rect.top) / rect.height) * mapData.height,
+    };
+  }
+
+  function handleMeasureClick(item) {
+    const readout = $("measureReadout");
+    if (!measureFirstId || measureFirstId === item.id) {
+      measureFirstId = item.id;
+      selectedMapId = item.id;
+      readout.style.display = "";
+      readout.textContent = `Start: ${item.name} — now click a destination zone.`;
+      renderMap();
+      return;
+    }
+    const a = mapData.items.find((it) => it.id === measureFirstId);
+    if (!a) { measureFirstId = null; return; }
+    selectedMapId = item.id;
+    const dx = (item.x + item.w / 2) - (a.x + a.w / 2);
+    const dy = (item.y + item.h / 2) - (a.y + a.h / 2);
+    const studs = Math.round(Math.hypot(dx, dy));
+    const walkSec = (studs / 16).toFixed(1);
+    readout.style.display = "";
+    readout.textContent = `${a.name} → ${item.name}: ${studs} studs (~${walkSec}s walk at WalkSpeed 16)`;
+    renderMap();
+  }
+
+  function scheduleSaveMap() {
+    clearTimeout(mapSaveTimer);
+    if (mode !== "live") return;
+    mapSaveTimer = setTimeout(saveMapToServer, 350);
+  }
+
+  async function saveMapToServer() {
+    if (mode !== "live") return;
+    savingCount += 1;
+    setStatus("saving", "Saving…");
+    try {
+      const content = JSON.stringify(mapData, null, 2) + "\n";
+      const res = await fetch("/api/map", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      if (res.status === 401) { location.reload(); return; }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      mapMtime = json.mtime;
+      savingCount = Math.max(0, savingCount - 1);
+      if (savingCount === 0) setStatus("live", "Live Sync");
+      refreshGitStatus();
+    } catch (err) {
+      savingCount = Math.max(0, savingCount - 1);
+      setStatus("error", "Save failed");
+      showToast(`Could not save map.json: ${err.message}`, true);
+    }
+  }
+
+  async function loadMapFromServer() {
+    const res = await fetch("/api/map", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    try {
+      const parsed = JSON.parse(data.content);
+      if (parsed && Array.isArray(parsed.items)) {
+        mapData = parsed;
+        mapMtime = data.mtime || 0;
+        if (activeTab === "map") { renderMap(); renderMapInspector(); }
+      }
+    } catch {
+      // Ignore invalid JSON
+    }
+  }
+
+  function addMapZone(kind) {
+    const defaults = {
+      plot: { name: "Plot", w: 44, h: 44, facing: "S" },
+      building: { name: "Building", w: 44, h: 32, facing: "N" },
+      road: { name: "Road", w: 100, h: 22, facing: "E" },
+      landmark: { name: "Landmark", w: 18, h: 8, facing: "N" },
+      nature: { name: "Area", w: 50, h: 36, facing: "N" },
+    }[kind] || { name: "Zone", w: 30, h: 24, facing: "N" };
+
+    const count = mapData.items.filter((it) => it.kind === kind).length + 1;
+    const item = {
+      id: `${kind}_${Date.now().toString(36)}`,
+      name: `${defaults.name} ${count}`,
+      kind,
+      x: snapVal(mapData.width / 2 - defaults.w / 2),
+      y: snapVal(mapData.height / 2 - defaults.h / 2),
+      w: defaults.w,
+      h: defaults.h,
+      facing: defaults.facing,
+      notes: "",
+    };
+    clampItem(item);
+    mapData.items.push(item);
+    selectedMapId = item.id;
+    renderMap();
+    renderMapInspector();
+    scheduleSaveMap();
+    showToast(`Added ${item.name}`);
+  }
+
+  function downloadMapJson() {
+    const blob = new Blob([JSON.stringify(mapData, null, 2) + "\n"], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "map.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded map.json");
+  }
+
   async function loadFromServer() {
     const res = await fetch("/api/board", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1423,7 +1953,9 @@
     $("standaloneBanner").classList.remove("show");
     $("loadFilesBtn").style.display = "none";
     $("reloadBtn").style.display = "";
+    $("mapExportBtn").style.display = "none";
     applyFilesPayload(data.files);
+    await loadMapFromServer();
     refreshGitStatus();
     startPolling();
   }
@@ -1445,14 +1977,16 @@
   function startPolling() {
     clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
-      if (mode !== "live" || savingCount > 0 || draggedCardId || editing || gitBusy) return;
+      if (mode !== "live" || savingCount > 0 || draggedCardId || editing || gitBusy || mapDrag) return;
       try {
         const res = await fetch("/api/mtimes", { cache: "no-store" });
         if (!res.ok) return;
         const mtimes = await res.json();
-        const changed = COLUMNS.some((col) => mtimes[col.key] !== state[col.key].mtime);
-        if (changed) {
-          await loadFromServer();
+        const boardChanged = COLUMNS.some((col) => mtimes[col.key] !== state[col.key].mtime);
+        const mapChanged = typeof mtimes.map === "number" && mtimes.map !== mapMtime;
+        if (boardChanged || mapChanged) {
+          if (boardChanged) await loadFromServer();
+          else if (mapChanged) await loadMapFromServer();
           showToast("Synced external file changes");
         }
       } catch {
@@ -1487,6 +2021,88 @@
   }
 
   // Event wiring
+  $("tabBoard").addEventListener("click", () => switchTab("board"));
+  $("tabMap").addEventListener("click", () => switchTab("map"));
+  $("addPlotBtn").addEventListener("click", () => addMapZone("plot"));
+  $("addBuildingBtn").addEventListener("click", () => addMapZone("building"));
+  $("addRoadBtn").addEventListener("click", () => addMapZone("road"));
+  $("addLandmarkBtn").addEventListener("click", () => addMapZone("landmark"));
+  $("addNatureBtn").addEventListener("click", () => addMapZone("nature"));
+  $("mapExportBtn").addEventListener("click", downloadMapJson);
+  $("measureBtn").addEventListener("click", () => {
+    measureMode = !measureMode;
+    measureFirstId = null;
+    $("measureBtn").classList.toggle("primary", measureMode);
+    $("measureReadout").style.display = measureMode ? "" : "none";
+    if (measureMode) $("measureReadout").textContent = "Click any two zones to measure distance & walk time.";
+    renderMap();
+  });
+  $("mapSvg").addEventListener("pointermove", (e) => {
+    if (!mapDrag) return;
+    const item = mapData.items.find((it) => it.id === mapDrag.id);
+    if (!item) return;
+    const pt = getSvgPoint(e);
+    const nx = snapVal(pt.x - mapDrag.ox);
+    const ny = snapVal(pt.y - mapDrag.oy);
+    if (nx !== item.x || ny !== item.y) {
+      item.x = nx;
+      item.y = ny;
+      clampItem(item);
+      mapDrag.moved = true;
+      renderMap();
+    }
+  });
+  $("mapSvg").addEventListener("pointerup", () => {
+    if (mapDrag && mapDrag.moved) scheduleSaveMap();
+    mapDrag = null;
+  });
+  $("mapSvg").addEventListener("pointerdown", () => {
+    if (measureMode) return;
+    selectedMapId = null;
+    renderMap();
+    renderMapInspector();
+  });
+  const bindInspector = (id, fn) => $(id).addEventListener("input", () => {
+    const item = mapData.items.find((it) => it.id === selectedMapId);
+    if (!item) return;
+    fn(item, $(id).value);
+    clampItem(item);
+    renderMap();
+    scheduleSaveMap();
+  });
+  bindInspector("mapNameInput", (it, v) => { it.name = v; });
+  bindInspector("mapKindSelect", (it, v) => { it.kind = v; });
+  bindInspector("mapFacingSelect", (it, v) => { it.facing = v; });
+  bindInspector("mapWInput", (it, v) => { it.w = Number(v) || it.w; });
+  bindInspector("mapHInput", (it, v) => { it.h = Number(v) || it.h; });
+  bindInspector("mapItemNotes", (it, v) => { it.notes = v; });
+  $("mapGlobalNotes").addEventListener("input", () => {
+    mapData.notes = $("mapGlobalNotes").value;
+    scheduleSaveMap();
+  });
+  $("mapRotateBtn").addEventListener("click", () => {
+    const item = mapData.items.find((it) => it.id === selectedMapId);
+    if (!item) return;
+    const oldW = item.w;
+    item.w = item.h;
+    item.h = oldW;
+    const fi = FACING_ORDER.indexOf(item.facing || "N");
+    item.facing = FACING_ORDER[(fi + 1) % 4];
+    clampItem(item);
+    renderMap();
+    renderMapInspector();
+    scheduleSaveMap();
+  });
+  $("mapDeleteBtn").addEventListener("click", () => {
+    const idx = mapData.items.findIndex((it) => it.id === selectedMapId);
+    if (idx === -1) return;
+    const removed = mapData.items.splice(idx, 1)[0];
+    selectedMapId = null;
+    renderMap();
+    renderMapInspector();
+    scheduleSaveMap();
+    showToast(`Deleted "${removed.name}"`);
+  });
   $("newCardBtn").addEventListener("click", () => openCreateModal("ideas"));
   $("pullBtn").addEventListener("click", () => runGitAction("/api/git-pull", "Pulling…"));
   $("syncBtn").addEventListener("click", () => runGitAction("/api/git-sync", "Syncing…"));

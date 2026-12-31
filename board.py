@@ -39,7 +39,8 @@ ALLOWED_FILES: dict[str, Path] = {
     "testing": ROOT_DIR / "testing.md",
     "done": ROOT_DIR / "done.md",
 }
-BOARD_FILENAMES = [path.name for path in ALLOWED_FILES.values()]
+MAP_FILE = ROOT_DIR / "map.json"
+BOARD_FILENAMES = [path.name for path in ALLOWED_FILES.values()] + [MAP_FILE.name]
 GIT_LOCK = threading.Lock()
 SYNC_STATE_LOCK = threading.Lock()
 
@@ -81,8 +82,21 @@ def read_board_payload() -> dict[str, object]:
     return {"files": files}
 
 
+def read_map_payload() -> dict[str, object]:
+    if MAP_FILE.exists():
+        content = MAP_FILE.read_text(encoding="utf-8").replace("\r\n", "\n")
+        mtime = get_mtime(MAP_FILE)
+    else:
+        default_map = {"width": 400, "height": 280, "gridSize": 5, "notes": "", "items": []}
+        content = json.dumps(default_map, indent=2) + "\n"
+        mtime = 0.0
+    return {"filename": MAP_FILE.name, "content": content, "mtime": mtime}
+
+
 def read_mtimes_payload() -> dict[str, float]:
-    return {key: get_mtime(path) for key, path in ALLOWED_FILES.items()}
+    mtimes = {key: get_mtime(path) for key, path in ALLOWED_FILES.items()}
+    mtimes["map"] = get_mtime(MAP_FILE)
+    return mtimes
 
 
 def run_git(*args: str, timeout: int = 25) -> subprocess.CompletedProcess[str]:
@@ -421,6 +435,10 @@ class BoardHandler(BaseHTTPRequestHandler):
             if not self.require_auth(is_api=True):
                 return
             self.send_json(read_board_payload())
+        elif route == "/api/map":
+            if not self.require_auth(is_api=True):
+                return
+            self.send_json(read_map_payload())
         elif route == "/api/mtimes":
             if not self.require_auth(is_api=True):
                 return
@@ -458,6 +476,34 @@ class BoardHandler(BaseHTTPRequestHandler):
         if not self.require_auth(is_api=True):
             return
         route = urlparse(self.path).path
+        if route == "/api/map":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_json({"error": "Invalid Content-Length"}, HTTPStatus.BAD_REQUEST)
+                return
+            if length <= 0 or length > MAX_BODY_BYTES:
+                self.send_json({"error": "Invalid payload size"}, HTTPStatus.BAD_REQUEST)
+                return
+            try:
+                raw = self.rfile.read(length).decode("utf-8")
+                body = json.loads(raw)
+                content = body.get("content")
+                if not isinstance(content, str):
+                    raise ValueError("Missing string field 'content'")
+                # Validate JSON before writing so map.json can never be corrupted
+                parsed = json.loads(content)
+                if not isinstance(parsed, dict) or not isinstance(parsed.get("items"), list):
+                    raise ValueError("map.json must be an object with an 'items' array")
+                pretty = json.dumps(parsed, indent=2) + "\n"
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                self.send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
+                return
+            mtime = write_file_atomic(MAP_FILE, pretty)
+            schedule_auto_sync()
+            self.send_json({"ok": True, "filename": MAP_FILE.name, "mtime": mtime})
+            return
+
         prefix = "/api/board/"
         if not route.startswith(prefix):
             self.send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
@@ -536,7 +582,7 @@ def main() -> int:
     host, port = server.server_address
     url = f"http://{host}:{port}/"
     print(f"Become a Developer Board running at {url}", flush=True)
-    print("Editing: ideas.md, planned.md, testing.md, done.md", flush=True)
+    print("Editing: ideas.md, planned.md, testing.md, done.md, map.json", flush=True)
     print(f"Auth: {'passcode enabled' if BOARD_PASSWORD else 'local (no passcode)'}", flush=True)
     print(
         f"Auto-sync: {'ON (debounce ' + str(int(SYNC_DEBOUNCE_SECONDS)) + 's, pull ' + str(int(PULL_INTERVAL_SECONDS)) + 's)' if AUTO_SYNC_ENABLED else 'OFF (manual Sync button)'}",
