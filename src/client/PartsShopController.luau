@@ -5,6 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
@@ -223,7 +224,11 @@ end
 
 -- Price tags read the catalog, so they can't fall out of date.
 local function fillPriceTag(tag: Instance)
-	local product = getProduct(tag)
+	local product: { name: string, price: number }? = getProduct(tag)
+	if not product then
+		local itemId = tag:GetAttribute(Config.ATTR_ITEM_ID)
+		product = if typeof(itemId) == "string" then Catalog[itemId] else nil
+	end
 	local nameText = tag:FindFirstChild("NameText", true)
 	local priceText = tag:FindFirstChild("PriceText", true)
 	if product and nameText and nameText:IsA("TextLabel") and priceText and priceText:IsA("TextLabel") then

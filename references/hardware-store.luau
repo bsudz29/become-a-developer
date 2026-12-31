@@ -1,5 +1,6 @@
 -- Builds the hardware store: a round hall shaped like a giant CPU cooler on a circuit-board plaza.
 -- Studio Edit-mode command script, not a Rojo script. Rerunning it replaces workspace.HardwareStore.
+-- Needs the StoreFan and StoreRings assets (see handoff.md) inside ServerStorage.StoreMeshes, unless the current store already has them.
 -- Needs ReplicatedStorage.PartTemplates, and the shop's own display models in the current store.
 local CS=game:GetService("CollectionService") local SS=game.ServerStorage local T=game.ReplicatedStorage.PartTemplates
 local V,C,A,rad=Vector3.new,CFrame.new,CFrame.Angles,math.rad local M=Enum.Material
@@ -11,8 +12,9 @@ local function part(p,n,cf,sz,col,mat,o) local q=Instance.new("Part") q.Name=n q
 local deco={CanCollide=false,CanQuery=false,CastShadow=false}
 local function cyl(p,n,cf,r,h,col,mat,o) local q=part(p,n,cf*A(0,0,rad(90)),V(h,r*2,r*2),col,mat,o) q.Shape=Enum.PartType.Cylinder return q end
 local function csg(base,neg,adds) local r=base if adds and #adds>0 then r=base:UnionAsync(adds) for _,a in adds do a:Destroy() end base:Destroy() end if neg and #neg>0 then local n=r:SubtractAsync(neg,Enum.CollisionFidelity.PreciseConvexDecomposition) for _,a in neg do a:Destroy() end r:Destroy() r=n end r.UsePartColor=true r.Anchored=true return r end
-local function ring(p,n,cf,ro,ri,h,col,mat,o) local a=cyl(workspace,n,cf,ro,h,col,mat) local b=cyl(workspace,n,cf,ri,h+1,col,mat) local u=csg(a,{b}) u.Name=n if o then for k,v in o do u[k]=v end end u.Parent=p return u end
-local function text(p,face,str,col,font,px,align) local g=Instance.new("SurfaceGui") g.Face=face g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=px or 60 g.LightInfluence=0 g.Parent=p local t=Instance.new("TextLabel") t.BackgroundTransparency=1 t.Size=UDim2.fromScale(.94,.8) t.Position=UDim2.fromScale(.03,.1) t.Text=str t.TextColor3=H(col) t.Font=font or Enum.Font.GothamBold t.TextScaled=true if align then t.TextXAlignment=align end t.Parent=g return t end
+local function find(n) local src=(SS:FindFirstChild("StoreMeshes") and SS.StoreMeshes:FindFirstChild(n,true)) or old:FindFirstChild(n,true) assert(src,n) while not src:IsA("MeshPart") do src=src:FindFirstChildWhichIsA("MeshPart",true) end return src end
+local function ring(p,n,cf,ro,ri,h,col,mat,o) local q=find("ring_"..n):Clone() q.Name="ring_"..n for _,d in q:GetChildren() do d:Destroy() end q.TextureID="" q.Anchored=true q.CanCollide=false q.CanTouch=false q.CFrame=cf q.Color=H(col) q.Material=mat or M.SmoothPlastic if o then for k,v in o do q[k]=v end end q.Parent=p return q end
+local function text(p,face,str,col,font,px,align) local g=Instance.new("SurfaceGui") g.Face=face g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=px or 60 g.LightInfluence=0 g.MaxDistance=140 g.Parent=p local t=Instance.new("TextLabel") t.BackgroundTransparency=1 t.Size=UDim2.fromScale(.94,.8) t.Position=UDim2.fromScale(.03,.1) t.Text=str t.TextColor3=H(col) t.Font=font or Enum.Font.GothamBold t.TextScaled=true if align then t.TextXAlignment=align end t.Parent=g return t end
 local TEAL,AMBER,VIO="5fd0bb","f0a94a","a77bf5" local DARK,MID,ALU,FLOOR="23272d","353b43","aab1b8","b9bdc2"
 local O=C(0,0,-62) local R=24 local Ht=13
 local function pol(a,r,y) return O*A(0,rad(a),0)*C(0,y,r) end -- local +Z points outward, 0 degrees is the front
@@ -25,7 +27,7 @@ for i=0,23 do local a=i*15+7.5 local w=2*R*math.tan(rad(7.5))+.12 local front=a<
  if front then part(sh,"Lintel",pol(a,R,Ht-1.6),V(w,3.4,.5),DARK,M.Metal)
  elseif win then part(sh,"WindowBase",pol(a,R,.7),V(w,1.1,.5),DARK,M.Metal) part(sh,"Window",pol(a,R,6.2),V(w,10,.2),"bfe0ea",M.Glass,{Transparency=.65}) part(sh,"WindowTop",pol(a,R,Ht-.75),V(w,1.8,.5),DARK,M.Metal)
  else part(sh,"Wall",pol(a,R,5.6),V(w,10.9,.5),DARK,M.Concrete) part(sh,"HighWindow",pol(a,R,11.85),V(w,1.5,.2),"bfe0ea",M.Glass,{Transparency=.55}) part(sh,"WallTop",pol(a,R,12.8),V(w,.5,.5),DARK,M.Metal) end end
-ring(sh,"Roof",O*C(0,Ht+.25,0),R+.7,13,.5,MID,M.Metal) ring(sh,"RoofLip",O*C(0,Ht+.7,0),R+.9,R+.3,.7,DARK,M.Metal)
+local ra,rb=cyl(workspace,"RoofCollision",O*C(0,Ht+.25,0),R+.7,.5,MID,M.Metal),cyl(workspace,"RoofCollision",O*C(0,Ht+.25,0),13,1.5,MID,M.Metal) local rc=csg(ra,{rb}) rc.Name="RoofCollision" rc.Transparency=1 rc.CastShadow=false rc.Parent=sh ring(sh,"Roof",O*C(0,Ht+.25,0),R+.7,13,.5,MID,M.Metal) ring(sh,"RoofLip",O*C(0,Ht+.7,0),R+.9,R+.3,.7,DARK,M.Metal)
 cyl(sh,"Skylight",O*C(0,Ht+.2,0),13.1,.2,"cfe8f2",M.Glass,{Transparency=.75}) ring(sh,"SkylightTrim",O*C(0,Ht-.15,0),13.3,12.6,.5,"d8dce0",M.Metal)
 ring(sh,"CeilingGlow",O*C(0,Ht-.06,0),14,13.6,.12,"fff3df",M.Neon,deco)
 for i=0,11 do local a=i*30+15 part(sh,"RoofBeam",pol(a,18.6,Ht-.35),V(.5,.7,10.6),"49515a",M.Metal,{CanCollide=false}) part(sh,"BeamLight",pol(a+15,18.8,Ht-.06),V(.35,.1,7),"fff3df",M.Neon,deco) end
@@ -38,9 +40,9 @@ local top=group("RoofFan") local fy=Ht+8 ring(top,"FanDrum",O*C(0,Ht+3.2,0),15.6
 ring(top,"FanShroud",O*C(0,fy,0),17.4,16.3,4.2,"2a2e34",M.Metal) ring(top,"FanRim",O*C(0,fy+2.15,0),17.8,16,.35,ALU,M.Metal) ring(top,"FanGlow",O*C(0,fy-1.7,0),17.55,17.3,.3,"8fe9ff",M.Neon,deco)
 for i=0,3 do part(top,"FanFoot",pol(i*90+45,18,fy-.9),V(3.2,3.4,3),"2a2e34",M.Metal) cyl(top,"FanBolt",pol(i*90+45,18.2,fy+.9),.7,.5,ALU,M.Metal) part(top,"FanStrut",pol(i*90+45,9.5,fy-1.85),V(.8,.35,15),"2a2e34",M.Metal,{CanCollide=false}) end
 cyl(top,"FanMotor",O*C(0,fy-1.5,0),3.2,.9,"2a2e34",M.Metal,{CanCollide=false})
-local sp=group("SpinningBlades",top) local hub=cyl(sp,"Hub",O*C(0,fy+.1,0),3.9,2.6,"3a4048",M.Metal,{CanCollide=false}) sp.PrimaryPart=hub hub.PivotOffset=hub.CFrame:ToObjectSpace(O*C(0,fy,0))
-cyl(sp,"HubCap",O*C(0,fy+1.45,0),2.9,.14,"5fd0bb",M.Neon,deco) cyl(sp,"HubPlate",O*C(0,fy+1.5,0),2.6,.16,"23272d",M.SmoothPlastic,deco)
-for b=0,8 do local ps={} for k=0,6 do local r=4.4+k*1.75 table.insert(ps,part(workspace,"Blade",O*A(0,rad(b*40+k*k*.75),0)*C(0,fy,r)*A(0,rad(k*7),rad(33-k*2.6)),V(3.6+k*.5,.22,2.05),"49a893",M.SmoothPlastic)) end local f=table.remove(ps,1) local u=csg(f,nil,ps) u.Name="Blade" u.CanCollide=false u.CanQuery=false u.Parent=sp end
+local sp=group("SpinningBlades",top) local function fanMesh(n,col,o) local src=find(n) local q=src:Clone() q.Name=n q.Anchored=true q.CanCollide=false q.CanQuery=false q.CanTouch=false q.CFrame=O*C(0,fy,0) q.TextureID="" q.Color=H(col) q.Material=M.SmoothPlastic for _,d in q:GetChildren() do d:Destroy() end q.Parent=sp return q end
+local hub=fanMesh("store_fan_hub","3a4048") hub.CFrame*=C(0,.025,0) fanMesh("store_fan_blades","3f9a87") sp.PrimaryPart=hub hub.PivotOffset=hub.CFrame:ToObjectSpace(O*C(0,fy,0))
+cyl(sp,"HubCap",O*C(0,fy+1.3,0),2.7,.1,"5fd0bb",M.Neon,deco) cyl(sp,"HubPlate",O*C(0,fy+1.33,0),2.45,.12,"23272d",M.SmoothPlastic,deco)
 sp:SetAttribute("SpinSpeed",40) CS:AddTag(sp,"Spinner")
 ---- entrance: two memory sticks and a graphics card
 local en=group("Entrance") local z0=O.Z+R
@@ -89,7 +91,7 @@ local function bay(angle,title,acc,items,boxLabel,opt) opt=opt or {} local f=pol
  part(b,"Plinth",f*C(0,1.25,-.35),V(w-.3,2.1,2.4),"262b31",M.Metal) part(b,"ToeKick",f*C(0,.12,-.45),V(w-.7,.24,2.1),"121417",nil) part(b,"Counter",f*C(0,2.38,-.3),V(w,.18,2.8),"9c7750",M.Wood) part(b,"CounterLight",f*C(0,2.22,.92),V(w-.5,.07,.06),acc,M.Neon,deco)
  for i=-5,5 do part(b,"PlinthRib",f*C(i*(w-1)/11,1.2,.87),V(.09,1.7,.06),"3a4149",M.Metal,deco) end
  for i,y in {5.75,7.3} do part(b,"Shelf",f*C(0,y,-1.0),V(w-.4,.12,1.4),"9c7750",M.Wood,{CanCollide=false}) part(b,"ShelfLip",f*C(0,y,-.28),V(w-.4,.16,.05),"1d2025",M.Metal,deco) part(b,"ShelfLight",f*C(0,y-.08,-.4),V(w-.8,.04,.08),"fff3df",M.Neon,deco)
-  if boxLabel then local bw,cnt=boxLabel[2],boxLabel[4] for k=1,cnt do box(b,f,(k-(cnt+1)/2)*(w-.9)/cnt,y+.06,-1.05,bw,boxLabel[3],.9,k%2==i%2 and boxLabel[1] or nil,acc,k+i*2) end end end
+  if boxLabel then local bw,cnt=boxLabel[2],boxLabel[4] for k=1,cnt do box(b,f,(k-(cnt+1)/2)*(w-.9)/cnt,y+.06,-1.05,bw,boxLabel[3],.9,boxLabel[1],acc,k+i*2) end end end
  local hd=part(b,"DepartmentSign",f*C(0,9.05,-.95),V(w,1.15,.5),"14171b",M.Metal) part(b,"SignAccent",f*C(0,8.42,-.72),V(w,.09,.1),acc,M.Neon,deco) text(hd,Enum.NormalId.Back,title,"ffffff",Enum.Font.GothamBold,50)
  local lp=part(b,"BayLight",f*C(0,8.2,.2),V(w-2,.1,.3),"fff3df",M.Neon,deco) local sl=Instance.new("SpotLight") sl.Face=Enum.NormalId.Bottom sl.Angle=95 sl.Range=12 sl.Brightness=2.2 sl.Color=H("fff1dd") sl.Parent=lp
  for k,it in items do local x=(k-(#items+1)/2)*(w-.6)/#items local id=it[1] local tier=id and PC[id] and ACC[PC[id].tier] or acc if #items==1 then tier=acc end local pw=math.min((w-1.0)/#items-.15,3.4)

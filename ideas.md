@@ -20,6 +20,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **NPC reviews & comment feed:** Short funny player reviews inside the PC OS (*"plz add checkpoint"*, *"laggy server 2/5"*, *"goated obby 5/5"*) that subtly hint at what to upgrade or fix next.
 - [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
 - [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips and trays after obstacle-aware routing is ready.
+- [ ] **Tie the hardware store to game making:** Climbable obby from the plaza up the cooling fins to the roof fan, checkpoint pads and studded blocks in the plaza, screens showing a game being built, and signs about making games.
 - [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
 - [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
 
