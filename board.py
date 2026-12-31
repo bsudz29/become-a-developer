@@ -316,6 +316,7 @@ def write_file_atomic(path: Path, content: str) -> float:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(normalized)
+        os.chmod(tmp_name, 0o644)
         os.replace(tmp_name, path)
     except Exception:
         try:

@@ -1,6 +1,6 @@
 # References
 
-Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here for inspiration. AI assistants can categorize, summarize, and turn entries into actionable implementation tasks for [`game-plan.md`](../game-plan.md).
+Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here for inspiration. AI assistants can categorize, summarize, and turn entries into actionable implementation tasks for [`ideas.md`](../ideas.md) or [`planned.md`](../planned.md).
 
 ## Entry Template
 

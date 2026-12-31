@@ -37,7 +37,7 @@ A practical day-to-day guide for collaborating on **Become a Developer** across 
 **Builder (maps, terrain, 3D models, lighting, UI):**
 1. Build freely in Team Create — you do **not** need Rojo connected.
 2. Do not edit scripts inside `ReplicatedStorage.Shared`, `ServerScriptService.Server`, or `StarterPlayer.StarterPlayerScripts.Client`.
-3. If a UI button or 3D model needs a specific name/tag for a script, agree on the exact name in chat or log it in [`game-plan.md`](game-plan.md).
+3. If a UI button or 3D model needs a specific name/tag for a script, agree on the exact name in chat or log it in [`handoff.md`](handoff.md).
 
 ---
 
@@ -111,7 +111,7 @@ Use a quick ping in chat so you never accidentally collide:
 
 ## Keeping Things Smooth With AI Assistants
 
-- **Planning tasks:** Say *"add to game-plan"* to log features under the right section in [`game-plan.md`](game-plan.md). Push updates right away so your teammate sees them.
+- **Planning board:** Say *"add to ideas"* or *"plan a feature"* to update [`ideas.md`](ideas.md) / [`planned.md`](planned.md) (or view all 4 status files visually via `python3 board.py` + `board.html`). Push updates right away so your teammate sees them.
 - **Inspiration links:** Paste links, screenshots, or notes for AI to categorize in [`references/README.md`](references/README.md).
 - **Rules stay in sync:** Both [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) hold the same project rules — update both together when rules change.
 - **Before asking AI to edit code:** Pull the latest `main` (or switch to your feature branch) so the AI isn't working off stale files.
