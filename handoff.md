@@ -64,6 +64,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps.
 
 **Part models (in progress):**
+- **Blender versions (not in the game yet):** `references/blender/` builds a realistic server motherboard and server RAM with baked textures. Run `python3 pcb.py` (needs Pillow), then `board.py` in Blender, both from that folder. Nothing has been uploaded to Roblox. Uploads are permanent, so get the owner's OK first.
 - **PC ports:** `pwr_in` and `eth_1` now sit on `UpgradeTower.PortPanel` (power supply inlet and motherboard Ethernet), not on the monitor. IDs are unchanged, so saved cables still load. `references/pc-tower-model.luau` rebuilds the tower.
 - **Cable guides:** a port attachment can have `CableGuide1`–`CableGuide3` Vector3 attributes, in its host part's space. `CableGeometry` runs the cable through them, which keeps it from cutting through the machine.
 - The office's old desk tower and the old monitor sockets are kept in `ServerStorage.RetiredArt`.

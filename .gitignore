@@ -50,3 +50,7 @@ CLAUDE.local.md
 *.swo
 *~
 tmp/
+
+# Blender build output
+references/blender/out/
+references/blender/__pycache__/
