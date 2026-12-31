@@ -26,6 +26,8 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 | Store displays | Tag: `StoreDisplay` on display `Part`/`Model`; Attribute: `ItemId` (`string`) | Valid IDs: `starter_server`, `network_switch`, `power_outlet` (from `src/shared/Catalog.luau`). Client auto-adds `ProximityPrompt`. |
 | Server faces | `StarterPlot.Server`, `HardwareTemplates.StarterServer` | `FRONT = -Z` (vents and status). `PORTS/REAR = +Z` (`Chassis.pwr_in` and `Chassis.eth_1`). The purchase template retains its bottom-center pivot. |
 | Other hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `BasicSwitch` and `SpareOutlet` have bottom-center pivots. Switch front and jacks face `-Z`. Outlet sockets face up (`+Y`), with its indicator on the `-Z` edge. |
+| Hand-built server case | `ServerStorage.HardwareTemplates.ServerChassisBasic` | Bottom-center pivot, `FRONT = -Z`, `PORTS/REAR = +Z`, open side `+X`. `Chassis` holds `pwr_in`, `eth_1`, `LeanInView`, and one `PartSlot`-tagged attachment per slot with `SlotId`. Also has `StatusLight` and `PowerButton` parts, not scripted yet. |
+| Server part models | `ServerStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
 ---
@@ -52,20 +54,20 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Step 2 — First hand-built server (in progress):**
 - [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox.
-- [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. **Not playtested in Studio.**
+- [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. Loads cleanly in a Studio playtest with an existing save. Fitting parts in-game is untested until 2c and 2d.
 - [ ] 2c. Shopping crate in `StoreService`.
 - [ ] 2d. `src/client/BuildController.luau`: ghost slots and one-click fit.
-- [ ] 2e. Builder: gray-box part models and slots, using the Studio contract in section 7 of the plan.
+- [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
 - [ ] 2f. Playtest before starting step 3.
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 
 **How 2b works:**
-- The chassis is a normal `Catalog` item (`server_chassis_basic`), so the existing buy, carry, and place flow handles it. It uses a gray placeholder until `ServerStorage.HardwareTemplates.ServerChassisBasic` exists.
+- The chassis is a normal `Catalog` item (`server_chassis_basic`), so the existing buy, carry, and place flow handles it.
 - New machines start switched off. Parts only go in or out while the machine is off. Turning it on fails with the first boot problem.
 - Remotes: `InstallPart(machineId, slotId, ownedItemId)`, `RemovePart(machineId, slotId)`, and `SetMachinePower(machineId, on)` return an `ActionResult`. `GetBuildState()` and the `BuildStateUpdated` event give a `Types.BuildSnapshot`.
 - `machineId` is the chassis model's `DeviceId`. Removed parts go to `Shelf`. On load, parts that can't go back in also go to `Shelf`.
-- Part models appear by cloning `ServerStorage.PartTemplates.<partId>` onto the `Attachment` tagged `PartSlot` with the matching `SlotId`. Without art, building still works but parts are invisible.
+- Part models appear by cloning `ServerStorage.PartTemplates.<partId>` onto the `Attachment` tagged `PartSlot` with the matching `SlotId`.
 
 **Regression check for 2b:** Sync, press Play, and confirm an existing save still loads and the normal store, placing, and wiring still work.
 
@@ -73,7 +75,6 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - Players can't get loose parts yet. Add a purchase remote that takes part IDs and counts, checks the total and the store distance on the server, charges once, and adds each part to the player's owned items with location `Crate`. Then call `BuildService.Broadcast`.
 - `BuildService` already requires `StoreService`, so `StoreService` must not require `BuildService`. Put the parts purchase in `BuildService` or use a callback.
 - Exclude the chassis from parts purchases: it is sold through `Catalog`.
-- The store needs a display with `ItemId = server_chassis_basic` before players can buy the chassis.
 
 ---
 
@@ -81,8 +82,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ### Coder → Builder Queue (Team Create / MCP)
 
-- [ ] **Server chassis store display:** Tag a display `StoreDisplay` with `ItemId = server_chassis_basic`.
-- [ ] **Gray-box server parts (2e):** Make `HardwareTemplates.ServerChassisBasic` with the same bottom pivot and `pwr_in`/`eth_1` rear ports as `StarterServer`, plus `PartSlot` attachments. Make one model per part in `ServerStorage.PartTemplates`, named with the IDs in `src/shared/PartsCatalog.luau`.
+- *(No open Builder tasks — check `planned.md` or add new requests here.)*
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
@@ -94,6 +94,8 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 ---
 
 ## Recent Handoff Log
+
+- **Server case and parts (Team Create, December 31, 2026):** Built with Roblox's official Studio connector. On macOS it is inside the Studio app: `/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP` (stdio, Studio must be open). Moved `StarterServerDisplay` 1.4 studs left to share its counter with the new `ServerChassisDisplay`.
 
 *(Older Round 1–2 notes are preserved in Git history and [`done.md`](done.md).)*
 
