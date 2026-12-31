@@ -7,9 +7,14 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 ## Core Loop
 
 - [ ] **Rebirth-unlocked game genres:** Tie into Studio rebirth progression to unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) with rotating trending hype bonuses.
-- [ ] **Playtest bonuses:** Let players jump into a quick playable version of their own game (starting with the obby). Completing a playtest grants flat coins plus a temporary "QA Verified" demand/rating buff and later matches each genre's mini-challenge.
+- [ ] **Playtest bonuses & update bugs:** Let players jump into a quick playable version of their own game (starting with the obby). Updates carry a small chance to ship with a bug that trims satisfaction until caught via playtest or a quick hotfix; completing a playtest grants flat coins plus a temporary "QA Verified" demand/rating buff (matching each genre later).
+- [ ] **Junkyard / used parts bargain bin:** Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 
 ## UI & UX
+
+- [ ] **Live Dashboard, Visit Plaques & Creator Hub Analytics:** Doorway-visible TV showing live CCU & cash/sec, framed wall milestone plaques (`100`, `1K`, `100K`, `1M Visits`), plus a Roblox Creator Hub–style analytics dashboard inside the PC OS tracking all games you developed (visits, CCU, revenue, ratings, and update history).
+- [ ] **NPC reviews & comment feed:** Short funny player reviews inside the PC OS (*"plz add checkpoint"*, *"laggy server 2/5"*, *"goated obby 5/5"*) that subtly hint at what to upgrade or fix next.
+- [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
 
 - [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips/trays and a cleanliness bonus *(build after the anti-clip & detail pass in `planned.md`)*.
 - [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
@@ -21,6 +26,17 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Include active chaos emergencies: overheating servers (red LEDs, smoke, cooling or compressed-air fix) and tripped wall breakers during viral spikes (flip back on before players leave).
 - [ ] **DDoS / bug wave mini-game:** Random traffic or bug attack event cleared through a quick terminal mini-game on the PC before active players leave.
 - [ ] **Famous YouTuber review event:** Random creator "plays" or "reviews" your game with an announcement/notification, kicking off a multi-minute viral buff that spikes demand (and puts pressure on your servers, power, and cooling).
+- [ ] **Delivery van / drone drop & unboxing:** Higher-tier hardware orders drop outside your garage in crates you carry in and unbox. Unlockable through progression or skipped early via Game Pass.
+- [ ] **Sponsor offers & brand deals:** Milestone popups on the PC offering timed ad payouts (e.g., *"BloxCola billboard — +$500/min for 5 min"*), sometimes with a slight rating trade-off.
+- [ ] **Visit neighbors & rate / tip:** Walk into other players' garages, inspect their setup/wiring, playtest their game, and leave a rating or tip.
+- [ ] **Co-Dev / friend helper mode:** Let a friend temporarily work in your studio (carry hardware, reset breakers, playtest) for a shared bonus.
+- [ ] **Friend avatars as NPC players:** Fetch the plot owner's Roblox friends (via `Players:GetFriendsAsync`, with fallback avatars) to populate the simulated players/preview runners in their games.
+
+## Studio & Visuals
+
+- [ ] **PC & desk visual glow-ups:** Evolve the physical dev desk across tiers (*Potato + crate → Used laptop → Office PC → Dual-monitor → RGB ultrawide rig*).
+- [ ] **Reactive studio soundscape:** Chunky plug-in *SNAP*, breaker *CLUNK*, potato hum, escalating server fan roar during viral spikes, and mechanical keyboard clacks.
+- [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
 
 ## Backlog / Ideas
 
@@ -36,6 +52,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Game Pass — Fast Carry / Sprint:** Movement speed QOL upgrade for walking hardware between the store and your plot.
 - [ ] **Game Pass — Studio Decor Pack:** Neon wall signs, LED strips, plants, posters, gaming chairs, and extra layout props.
 - [ ] **Game Pass — VIP Founder Pack:** Custom studio nameplate frame, exclusive monitor wallpaper, golden potato desk trophy, and a slight queue/demand perk.
+- [ ] **Game Pass — Delivery Unlock Skip:** Skip the progression requirement for van/drone crate deliveries (see Systems & Mechanics).
 - [ ] **Dev Product — Front-Page Boost:** Triggers a personal viral hype spike for pushing leaderboards or recording videos.
 - [ ] **Dev Product — Server-Wide Stream Raid:** Triggers a viral hype event for everyone in the server to reward social play and group spending.
 - [ ] **Dev Product — Tier-Scaled Cash Packs:** Cash bundles scaled to the player's current studio tier so they stay useful late game without breaking early pacing.
