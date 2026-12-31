@@ -12,13 +12,14 @@ local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Paper = require(script.Parent.Paper)
 
 local PartsShopController = {}
 
-local INK = Color3.fromRGB(34, 36, 40)
-local MUTED = Color3.fromRGB(98, 100, 104)
-local GREEN = Color3.fromRGB(56, 134, 78)
-local RED = Color3.fromRGB(172, 66, 62)
+local INK = Paper.INK
+local MUTED = Paper.MUTED
+local GREEN = Paper.GREEN
+local RED = Paper.RED
 local MESSAGE_SECONDS = 2.5
 
 type Product = {
@@ -124,7 +125,7 @@ end
 local function makeText(text: string, size: number, color: Color3, bold: boolean, y: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Font = if bold then Enum.Font.SourceSansBold else Enum.Font.SourceSans
+	label.Font = if bold then Paper.MARKER else Paper.HAND
 	label.Text = text
 	label.TextColor3 = color
 	label.TextSize = size
@@ -148,15 +149,13 @@ local function buildUI()
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	card.Position = UDim2.new(0.5, 0, 0, 14)
 	card.Size = UDim2.new(0.9, 0, 0, 86)
-	card.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
+	Paper.StylePanel(card, Paper.CARD)
+	Paper.Tape(card, UDim2.new(0.5, 0, 0, -10), 1.5, 90)
 	card.Visible = false
 	card.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(380, 86)
 	limit.Parent = card
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
-	corner.Parent = card
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 8)
 	pad.PaddingLeft = UDim.new(0, 14)
@@ -167,8 +166,8 @@ local function buildUI()
 	nameLabel.Size = UDim2.new(1, -90, 0, 24)
 	priceLabel = makeText("", 20, GREEN, true, 0)
 	priceLabel.TextXAlignment = Enum.TextXAlignment.Right
-	detailLabel = makeText("", 15, INK, false, 26)
-	statusLabel = makeText("", 15, MUTED, false, 48)
+	detailLabel = makeText("", 18, INK, false, 26)
+	statusLabel = makeText("", 18, MUTED, false, 49)
 
 	highlight = Instance.new("Highlight")
 	highlight.Name = "ShelfHighlight"

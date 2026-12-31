@@ -106,7 +106,7 @@ local function getOrCreateMarker(attachment: Attachment, portType: Types.PortTyp
 	dot.BackgroundColor3 = Config.CABLE_COLORS[portType]
 	dot.BackgroundTransparency = 0.25
 	dot.BorderSizePixel = 0
-	dot.Font = Enum.Font.SourceSansBold
+	dot.Font = Enum.Font.PatrickHand
 	dot.Text = if portType == "Power" then "P" else "E"
 	dot.TextColor3 = Color3.fromRGB(16, 18, 24)
 	dot.TextSize = 10

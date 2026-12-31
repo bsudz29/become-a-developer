@@ -37,11 +37,13 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 coins, and balancing waits until most features are done.
 
-- **Built:** Play your own obby. **Games → Obby → Play** runs the live version. `PlaytestController.luau` builds the course only on that player's screen, `Config.PLAYTEST_HEIGHT` studs above their plot. It gives no reward, so it has no server code. Any future reward needs a server check.
+- **Built:** Play your own obby. **Play it** on the PC runs the live version. `PlaytestController.luau` builds the course only on that player's screen, `Config.PLAYTEST_HEIGHT` studs above their plot. It gives no reward, so it has no server code. Any future reward needs a server check.
 - **Layout:** `ObbyCourse.luau` holds the course for both the PC preview and the playable version. Add new stages there and in `ObbyVersions.luau`, plus the preview runner's path in `ComputerScreenController.luau` and any moving parts in `PlaytestController.luau`.
 - **On hold:** Bugs, ratings, and fixing them; the user felt they could get tedious.
 - **Built:** Choose your updates. The PC offers up to three at a time; each adds players or cash per player. The list, bonuses, order, and requirements are in `ObbyVersions.luau`. Chosen IDs are saved in `gameProgress.picks`; older saves get the original fixed order. With all 9 built, the total bonus matches the old system (+9 players, +$4 per player).
-- **In progress:** A redesign of the PC and all other UI. The user is choosing from drafts and rejected two (dark studio with teal accents, chunky cartoon) for looking AI-generated. Don't build a new style until they pick one.
+- **Built:** The shack's corkboard UI, picked by the user from drafts. `Paper.luau` holds the colors, fonts, and pieces (sheets, tape, pins, buttons), and every screen uses it. `StudioBoard.luau` is the PC screen: one board, with a second layout for small screens. `ComputerScreenController.luau` animates the photo, runs the in-world monitor, and handles actions. `PromptController.luau` draws the interaction tags. The old Home, Games, and Analytics pages and the locked Shop tile are gone; hosting problems now show on the sticky note.
+- **Next, the user's idea:** Rebirthing into the office switches the UI to the game-making software look. See **Office UI** in `planned.md`.
+- **Style warning:** The user rejected a dark dashboard with teal accents and a chunky cartoon look as AI-generated. Copy real things and avoid generic cards.
 - **Suggested later, not yet approved:** Player reviews, then new game types at rebirth.
 
 ---

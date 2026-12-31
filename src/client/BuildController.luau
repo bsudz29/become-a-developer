@@ -16,16 +16,17 @@ local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Paper = require(script.Parent.Paper)
 
 local BuildController = {}
 
-local INK = Color3.fromRGB(34, 36, 40)
-local MUTED = Color3.fromRGB(98, 100, 104)
-local GREEN = Color3.fromRGB(56, 134, 78)
-local RED = Color3.fromRGB(172, 66, 62)
-local BORDER = Color3.fromRGB(78, 80, 82)
-local BUTTON = Color3.fromRGB(214, 211, 203)
-local SELECTED = Color3.fromRGB(196, 224, 203)
+local INK = Paper.INK
+local MUTED = Paper.MUTED
+local GREEN = Paper.GREEN_TAG
+local RED = Paper.RED_TAG
+local BORDER = Paper.MUTED
+local BUTTON = Paper.TAPE
+local SELECTED = Paper.STICKY
 
 local MISSING_CONNECTIONS: { [string]: string } = {
 	["No Power & No Network"] = "power and network",
@@ -380,7 +381,7 @@ end
 local function makeText(parent: Instance, size: number, color: Color3, bold: boolean): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Font = if bold then Enum.Font.SourceSansBold else Enum.Font.SourceSans
+	label.Font = if bold then Paper.MARKER else Paper.HAND
 	label.Text = ""
 	label.TextColor3 = color
 	label.TextSize = size
@@ -394,13 +395,12 @@ end
 local function makeButton(parent: Instance, text: string, onActivated: () -> ()): TextButton
 	local button = Instance.new("TextButton")
 	button.BackgroundColor3 = BUTTON
-	button.Font = Enum.Font.SourceSansBold
+	button.Font = Paper.MARKER
 	button.Text = text
 	button.TextColor3 = INK
 	button.TextSize = 16
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
-	corner.Parent = button
+	button.BorderSizePixel = 0
+	Paper.Border(button, Color3.fromRGB(176, 164, 130), 1)
 	button.Activated:Connect(onActivated)
 	button.Parent = parent
 	return button
@@ -434,6 +434,8 @@ local function buildPartList(machine: Types.MachineBuild)
 		button.Size = UDim2.new(1, -8, 0, 36)
 		button.TextXAlignment = Enum.TextXAlignment.Left
 		button.TextTruncate = Enum.TextTruncate.AtEnd
+		button.Font = Paper.HAND
+		button.TextSize = 18
 		button.BackgroundColor3 = if partId == selectedPartId then SELECTED else BUTTON
 	end
 end
@@ -576,7 +578,6 @@ local function buildUI()
 	panel.Name = "Panel"
 	panel.Active = true
 	panel.AnchorPoint = Vector2.new(0, 0.5)
-	panel.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
 	panel.Position = UDim2.new(0, 12, 0.5, 0)
 	panel.Size = UDim2.new(0, 236, 1, -16)
 	panel.ZIndex = 2
@@ -584,10 +585,8 @@ local function buildUI()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(236, 460)
 	limit.Parent = panel
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = BORDER
-	stroke.Thickness = 2
-	stroke.Parent = panel
+	Paper.StylePanel(panel, Paper.CARD)
+	Paper.Tape(panel, UDim2.new(0.5, 0, 0, -12), -1.5, 90)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 10)
 	pad.PaddingBottom = UDim.new(0, 10)
@@ -601,10 +600,10 @@ local function buildUI()
 	doneButton.AnchorPoint = Vector2.new(1, 0)
 	doneButton.Position = UDim2.fromScale(1, 0)
 	doneButton.Size = UDim2.fromOffset(62, 30)
-	statsLabel = makeText(panel, 15, MUTED, false)
+	statsLabel = makeText(panel, 17, MUTED, false)
 	statsLabel.Position = UDim2.fromOffset(0, 32)
 	statsLabel.Size = UDim2.new(1, 0, 0, 34)
-	messageLabel = makeText(panel, 16, INK, true)
+	messageLabel = makeText(panel, 19, INK, false)
 	messageLabel.Position = UDim2.fromOffset(0, 70)
 	messageLabel.Size = UDim2.new(1, 0, 0, 52)
 

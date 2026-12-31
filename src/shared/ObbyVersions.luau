@@ -55,9 +55,9 @@ local FEATURES: { ObbyFeature } = {
 		id = "mini_menu",
 		players = 1,
 		cash = 0,
-		name = "Stage Counter HUD",
+		name = "Stage Counter",
 		expansion = "Obstacle Wing",
-		summary = "Adds a live stage counter overlay inside the preview.",
+		summary = "Shows players which stage they are on.",
 	},
 	{
 		id = "speed_pad",

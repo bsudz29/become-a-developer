@@ -11,6 +11,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Paper = require(script.Parent.Paper)
 
 local PlacementController = {}
 
@@ -67,7 +68,7 @@ local function showFeedback(text: string, isError: boolean)
 	toastToken += 1
 	local currentToken = toastToken
 	feedbackLabel.Text = text
-	feedbackLabel.TextColor3 = if isError then Color3.fromRGB(172, 66, 62) else Color3.fromRGB(48, 122, 68)
+	feedbackLabel.TextColor3 = if isError then Paper.RED else Paper.GREEN
 	feedbackLabel.Visible = true
 	task.delay(3.5, function()
 		if toastToken == currentToken and feedbackLabel then
@@ -136,8 +137,8 @@ local function openInspectModal(item: Catalog.CatalogItem)
 		buyButton.Active = not purchaseBusy and item.unlockRequirement == nil
 		buyButton.Text = if item.unlockRequirement then "Locked" else `Buy (${item.price})`
 		buyButton.BackgroundColor3 = if item.unlockRequirement
-			then Color3.fromRGB(168, 166, 158)
-			else Color3.fromRGB(56, 134, 78)
+			then Paper.OFF_TAG
+			else Paper.GREEN_TAG
 	end
 	if inspectModal then
 		inspectModal.Visible = true
@@ -236,18 +237,18 @@ local function updateCarryUI()
 		editToggleButton.Visible = carriedItem == nil
 		editToggleButton.Text = if isEditMode then "Done Editing" else "Edit Layout"
 		editToggleButton.BackgroundColor3 = if isEditMode
-			then Color3.fromRGB(172, 92, 62)
-			else Color3.fromRGB(238, 236, 230)
+			then Paper.RED_TAG
+			else Paper.TAPE
 		editToggleButton.TextColor3 = if isEditMode
 			then Color3.new(1, 1, 1)
-			else Color3.fromRGB(34, 36, 40)
+			else Paper.INK
 	end
 
 	local degrees = (rotationSteps % 4) * 90
 	if carriedItem then
 		carryBar.Visible = true
 		if carryText then
-			carryText.Text = `Click to place {carriedItem.name} • {degrees}° (R)`
+			carryText.Text = `Click to place {carriedItem.name}`
 		end
 		if rotateButton then
 			rotateButton.Visible = true
@@ -609,17 +610,14 @@ local function buildUI()
 	toast.AnchorPoint = Vector2.new(0.5, 0)
 	toast.Position = UDim2.new(0.5, 0, 0, 18)
 	toast.Size = UDim2.fromOffset(380, 34)
-	toast.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
-	toast.BackgroundTransparency = 0.04
-	toast.Font = Enum.Font.SourceSansBold
-	toast.TextSize = 15
+	toast.BackgroundColor3 = Paper.TAPE
+	toast.BackgroundTransparency = 0
+	toast.Font = Paper.HAND
+	toast.TextSize = 19
 	toast.TextWrapped = true
 	toast.Visible = false
 	toast.Parent = screenGui
-	local toastStroke = Instance.new("UIStroke")
-	toastStroke.Color = Color3.fromRGB(78, 80, 82)
-	toastStroke.Thickness = 1.5
-	toastStroke.Parent = toast
+	Paper.Border(toast, Color3.fromRGB(150, 138, 108), 1)
 	feedbackLabel = toast
 
 	-- Store display inspection modal (center)
@@ -628,15 +626,12 @@ local function buildUI()
 	modal.AnchorPoint = Vector2.new(0.5, 0.5)
 	modal.Position = UDim2.fromScale(0.5, 0.5)
 	modal.Size = UDim2.fromOffset(320, 228)
-	modal.BackgroundColor3 = Color3.fromRGB(234, 232, 226)
+	modal.BackgroundColor3 = Paper.CARD
 	modal.BorderSizePixel = 0
 	modal.Visible = false
 	modal.Parent = screenGui
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(78, 80, 82)
-	stroke.Thickness = 2
-	stroke.Parent = modal
+	Paper.Border(modal, Color3.fromRGB(150, 138, 108), 1)
 
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop = UDim.new(0, 14)
@@ -653,8 +648,8 @@ local function buildUI()
 	local nameLbl = Instance.new("TextLabel")
 	nameLbl.BackgroundTransparency = 1
 	nameLbl.Size = UDim2.new(1, 0, 0, 24)
-	nameLbl.Font = Enum.Font.SourceSansBold
-	nameLbl.TextColor3 = Color3.fromRGB(34, 36, 40)
+	nameLbl.Font = Paper.MARKER
+	nameLbl.TextColor3 = Paper.INK
 	nameLbl.TextSize = 20
 	nameLbl.TextXAlignment = Enum.TextXAlignment.Left
 	nameLbl.LayoutOrder = 1
@@ -664,8 +659,8 @@ local function buildUI()
 	local priceLbl = Instance.new("TextLabel")
 	priceLbl.BackgroundTransparency = 1
 	priceLbl.Size = UDim2.new(1, 0, 0, 20)
-	priceLbl.Font = Enum.Font.SourceSansBold
-	priceLbl.TextColor3 = Color3.fromRGB(56, 134, 78)
+	priceLbl.Font = Paper.MARKER
+	priceLbl.TextColor3 = Paper.GREEN
 	priceLbl.TextSize = 17
 	priceLbl.TextXAlignment = Enum.TextXAlignment.Left
 	priceLbl.LayoutOrder = 2
@@ -675,9 +670,9 @@ local function buildUI()
 	local benefitLbl = Instance.new("TextLabel")
 	benefitLbl.BackgroundTransparency = 1
 	benefitLbl.Size = UDim2.new(1, 0, 0, 40)
-	benefitLbl.Font = Enum.Font.SourceSans
-	benefitLbl.TextColor3 = Color3.fromRGB(48, 50, 56)
-	benefitLbl.TextSize = 15
+	benefitLbl.Font = Paper.HAND
+	benefitLbl.TextColor3 = Paper.INK
+	benefitLbl.TextSize = 18
 	benefitLbl.TextWrapped = true
 	benefitLbl.TextXAlignment = Enum.TextXAlignment.Left
 	benefitLbl.TextYAlignment = Enum.TextYAlignment.Top
@@ -688,9 +683,9 @@ local function buildUI()
 	local compatLbl = Instance.new("TextLabel")
 	compatLbl.BackgroundTransparency = 1
 	compatLbl.Size = UDim2.new(1, 0, 0, 36)
-	compatLbl.Font = Enum.Font.SourceSans
-	compatLbl.TextColor3 = Color3.fromRGB(98, 100, 104)
-	compatLbl.TextSize = 14
+	compatLbl.Font = Paper.HAND
+	compatLbl.TextColor3 = Paper.MUTED
+	compatLbl.TextSize = 17
 	compatLbl.TextWrapped = true
 	compatLbl.TextXAlignment = Enum.TextXAlignment.Left
 	compatLbl.TextYAlignment = Enum.TextYAlignment.Top
@@ -701,8 +696,8 @@ local function buildUI()
 	local unlockLbl = Instance.new("TextLabel")
 	unlockLbl.BackgroundTransparency = 1
 	unlockLbl.Size = UDim2.new(1, 0, 0, 18)
-	unlockLbl.Font = Enum.Font.SourceSansBold
-	unlockLbl.TextColor3 = Color3.fromRGB(172, 66, 62)
+	unlockLbl.Font = Paper.MARKER
+	unlockLbl.TextColor3 = Paper.RED
 	unlockLbl.TextSize = 14
 	unlockLbl.TextXAlignment = Enum.TextXAlignment.Left
 	unlockLbl.Visible = false
@@ -718,16 +713,13 @@ local function buildUI()
 
 	local buyBtn = Instance.new("TextButton")
 	buyBtn.Size = UDim2.new(0.62, -4, 1, 0)
-	buyBtn.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
-	buyBtn.Font = Enum.Font.SourceSansBold
+	buyBtn.BackgroundColor3 = Paper.GREEN_TAG
+	buyBtn.Font = Paper.MARKER
 	buyBtn.Text = "Buy"
 	buyBtn.TextColor3 = Color3.new(1, 1, 1)
 	buyBtn.TextSize = 17
 	buyBtn.Parent = btnRow
-	local buyStroke = Instance.new("UIStroke")
-	buyStroke.Color = Color3.fromRGB(32, 82, 46)
-	buyStroke.Thickness = 1
-	buyStroke.Parent = buyBtn
+	Paper.Border(buyBtn, Color3.fromRGB(150, 138, 108), 1)
 	buyBtn.Activated:Connect(submitBuy)
 	buyButton = buyBtn
 
@@ -735,18 +727,16 @@ local function buildUI()
 	closeBtn.AnchorPoint = Vector2.new(1, 0)
 	closeBtn.Position = UDim2.new(1, 0, 0, 0)
 	closeBtn.Size = UDim2.new(0.38, -4, 1, 0)
-	closeBtn.BackgroundColor3 = Color3.fromRGB(205, 202, 194)
-	closeBtn.Font = Enum.Font.SourceSansBold
+	closeBtn.BackgroundColor3 = Paper.TAPE
+	closeBtn.Font = Paper.MARKER
 	closeBtn.Text = "Close"
-	closeBtn.TextColor3 = Color3.fromRGB(34, 36, 40)
+	closeBtn.TextColor3 = Paper.INK
 	closeBtn.TextSize = 16
 	closeBtn.Parent = btnRow
-	local closeStroke = Instance.new("UIStroke")
-	closeStroke.Color = Color3.fromRGB(118, 116, 110)
-	closeStroke.Thickness = 1
-	closeStroke.Parent = closeBtn
+	Paper.Border(closeBtn, Color3.fromRGB(150, 138, 108), 1)
 	closeBtn.Activated:Connect(closeInspectModal)
 
+	modal.Rotation = -0.6
 	inspectModal = modal
 
 	-- Carry & Placement bar (bottom-center)
@@ -754,24 +744,21 @@ local function buildUI()
 	bar.Name = "CarryBar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -20)
-	bar.Size = UDim2.fromOffset(476, 46)
-	bar.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
-	bar.BackgroundTransparency = 0.04
+	bar.Size = UDim2.fromOffset(500, 50)
+	bar.BackgroundColor3 = Paper.TAPE
+	bar.BackgroundTransparency = 0
 	bar.BorderSizePixel = 0
 	bar.Visible = false
 	bar.Parent = screenGui
-	local barStroke = Instance.new("UIStroke")
-	barStroke.Color = Color3.fromRGB(78, 80, 82)
-	barStroke.Thickness = 1.5
-	barStroke.Parent = bar
+	Paper.Border(bar, Color3.fromRGB(150, 138, 108), 1)
 
 	local barText = Instance.new("TextLabel")
 	barText.BackgroundTransparency = 1
 	barText.Position = UDim2.fromOffset(12, 0)
 	barText.Size = UDim2.new(0.45, -12, 1, 0)
-	barText.Font = Enum.Font.SourceSansBold
-	barText.TextColor3 = Color3.fromRGB(34, 36, 40)
-	barText.TextSize = 15
+	barText.Font = Paper.HAND
+	barText.TextColor3 = Paper.INK
+	barText.TextSize = 18
 	barText.TextWrapped = true
 	barText.TextXAlignment = Enum.TextXAlignment.Left
 	barText.Parent = bar
@@ -780,17 +767,14 @@ local function buildUI()
 	local rotateBtn = Instance.new("TextButton")
 	rotateBtn.AnchorPoint = Vector2.new(1, 0.5)
 	rotateBtn.Position = UDim2.new(0.77, -4, 0.5, 0)
-	rotateBtn.Size = UDim2.fromOffset(82, 32)
-	rotateBtn.BackgroundColor3 = Color3.fromRGB(205, 202, 194)
-	rotateBtn.Font = Enum.Font.SourceSansBold
+	rotateBtn.Size = UDim2.fromOffset(104, 34)
+	rotateBtn.BackgroundColor3 = Paper.TAPE
+	rotateBtn.Font = Paper.MARKER
 	rotateBtn.Text = "Rotate 0°"
-	rotateBtn.TextColor3 = Color3.fromRGB(34, 36, 40)
+	rotateBtn.TextColor3 = Paper.INK
 	rotateBtn.TextSize = 14
 	rotateBtn.Parent = bar
-	local rotStroke = Instance.new("UIStroke")
-	rotStroke.Color = Color3.fromRGB(118, 116, 110)
-	rotStroke.Thickness = 1
-	rotStroke.Parent = rotateBtn
+	Paper.Border(rotateBtn, Color3.fromRGB(150, 138, 108), 1)
 	rotateBtn.Activated:Connect(function()
 		rotationSteps = (rotationSteps + 1) % 4
 		updateCarryUI()
@@ -801,16 +785,13 @@ local function buildUI()
 	placeBtn.AnchorPoint = Vector2.new(1, 0.5)
 	placeBtn.Position = UDim2.new(1, -10, 0.5, 0)
 	placeBtn.Size = UDim2.fromOffset(72, 32)
-	placeBtn.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
-	placeBtn.Font = Enum.Font.SourceSansBold
+	placeBtn.BackgroundColor3 = Paper.GREEN_TAG
+	placeBtn.Font = Paper.MARKER
 	placeBtn.Text = "Place"
 	placeBtn.TextColor3 = Color3.new(1, 1, 1)
 	placeBtn.TextSize = 15
 	placeBtn.Parent = bar
-	local placeStroke = Instance.new("UIStroke")
-	placeStroke.Color = Color3.fromRGB(32, 82, 46)
-	placeStroke.Thickness = 1
-	placeStroke.Parent = placeBtn
+	Paper.Border(placeBtn, Color3.fromRGB(150, 138, 108), 1)
 	placeBtn.Activated:Connect(submitPlace)
 	confirmPlaceButton = placeBtn
 
@@ -818,8 +799,8 @@ local function buildUI()
 	cancelBtn.AnchorPoint = Vector2.new(1, 0.5)
 	cancelBtn.Position = UDim2.new(0.58, -4, 0.5, 0)
 	cancelBtn.Size = UDim2.fromOffset(58, 32)
-	cancelBtn.BackgroundColor3 = Color3.fromRGB(172, 66, 62)
-	cancelBtn.Font = Enum.Font.SourceSansBold
+	cancelBtn.BackgroundColor3 = Paper.RED_TAG
+	cancelBtn.Font = Paper.MARKER
 	cancelBtn.Text = "Exit"
 	cancelBtn.TextColor3 = Color3.new(1, 1, 1)
 	cancelBtn.TextSize = 14
@@ -836,18 +817,17 @@ local function buildUI()
 	local editToggle = Instance.new("TextButton")
 	editToggle.Name = "EditLayoutButton"
 	editToggle.AnchorPoint = Vector2.new(1, 1)
-	editToggle.Position = UDim2.new(1, -16, 1, -16)
-	editToggle.Size = UDim2.fromOffset(112, 34)
-	editToggle.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
-	editToggle.Font = Enum.Font.SourceSansBold
+	-- Touch screens have the jump button in this corner.
+	editToggle.Position = UDim2.new(1, -16, 1, if UserInputService.TouchEnabled then -150 else -16)
+	editToggle.Rotation = -1
+	editToggle.Size = UDim2.fromOffset(130, 36)
+	editToggle.BackgroundColor3 = Paper.TAPE
+	editToggle.Font = Paper.MARKER
 	editToggle.Text = "Edit Layout"
-	editToggle.TextColor3 = Color3.fromRGB(34, 36, 40)
+	editToggle.TextColor3 = Paper.INK
 	editToggle.TextSize = 15
 	editToggle.Parent = screenGui
-	local editStroke = Instance.new("UIStroke")
-	editStroke.Color = Color3.fromRGB(78, 80, 82)
-	editStroke.Thickness = 1.5
-	editStroke.Parent = editToggle
+	Paper.Border(editToggle, Color3.fromRGB(150, 138, 108), 1)
 	editToggle.Activated:Connect(function()
 		setEditMode(not isEditMode)
 	end)

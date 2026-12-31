@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Paper = require(script.Parent.Paper)
 
 local StatusHUDController = {}
 
@@ -16,6 +17,7 @@ local localPlayer = Players.LocalPlayer
 local initialized = false
 
 local cashLabel: TextLabel? = nil
+local incomeLabel: TextLabel? = nil
 local serversLabel: TextLabel? = nil
 local slotsLabel: TextLabel? = nil
 local queueLabel: TextLabel? = nil
@@ -29,9 +31,9 @@ local deviceConnections: { [Model]: { RBXScriptConnection } } = {}
 
 local POWER_ON_COLOR = Config.CABLE_COLORS.Power
 local NET_ON_COLOR = Config.CABLE_COLORS.Ethernet
-local OFF_COLOR = Color3.fromRGB(95, 95, 108)
-local ONLINE_TEXT_COLOR = Color3.fromRGB(110, 240, 145)
-local OFFLINE_TEXT_COLOR = Color3.fromRGB(255, 125, 105)
+local OFF_COLOR = Paper.OFF_TAG
+local ONLINE_TEXT_COLOR = Paper.GREEN
+local OFFLINE_TEXT_COLOR = Paper.RED
 
 local function addCorner(parent: GuiObject, radius: number)
 	local corner = Instance.new("UICorner")
@@ -43,17 +45,17 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	local row = Instance.new("Frame")
 	row.Name = `{labelText}Row`
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.new(1, 0, 0, 19)
+	row.Size = UDim2.new(1, 0, 0, 21)
 	row.LayoutOrder = order
 	row.Parent = parent
 
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.new(0.55, 0, 1, 0)
-	label.Font = Enum.Font.SourceSansSemibold
+	label.Font = Paper.HAND
 	label.Text = labelText
-	label.TextColor3 = Color3.fromRGB(92, 94, 98)
-	label.TextSize = 15
+	label.TextColor3 = Paper.INK
+	label.TextSize = 19
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Parent = row
 
@@ -62,10 +64,10 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	value.AnchorPoint = Vector2.new(1, 0)
 	value.Position = UDim2.new(1, 0, 0, 0)
 	value.Size = UDim2.new(0.45, 0, 1, 0)
-	value.Font = Enum.Font.SourceSansBold
+	value.Font = Paper.HAND
 	value.Text = valueText
-	value.TextColor3 = Color3.fromRGB(34, 36, 40)
-	value.TextSize = 15
+	value.TextColor3 = Paper.INK
+	value.TextSize = 19
 	value.TextXAlignment = Enum.TextXAlignment.Right
 	value.Parent = row
 
@@ -91,9 +93,10 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.new(1, -32, 0, 190)
-	panel.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	panel.Rotation = -0.5
+	Paper.StylePanel(panel, Paper.CARD)
+	Paper.Tape(panel, UDim2.fromScale(0.5, 0), 1.5, 100)
 	panel.Parent = overlay
-	addCorner(panel, 12)
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(350, 190)
 	limit.Parent = panel
@@ -102,10 +105,10 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 	heading.Position = UDim2.fromOffset(16, 13)
 	heading.Size = UDim2.new(1, -32, 0, 26)
 	heading.BackgroundTransparency = 1
-	heading.Font = Enum.Font.SourceSansBold
+	heading.Font = Paper.MARKER
 	heading.Text = "Rename studio"
 	heading.TextSize = 22
-	heading.TextColor3 = Color3.fromRGB(34, 36, 40)
+	heading.TextColor3 = Paper.INK
 	heading.TextXAlignment = Enum.TextXAlignment.Left
 	heading.Parent = panel
 
@@ -113,17 +116,16 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 	entry.Name = "StudioNameInput"
 	entry.Position = UDim2.fromOffset(16, 50)
 	entry.Size = UDim2.new(1, -32, 0, 38)
-	entry.BackgroundColor3 = Color3.fromRGB(252, 250, 245)
+	entry.BackgroundColor3 = Color3.new(1, 1, 1)
 	entry.ClearTextOnFocus = false
 	entry.PlaceholderText = "Studio name"
-	entry.Font = Enum.Font.SourceSansSemibold
+	entry.Font = Paper.HAND
 	entry.Text = ""
 	entry.TextSize = 19
-	entry.TextColor3 = Color3.fromRGB(34, 36, 40)
+	entry.TextColor3 = Paper.INK
 	entry.TextXAlignment = Enum.TextXAlignment.Left
 	entry.ClipsDescendants = true
 	entry.Parent = panel
-	addCorner(entry, 6)
 	local inset = Instance.new("UIPadding")
 	inset.PaddingLeft = UDim.new(0, 10)
 	inset.PaddingRight = UDim.new(0, 10)
@@ -135,8 +137,8 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 	feedback.Size = UDim2.new(1, -32, 0, 43)
 	feedback.BackgroundTransparency = 1
 	feedback.TextWrapped = true
-	feedback.Font = Enum.Font.SourceSans
-	feedback.TextSize = 16
+	feedback.Font = Paper.HAND
+	feedback.TextSize = 18
 	feedback.TextColor3 = Color3.fromRGB(87, 83, 77)
 	feedback.TextXAlignment = Enum.TextXAlignment.Left
 	feedback.TextYAlignment = Enum.TextYAlignment.Top
@@ -149,17 +151,16 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 		action.Position = UDim2.new(1, -offset, 1, -14)
 		action.Size = UDim2.fromOffset(78, 34)
 		action.BackgroundColor3 = background
-		action.Font = Enum.Font.SourceSansBold
+		action.Font = Paper.MARKER
 		action.Text = name
 		action.TextColor3 = textColor
 		action.TextSize = 16
 		action.Parent = panel
-		addCorner(action, 6)
 		return action
 	end
 
-	local save = makeButton("Save", 16, Color3.fromRGB(55, 100, 83), Color3.new(1, 1, 1))
-	local cancel = makeButton("Cancel", 102, Color3.fromRGB(220, 217, 209), Color3.fromRGB(34, 36, 40))
+	local save = makeButton("Save", 16, Paper.GREEN_TAG, Color3.new(1, 1, 1))
+	local cancel = makeButton("Cancel", 102, Paper.TAPE, Paper.INK)
 	local submitting = false
 	local function studioName(): string
 		local name = localPlayer:GetAttribute(Config.ATTR_STUDIO_NAME)
@@ -239,18 +240,32 @@ local function buildHUD()
 	local card = Instance.new("Frame")
 	card.Name = "StatusCard"
 	card.AnchorPoint = Vector2.new(1, 0)
-	card.Position = UDim2.new(1, -14, 0, 14)
-	card.Size = UDim2.fromOffset(236, 160)
-	card.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
-	card.BackgroundTransparency = 0.04
-	card.BorderSizePixel = 0
+	card.Position = UDim2.new(1, -16, 0, 18)
+	card.Rotation = 1.2
+	card.Size = UDim2.fromOffset(224, 160)
+	Paper.StylePanel(card, Paper.STICKY)
 	card.Parent = screenGui
-	addCorner(card, 12)
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(78, 80, 82)
-	stroke.Thickness = 1.5
-	stroke.Parent = card
+	Paper.Tape(screenGui, UDim2.new(1, -128, 0, 18), 3, 84)
+
+	-- The left edge, below the chat window and above the thumbstick.
+	local cashSheet = Paper.Sheet(screenGui, "Cash", Paper.CARDBOARD, -1.5)
+	cashSheet.holder.AnchorPoint = Vector2.new(0, 0.5)
+	cashSheet.holder.Position = UDim2.new(0, 14, 0.5, 0)
+	cashSheet.holder.Size = UDim2.fromOffset(148, 72)
+	Paper.Tape(cashSheet.sheet, UDim2.fromOffset(12, 4), -32, 60)
+	local cashText = Paper.Label(cashSheet.sheet, "$0", Paper.MARKER, 32, Color3.fromRGB(24, 58, 28))
+	cashText.Position = UDim2.fromOffset(14, 5)
+	cashText.Size = UDim2.new(1, -20, 0, 38)
+	cashText.TextScaled = true
+	local cashLimit = Instance.new("UITextSizeConstraint")
+	cashLimit.MaxTextSize = 32
+	cashLimit.Parent = cashText
+	cashLabel = cashText
+	local incomeText = Paper.Label(cashSheet.sheet, "", Paper.HAND, 19, Paper.INK)
+	incomeText.Position = UDim2.fromOffset(15, 43)
+	incomeText.Size = UDim2.new(1, -20, 0, 22)
+	incomeLabel = incomeText
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, 8)
@@ -275,9 +290,9 @@ local function buildHUD()
 	title.Name = "StudioTitle"
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.new(1, -36, 1, 0)
-	title.Font = Enum.Font.SourceSansBold
+	title.Font = Paper.MARKER
 	title.Text = Config.DEFAULT_STUDIO_NAME
-	title.TextColor3 = Color3.fromRGB(34, 36, 40)
+	title.TextColor3 = Paper.INK
 	title.TextSize = 19
 	title.TextTruncate = Enum.TextTruncate.AtEnd
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -288,10 +303,9 @@ local function buildHUD()
 	rename.AnchorPoint = Vector2.new(1, 0.5)
 	rename.Position = UDim2.new(1, 0, 0.5, 0)
 	rename.Size = UDim2.fromOffset(30, 28)
-	rename.BackgroundColor3 = Color3.fromRGB(218, 215, 207)
+	rename.BackgroundColor3 = Color3.fromRGB(240, 212, 84)
 	rename.Text = ""
 	rename.Parent = header
-	addCorner(rename, 6)
 
 	local pencil = Instance.new("Frame")
 	pencil.Name = "PencilIcon"
@@ -322,8 +336,8 @@ local function buildHUD()
 	viral.AnchorPoint = Vector2.new(1, 0.5)
 	viral.Position = UDim2.new(1, -35, 0.5, 0)
 	viral.Size = UDim2.fromOffset(48, 16)
-	viral.BackgroundColor3 = Color3.fromRGB(186, 66, 58)
-	viral.Font = Enum.Font.SourceSansBold
+	viral.BackgroundColor3 = Paper.RED_TAG
+	viral.Font = Paper.MARKER
 	viral.Text = "Viral"
 	viral.TextColor3 = Color3.new(1, 1, 1)
 	viral.TextSize = 12
@@ -335,36 +349,32 @@ local function buildHUD()
 	end)
 	viralBadge = viral
 
-	cashLabel = makeStatRow(card, "Cash", "$0", 2)
-	serversLabel = makeStatRow(card, "Servers", "0", 3)
-	slotsLabel = makeStatRow(card, "Players", "0 / 0", 4)
-	queueLabel = makeStatRow(card, "Queue", "0", 5)
+	serversLabel = makeStatRow(card, "servers", "0", 3)
+	slotsLabel = makeStatRow(card, "playing", "0 of 0", 4)
+	queueLabel = makeStatRow(card, "in line", "0", 5)
 
 	local prompt = Instance.new("TextLabel")
 	prompt.Name = "ComputerPrompt"
 	prompt.Size = UDim2.new(1, 0, 0, 22)
 	prompt.LayoutOrder = 6
-	prompt.BackgroundColor3 = Color3.fromRGB(218, 215, 207)
-	prompt.Font = Enum.Font.SourceSansSemibold
+	prompt.BackgroundTransparency = 1
+	prompt.TextXAlignment = Enum.TextXAlignment.Left
+	prompt.Font = Paper.HAND
 	prompt.Text = "Use PC to publish"
-	prompt.TextColor3 = Color3.fromRGB(34, 36, 40)
-	prompt.TextSize = 14
+	prompt.TextColor3 = Paper.INK
+	prompt.TextSize = 19
 	prompt.TextTruncate = Enum.TextTruncate.AtEnd
 	prompt.Parent = card
-	addCorner(prompt, 5)
 	computerPromptLabel = prompt
 
 	local rebirth = Instance.new("TextButton")
 	rebirth.Name = "Rebirth"
 	rebirth.Size = UDim2.new(1, 0, 0, 34)
 	rebirth.LayoutOrder = 7
-	rebirth.BackgroundColor3 = Color3.fromRGB(86, 77, 108)
-	rebirth.Font = Enum.Font.SourceSansBold
-	rebirth.Text = `Rebirth · {Config.FIRST_REBIRTH_COST_LABEL}`
-	rebirth.TextColor3 = Color3.new(1, 1, 1)
+	rebirth.Text = `Office: {Paper.Money(Config.FIRST_REBIRTH_COST)}`
+	Paper.StyleButton(rebirth, Paper.BLUE)
 	rebirth.TextSize = 16
 	rebirth.Parent = card
-	addCorner(rebirth, 6)
 
 	local studioSaveWarning: TextLabel? = nil
 	if RunService:IsStudio() then
@@ -376,11 +386,10 @@ local function buildHUD()
 		warningLabel.TextColor3 = Color3.fromRGB(96, 59, 30)
 		warningLabel.Text = "Temporary save\nProgress resets when Play stops"
 		warningLabel.TextWrapped = true
-		warningLabel.Font = Enum.Font.SourceSansSemibold
-		warningLabel.TextSize = 13
+		warningLabel.Font = Paper.HAND
+		warningLabel.TextSize = 15
 		warningLabel.Visible = false
 		warningLabel.Parent = card
-		addCorner(warningLabel, 5)
 		studioSaveWarning = warningLabel
 	end
 
@@ -402,9 +411,10 @@ local function buildHUD()
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.new(1, -32, 0, 224)
-	panel.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	panel.Rotation = -0.5
+	Paper.StylePanel(panel, Paper.CARD)
+	Paper.Tape(panel, UDim2.fromScale(0.5, 0), 1.5, 100)
 	panel.Parent = overlay
-	addCorner(panel, 12)
 	local limits = Instance.new("UISizeConstraint")
 	limits.MaxSize = Vector2.new(388, 224)
 	limits.Parent = panel
@@ -413,11 +423,11 @@ local function buildHUD()
 	message.Position = UDim2.fromOffset(16, 14)
 	message.Size = UDim2.new(1, -32, 0, 116)
 	message.BackgroundTransparency = 1
-	message.Font = Enum.Font.SourceSans
+	message.Font = Paper.HAND
 	message.RichText = true
 	message.Text = `<b>Rebirth into an office?</b>\n\nRequires {Config.FIRST_REBIRTH_COST_LABEL}. All coins, hardware, and game upgrades reset, including your published game. Your studio name carries over. This can’t be undone.`
-	message.TextColor3 = Color3.fromRGB(34, 36, 40)
-	message.TextSize = 17
+	message.TextColor3 = Paper.INK
+	message.TextSize = 19
 	message.TextWrapped = true
 	message.TextXAlignment = Enum.TextXAlignment.Left
 	message.TextYAlignment = Enum.TextYAlignment.Top
@@ -428,9 +438,9 @@ local function buildHUD()
 	feedback.Position = UDim2.fromOffset(16, 133)
 	feedback.Size = UDim2.new(1, -32, 0, 34)
 	feedback.BackgroundTransparency = 1
-	feedback.Font = Enum.Font.SourceSans
+	feedback.Font = Paper.HAND
 	feedback.TextColor3 = Color3.fromRGB(128, 64, 57)
-	feedback.TextSize = 15
+	feedback.TextSize = 18
 	feedback.TextWrapped = true
 	feedback.TextXAlignment = Enum.TextXAlignment.Left
 	feedback.Parent = panel
@@ -443,22 +453,21 @@ local function buildHUD()
 		button.Size = UDim2.fromOffset(width, 34)
 		button.BackgroundColor3 = color
 		button.TextColor3 = Color3.new(1, 1, 1)
-		button.Font = Enum.Font.SourceSansBold
+		button.Font = Paper.MARKER
 		button.TextSize = 16
 		button.Text = text
 		button.Parent = panel
-		addCorner(button, 6)
 		return button
 	end
-	local cancel = action("Cancel", "Cancel", 74, 146, Color3.fromRGB(90, 91, 90))
-	local confirmColor = Color3.fromRGB(131, 67, 58)
+	local cancel = action("Cancel", "Cancel", 74, 146, Paper.OFF_TAG)
+	local confirmColor = Paper.RED_TAG
 	local confirm = action("Confirm", "Yes, rebirth", 120, 16, confirmColor)
 	local pending = false
 	local function update()
 		local complete = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
 		local affordable = cashBalance >= Config.FIRST_REBIRTH_COST
 		rebirth.Visible = not complete
-		local height = if complete then 160 else 196
+		local height = if complete then 146 else 184
 		if studioSaveWarning then
 			local temporary = localPlayer:GetAttribute(Config.ATTR_TEMPORARY_SAVE) == true
 			studioSaveWarning.Visible = temporary
@@ -466,9 +475,9 @@ local function buildHUD()
 				height += 34
 			end
 		end
-		card.Size = UDim2.fromOffset(236, height)
+		card.Size = UDim2.fromOffset(224, height)
 		confirm.Interactable = affordable and not pending and not complete
-		confirm.BackgroundColor3 = if affordable then confirmColor else Color3.fromRGB(120, 115, 111)
+		confirm.BackgroundColor3 = if affordable then confirmColor else Paper.OFF_TAG
 	end
 	refreshRebirth = update
 	update()
@@ -517,20 +526,22 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 		refreshRebirth()
 	end
 	if cashLabel then
-		local incomeSuffix = if snapshot.cashPerTick > 0 then ` (+${snapshot.cashPerTick})` else ""
-		cashLabel.Text = `${snapshot.cash}{incomeSuffix}`
+		cashLabel.Text = Paper.Money(snapshot.cash)
+	end
+	if incomeLabel then
+		incomeLabel.Text = if snapshot.cashPerTick > 0 then `+{Paper.Money(snapshot.cashPerTick)} a sec` else "no income yet"
 	end
 	if serversLabel then
 		serversLabel.Text = tostring(snapshot.onlineServers)
 	end
 	if slotsLabel then
-		slotsLabel.Text = `{snapshot.activePlayers} / {snapshot.totalCapacity}`
+		slotsLabel.Text = `{snapshot.activePlayers} of {snapshot.totalCapacity}`
 	end
 	if queueLabel then
 		queueLabel.Text = tostring(snapshot.queuedPlayers)
 		queueLabel.TextColor3 = if snapshot.queuedPlayers > 0
-			then Color3.fromRGB(168, 108, 24)
-			else Color3.fromRGB(34, 36, 40)
+			then Paper.RED
+			else Paper.INK
 	end
 	if viralBadge then
 		viralBadge.Visible = snapshot.isViral
@@ -539,16 +550,13 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 		if snapshot.hasPublishedGame then
 			local minor = math.max(0, snapshot.version - 1)
 			computerPromptLabel.Text = `{snapshot.gameTitle} v1.{minor}`
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(56, 134, 78)
-			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
+			computerPromptLabel.TextColor3 = Paper.GREEN
 		elseif snapshot.hasPoweredComputer then
-			computerPromptLabel.Text = "Use PC to publish"
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(52, 108, 168)
-			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
+			computerPromptLabel.Text = "use the PC to publish"
+			computerPromptLabel.TextColor3 = Paper.BLUE
 		else
-			computerPromptLabel.Text = "Power PC to publish"
-			computerPromptLabel.BackgroundColor3 = Color3.fromRGB(172, 92, 62)
-			computerPromptLabel.TextColor3 = Color3.new(1, 1, 1)
+			computerPromptLabel.Text = "the PC needs power"
+			computerPromptLabel.TextColor3 = Paper.RED
 		end
 	end
 end
@@ -617,19 +625,17 @@ local function attachDeviceIndicator(model: Model)
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.Size = UDim2.fromScale(1, 1)
-	panel.BackgroundColor3 = Color3.fromRGB(18, 21, 30)
-	panel.BackgroundTransparency = 0.2
+	Paper.StylePanel(panel, Paper.TAPE)
 	panel.BorderSizePixel = 0
 	panel.Parent = gui
-	addCorner(panel, 8)
 
 	local pwrPill = Instance.new("TextLabel")
 	pwrPill.Name = "PwrPill"
 	pwrPill.Position = UDim2.fromOffset(6, 5)
 	pwrPill.Size = UDim2.fromOffset(56, 16)
-	pwrPill.Font = Enum.Font.GothamBlack
-	pwrPill.Text = "⚡ PWR"
-	pwrPill.TextSize = 10
+	pwrPill.Font = Paper.HAND
+	pwrPill.Text = "power"
+	pwrPill.TextSize = 15
 	pwrPill.Parent = panel
 	addCorner(pwrPill, 4)
 
@@ -638,9 +644,9 @@ local function attachDeviceIndicator(model: Model)
 	netPill.AnchorPoint = Vector2.new(1, 0)
 	netPill.Position = UDim2.new(1, -6, 0, 5)
 	netPill.Size = UDim2.fromOffset(56, 16)
-	netPill.Font = Enum.Font.GothamBlack
-	netPill.Text = "E NET"
-	netPill.TextSize = 10
+	netPill.Font = Paper.HAND
+	netPill.Text = "net"
+	netPill.TextSize = 15
 	netPill.Parent = panel
 	addCorner(netPill, 4)
 
@@ -649,7 +655,7 @@ local function attachDeviceIndicator(model: Model)
 	reasonLabel.Position = UDim2.fromOffset(4, 24)
 	reasonLabel.Size = UDim2.new(1, -8, 0, 16)
 	reasonLabel.BackgroundTransparency = 1
-	reasonLabel.Font = Enum.Font.GothamBold
+	reasonLabel.Font = Paper.MARKER
 	reasonLabel.Text = "..."
 	reasonLabel.TextSize = 11
 	reasonLabel.TextScaled = true
@@ -729,7 +735,13 @@ function StatusHUDController.Init()
 	task.spawn(function()
 		local activePlots = Workspace:WaitForChild(Config.ACTIVE_PLOTS_FOLDER_NAME, 30)
 		if activePlots then
-			scanActivePlots()
+			-- A machine's parts can stream in after its model, so look again for a while.
+			task.spawn(function()
+				for _ = 1, 10 do
+					scanActivePlots()
+					task.wait(1)
+				end
+			end)
 			activePlots.DescendantAdded:Connect(function(descendant)
 				if descendant:IsA("Model") then
 					task.defer(attachDeviceIndicator, descendant)

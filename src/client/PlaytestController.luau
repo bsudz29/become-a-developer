@@ -12,6 +12,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Paper = require(script.Parent.Paper)
 
 type Session = {
 	folder: Folder,
@@ -31,11 +32,9 @@ type Session = {
 	connections: { RBXScriptConnection },
 }
 
-local WINDOW_BG = Color3.fromRGB(234, 232, 226)
-local BORDER_DARK = Color3.fromRGB(78, 80, 82)
-local INK_TEXT = Color3.fromRGB(34, 36, 40)
-local GREEN_BTN = Color3.fromRGB(56, 134, 78)
-local RED_BTN = Color3.fromRGB(172, 66, 62)
+local INK_TEXT = Paper.INK
+local GREEN_BTN = Paper.GREEN_TAG
+local RED_BTN = Paper.RED_TAG
 local FLAG_REACHED = Color3.fromRGB(64, 178, 92)
 local FLAG_WAITING = Color3.fromRGB(72, 128, 198)
 
@@ -359,7 +358,7 @@ local function makeButton(parent: Instance, text: string, color: Color3, x: numb
 	button.Size = UDim2.new(0.5, -14, 0, 40)
 	button.BackgroundColor3 = color
 	button.BorderSizePixel = 0
-	button.Font = Enum.Font.SourceSansBold
+	button.Font = Paper.MARKER
 	button.Text = text
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextSize = 18
@@ -382,15 +381,12 @@ function PlaytestController.Init()
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	card.Position = UDim2.new(0.5, 0, 0, 14)
 	card.Size = UDim2.fromOffset(270, 106)
-	card.BackgroundColor3 = WINDOW_BG
-	card.BorderSizePixel = 0
+	Paper.StylePanel(card, Paper.CARD)
+	Paper.Tape(card, UDim2.fromScale(0.5, 0), 1.5, 90)
 	card.Parent = screenGui
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = BORDER_DARK
-	stroke.Parent = card
 
-	titleLabel = makeLabel(card, 6, 22, Enum.Font.SourceSansBold, 18)
-	statusLabel = makeLabel(card, 28, 22, Enum.Font.SourceSansSemibold, 17)
+	titleLabel = makeLabel(card, 8, 22, Paper.MARKER, 18)
+	statusLabel = makeLabel(card, 30, 22, Paper.HAND, 20)
 	againButton = makeButton(card, "Restart", GREEN_BTN, 0, function()
 		if session then
 			startRun(session)
