@@ -17,6 +17,7 @@ type DeviceRecord = {
 	model: Model,
 	isPowerSource: boolean,
 	slotCapacity: number,
+	bootProblem: string?, -- why an assembled machine cannot run; nil means it can boot
 	ports: { [string]: PortRecord },
 }
 
@@ -339,7 +340,7 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 		local powered = hasPower[deviceId] == true
 		local networked = hasNetwork[deviceId] == true
 		local isOnline = if device.deviceType == "Server"
-			then (powered and networked)
+			then (powered and networked and device.bootProblem == nil)
 			elseif device.deviceType == "Computer" then powered
 			else powered
 
@@ -350,6 +351,8 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 			reason = "No Power"
 		elseif device.deviceType == "Server" and not networked then
 			reason = "No Network"
+		elseif device.bootProblem then
+			reason = device.bootProblem
 		else
 			reason = "Online"
 		end
@@ -686,6 +689,24 @@ function WiringService.RegisterDevice(player: Player, model: Model)
 	end
 
 	recomputeAndBroadcast(state)
+end
+
+-- Updates a server when its parts or power switch change, without touching its cables.
+function WiringService.SetServerState(player: Player, deviceId: string, slotCapacity: number, bootProblem: string?): boolean
+	local state = statesByUserId[player.UserId]
+	local device = if state then state.devices[deviceId] else nil
+	if not state or not device or device.deviceType ~= "Server" then
+		return false
+	end
+	local capacity = math.max(0, math.floor(slotCapacity))
+	if device.slotCapacity == capacity and device.bootProblem == bootProblem then
+		return true
+	end
+	device.slotCapacity = capacity
+	device.bootProblem = bootProblem
+	device.model:SetAttribute(Config.ATTR_SLOT_CAPACITY, capacity)
+	recomputeAndBroadcast(state)
+	return true
 end
 
 function WiringService.DisconnectDeviceCables(player: Player, deviceId: string): number
