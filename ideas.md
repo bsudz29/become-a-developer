@@ -18,6 +18,15 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Studio rebirth progression:** Define which equipment and unlocks carry over at rebirth, introducing each property's new infrastructure through a placement and wiring task.
 - [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
 
+## Monetization
+
+- [ ] **Game Pass — Braided / RGB Cable Kit:** Glowing, rainbow, braided, and matte cable sleeves plus custom plug styles.
+- [ ] **Game Pass — Junior IT Tech (Auto-Reset):** Automatically resets tripped breakers or slows overheating in late-game studios.
+- [ ] **Game Pass — 2x Cash / Sponsor Deal:** Classic progression multiplier to double hosting revenue without locking content behind a paywall.
+- [ ] **Game Pass — Fast Carry / Sprint:** Movement speed QOL upgrade for walking hardware between the store and your plot.
+- [ ] **Game Pass — Studio Decor Pack:** Neon wall signs, LED strips, plants, posters, gaming chairs, and extra layout props.
+- [ ] **Game Pass — VIP Founder Pack:** Custom studio nameplate frame, exclusive monitor wallpaper, golden potato desk trophy, and a slight queue/demand perk.
+
 ---
 
 ## Reference Tables
