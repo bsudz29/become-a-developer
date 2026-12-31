@@ -161,7 +161,7 @@ Starting data for that pass, simulated with the real hosting formula and an effi
 
 | Item | Name / attribute |
 | --- | --- |
-| Part models | `ServerStorage.PartTemplates.<itemId>`, pivot on the contact face |
+| Part models | `ReplicatedStorage.PartTemplates.<itemId>`, pivot on the contact face |
 | Slots | `Attachment` tagged `PartSlot`, with `SlotId` and `SlotType` |
 | Lean-in camera | `Attachment` named `LeanInView`, facing the open side |
 | Moving pieces | `SidePanel`, `PowerButton`, `StatusLight`, `CpuLever` |
