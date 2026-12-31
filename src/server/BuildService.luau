@@ -10,6 +10,7 @@ local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CarryBoxes = require(script.Parent.CarryBoxes)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
 local StoreService = require(script.Parent.StoreService)
@@ -235,21 +236,7 @@ local function updateCrateVisual(player: Player)
 		return
 	end
 
-	local crate = Instance.new("Part")
-	crate.Name = "PartsCrate"
-	crate.Size = Vector3.new(1.8, 1.4, 1.1)
-	crate.Color = Color3.fromRGB(176, 132, 84)
-	crate.Material = Enum.Material.Cardboard
-	crate.CanCollide = false
-	crate.CanQuery = false
-	crate.CanTouch = false
-	crate.Massless = true
-	crate.CFrame = root.CFrame * CFrame.new(0, 0.3, 1.2)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = crate
-	weld.Parent = crate
-	crate.Parent = character
+	CarryBoxes.Attach(character, root, "Parts", "PartsCrate", CFrame.new(0, -0.4, 1.1))
 end
 
 function BuildService.Broadcast(player: Player)

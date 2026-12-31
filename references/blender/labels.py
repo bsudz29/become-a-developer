@@ -39,3 +39,13 @@ def gpu(n,bg,ac,t,s): label(n,(1024,128),bg,[('r',0,0,20,128,ac),('t',44,10,t,88
 gpu('out/lab_gb.png',(52,56,62),(110,168,216),'PIXEL 200','BASIC'); gpu('out/lab_gp.png',(30,32,36),(232,150,60),'PIXEL 600','PRO'); gpu('out/lab_ge.png',(22,23,28),(170,110,240),'PIXEL 900 X','ELITE')
 for n,bg,ac in (('lab_rp',(40,43,48),(232,150,60)),('lab_re',(24,25,30),(170,110,240))): label(f'out/{n}.png',(256,256),bg,[('t',30,64,'DEV',86,(226,230,234)),('r',34,170,222,186,ac)])
 label('out/lab_ram16.png',(1024,384),(236,236,230),[('r',0,0,1024,70,(70,150,205)),('t',24,8,'DEVBLOCK',50,W),('t',24,92,'8 GB',92),('t',28,205,'PC4-2666  UNBUFFERED  1.2V',38,(70,74,80)),('bar',28,262,520,350,4),('t',560,280,'DESKTOP MEMORY',32,(90,94,100))])
+CB=(192,147,95); INK=(74,50,30)
+def boxprint(n,t,s,ac,sz=(1024,512)):
+    k=sz[1]/512; label(n,sz,CB,[('t',50,int(40*k),'DEVBLOCK',int(90*k),INK),('r',50,int(150*k),50+int(430*k),int(162*k),ac),('t',50,int(180*k),t,int(74*k),INK),('t',50,int(275*k),s,int(40*k),INK,1),('t',50,int(400*k),'THIS SIDE UP    FRAGILE    KEEP DRY',int(36*k),INK,1)])
+    im=Image.open(n); d=ImageDraw.Draw(im); x=sz[0]-int(230*k); y=int(70*k); q=int(1*k) or 1
+    for dx in (0,int(95*k)): d.polygon([(x+dx+int(35*k),y),(x+dx+int(75*k),y+int(55*k)),(x+dx-int(5*k),y+int(55*k))],fill=INK); d.rectangle([x+dx+int(24*k),y+int(55*k),x+dx+int(46*k),y+int(130*k)],fill=INK)
+    d.rectangle([x-int(5*k),y+int(145*k),x+int(170*k),y+int(156*k)],fill=INK); im.save(n)
+boxprint('out/lab_bsrv.png','SERVER','RACK MOUNT  1 PC',(70,165,149)); boxprint('out/lab_bnet.png','NETWORK SWITCH','3 PORTS  1 PC',(60,120,200)); boxprint('out/lab_bpow.png','POWER STRIP','3 OUTLETS  1 PC',(210,140,60)); boxprint('out/lab_bprt.png','COMPUTER PARTS','HANDLE WITH CARE',(70,165,149))
+label('out/lab_ship.png',(768,512),(240,238,232),[('r',0,0,768,76,(40,42,46)),('t',24,14,'HARDWARE STORE',46,W),('t',24,100,'SHIP TO:',30,None,1),('t',24,140,'YOUR STUDIO',64),('t',24,220,'NEXT TO THE POTATO',34,None,1),('bar',24,300,740,430,4),('t',24,446,'HS-0098 2261',34,None,1)])
+label('out/lab_net.png',(1024,160),(22,24,28),[('r',0,0,16,160,(70,150,230)),('t',44,14,'DEVBLOCK',62,(232,236,240)),('t',44,92,'NET-3 SWITCH',40,(110,180,240))])
+label('out/lab_strip.png',(768,160),(232,226,208),[('t',20,12,'DEVBLOCK',56,(70,66,56)),('t',20,86,'15A  125V  1875W  3 OUTLETS',34,(110,104,90),1)])

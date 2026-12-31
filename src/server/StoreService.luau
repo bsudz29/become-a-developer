@@ -9,6 +9,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CarryBoxes = require(script.Parent.CarryBoxes)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
@@ -100,35 +101,12 @@ local function attachCarryVisual(player: Player, catalogItem: Catalog.CatalogIte
 		return
 	end
 
-	local model = Instance.new("Model")
-	model.Name = "CarriedHardware"
-
-	local box = Instance.new("Part")
-	box.Name = "Body"
-	box.Size = if catalogItem.deviceType == "Server"
-		then Vector3.new(2.7, 1.1, 2.9)
-		elseif catalogItem.deviceType == "Switch" then Vector3.new(2, 0.7, 1.4)
-		else Vector3.new(1.6, 0.5, 0.8)
-	box.Color = if catalogItem.deviceType == "Server"
-		then Color3.fromRGB(92, 102, 120)
-		elseif catalogItem.deviceType == "Switch" then Color3.fromRGB(58, 118, 196)
-		else Color3.fromRGB(215, 178, 72)
-	box.Material = Enum.Material.Metal
-	box.CanCollide = false
-	box.CanQuery = false
-	box.CanTouch = false
-	box.Massless = true
-	box.CFrame = root.CFrame * CFrame.new(0, 0.4, -box.Size.Z * 0.5 - 1.1)
-	box.Parent = model
-
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = box
-	weld.Parent = box
-
-	model.PrimaryPart = box
-	model.Parent = character
-	carriedVisualByUserId[player.UserId] = model
+	local kind: CarryBoxes.BoxKind = if catalogItem.deviceType == "Server"
+		then "Server"
+		elseif catalogItem.deviceType == "Switch" then "Switch"
+		else "Outlet"
+	local offset = CFrame.new(0, -0.15, -CarryBoxes.GetDepth(kind) * 0.5 - 1.1)
+	carriedVisualByUserId[player.UserId] = CarryBoxes.Attach(character, root, kind, "CarriedHardware", offset)
 end
 
 local function addPortAttachment(parent: BasePart, portId: string, portType: Types.PortType, offset: Vector3)

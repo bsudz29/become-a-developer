@@ -150,9 +150,9 @@ local function getGhostSize(itemId: string, deviceType: Types.DeviceType): Vecto
 	elseif deviceType == "Server" then
 		return Vector3.new(2.64, 0.48, 2.9) -- 2U
 	elseif deviceType == "Switch" then
-		return Vector3.new(2.2, 0.8, 1.6)
+		return Vector3.new(2.2, 0.5, 1.33)
 	end
-	return Vector3.new(1.8, 0.5, 0.8)
+	return Vector3.new(2, 0.37, 0.62)
 end
 
 local function destroyGhost()

@@ -6,7 +6,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **Realistic part models:** All Basic server parts, both servers, and the dev PC with every upgrade tier are done. Next: the network switch, power strip, monitor, and keyboard.
+- [ ] **Realistic part models:** All Basic server parts, both servers, and the dev PC with every upgrade tier are done. So are the network switch, power strip, and carried boxes. Next: the monitor, keyboard, and wall panels.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.
 - [ ] **PC building 6 — Time savers:** Pre-assembled servers and selling spare parts.
 

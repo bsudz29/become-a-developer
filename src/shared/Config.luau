@@ -98,11 +98,14 @@ local Config = {
 	PARTS_SHELF_PROMPT_DISTANCE = 5.5,
 	SPINNER_TAG = "Spinner", -- decorative models each client turns around their own up axis
 	ATTR_SPIN_SPEED = "SpinSpeed", -- degrees per second
+	ATTR_SPIN_PIVOT = "SpinPivot", -- CFrame on the model
+	ATTR_SPIN_OFFSET = "SpinOffset", -- CFrame on each part, relative to SpinPivot
 	MAX_PARTS_PER_LINE = 20,
 	MAX_LOOSE_PARTS = 80,
 
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)
 	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",
+	CARRY_BOXES_FOLDER_NAME = "CarryBoxes", -- in ServerStorage
 	PLACEMENT_BOUNDS_NAME = "PlacementBounds",
 	STORE_DISPLAY_TAG = "StoreDisplay",
 	ATTR_ITEM_ID = "ItemId",
