@@ -206,7 +206,7 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 	local socketB = CableGeometry.GetSocketFrame(attB)
 	local diameter = CableGeometry.GetDiameter(conn.portType)
 	local jacketColor = CableGeometry.GetJacketColor(conn.portType)
-	local points = CableGeometry.GetPoints(socketA, socketB.Position, socketB, diameter, state.surfaceParams)
+	local points = CableGeometry.GetPoints(socketA, socketB.Position, socketB, diameter, state.surfaceParams, attA, attB)
 	local segments = #points - 1
 
 	-- Solid opaque cylindrical cord segments with sphere joints so bends look continuous

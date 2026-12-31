@@ -1,6 +1,6 @@
--- Builds the detailed motherboard and RAM models. Run it in Studio in Edit mode (command bar or the Studio connector).
--- It replaces the matching models in ReplicatedStorage.PartTemplates and the boards in each plot's UpgradeTower.
--- Not game code: Rojo does not sync this folder. +X points out of the case and the pivot sits on the slot.
+-- Builds the detailed server motherboard and RAM models in ReplicatedStorage.PartTemplates.
+-- Its last loop (PcBoard in each UpgradeTower) is outdated: run pc-tower-model.luau afterwards.
+-- Run in Studio in Edit mode (command bar or the Studio connector). Not game code: Rojo does not sync this folder.
 local CS=game:GetService("CollectionService") local PT=game.ReplicatedStorage.PartTemplates
 local H=Color3.fromHex local V=Vector3.new local C=CFrame.new local Pl,Me=Enum.Material.SmoothPlastic,Enum.Material.Metal
 local Cyl=Enum.PartType.Cylinder
@@ -39,7 +39,7 @@ local function board(name,o) local m=Instance.new("Model") m.Name=name local s=o
  local py=o.atx b(py,R+.075,.46,.11,.1,o.plug) for i=0,11 do for _,d in {-.024,.024} do b(py-.2+i*.0365,R+.075+d,.024,.03,.102,"1b1c1e") end end b(py,R+.012,.09,.02,.08,o.plug)
  b(top-.06,L-.26,.09,.17,.09,"1c1d20") for i=0,3 do for _,d in {-.02,.02} do b(top-.06+d,L-.32+i*.04,.024,.026,.092,"4a4c50") end end
  -- rear ports
- local iy=o.io for i,q in {{0,.11,"3a6fb0"},{-.125,.11,"2b2d30"},{-.255,.13,"2b2d30"},{-.39,.11,"3a6fb0"}} do b(iy+q[1],L-.075,q[2],.16,i==3 and .15 or .13,"c3c7cb",Me) b(iy+q[1],L+.001,q[2]*.66,.012,.08,q[3],nil,nil,.025) end
+ local iy=o.io for i,q in o.ioBlocks or {{0,.11,"3a6fb0"},{-.125,.11,"2b2d30"},{-.255,.13,"2b2d30"},{-.39,.11,"3a6fb0"}} do b(iy+q[1],L-.075,q[2],.16,i==3 and .15 or .13,"c3c7cb",Me) b(iy+q[1],L+.001,q[2]*.66,.012,.08,q[3],nil,nil,.025) end
  for i,c in {"6fae5a","4f8fd0","d98aa8"} do b(iy-.485-(i-1)*.06,L-.06,.05,.12,.055,"242629") b(iy-.485-(i-1)*.06,L+.002,.03,.012,.03,c,nil,nil,.012) end
  -- expansion slots
  for _,q in o.pcie do local len=q[3] b(q[1],q[2],.075,len,.03,"17181b") for _,d in {-.027,.027} do b(q[1]+d,q[2],.02,len,.075,q[4]) end b(q[1],q[2]+len*.32,.06,.016,.07,q[4]) b(q[1],q[2]-len/2-.02,.06,.04,.085,q[4]) end
@@ -79,7 +79,7 @@ local sr,st=ram("server_ram_basic",{depth=.3,len=.86,pcb="1f5b3d",chips=9,label=
 replace(ram("pc_ram_basic",{depth=.27,len=.8,pcb="1f5b3d",chips=8,label="6ea8d8"}))
 replace(ram("pc_ram_pro",{depth=.28,len=.8,pcb="17191c",plate="4a545f",groove="2b3138",accent="36b8a6"}))
 replace(ram("pc_ram_elite",{depth=.28,len=.8,pcb="17191c",plate="202228",groove="121316",accent="d9a441",bar="f4ead2"}))
-local pb,pt=board("PcBoard",{surface=0,w=1.6,h=1.75,pcb="3f5a38",trace="557548",cpu=V(0,.37,.35),ram={V(0,.37,-.4),V(0,.37,-.55)},slot="1f2023",slot2="8a8272",sink="8a857a",cap="4a5a7a",plug="ddd2b0",atx=.4,io=.7,pcie={{-.31,.2,.6,"e6dfc8"},{-.65,.0,1.05,"6b4a35"},{-.8,.35,.4,"e6dfc8"}},chip=V(0,-.33,-.4),battery=V(0,-.12,-.25),sata=-.45,sataColor="8a4038",ics={{-.13,-.05,.08,.12},{-.5,-.35,.07,.1},{-.48,.5,.09,.09}},seed=9})
+local pb,pt=board("PcBoard",{surface=0,w=1.6,h=1.75,pcb="3f5a38",trace="557548",cpu=V(0,.37,.35),ram={V(0,.37,-.4),V(0,.37,-.55)},slot="1f2023",slot2="8a8272",sink="8a857a",cap="4a5a7a",plug="ddd2b0",atx=.4,io=.72,ioBlocks={{0,.13,"2b2d30"},{-.19,.2,"2b2d30"},{-.42,.22,"2b2d30"}},pcie={{-.31,.2,.6,"e6dfc8"},{-.65,.0,1.05,"6b4a35"},{-.8,.35,.4,"e6dfc8"}},chip=V(0,-.33,-.4),battery=V(0,-.12,-.25),sata=-.45,sataColor="8a4038",ics={{-.13,-.05,.08,.12},{-.5,-.35,.07,.1},{-.48,.5,.09,.09}},seed=9})
 table.insert(out,"PcBoard tris "..pt)
 local old,ot=ram("Original_pc_ram",{depth=.24,len=.8,pcb="4b5a34",chips=4})
 for _,plot in {"StarterPlot","OfficePlot"} do local T=game.ServerStorage[plot].Computer.UpgradeTower local slot=T.PrimaryPart["Slot_pc_cpu"].WorldCFrame

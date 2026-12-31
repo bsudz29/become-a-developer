@@ -9,6 +9,9 @@ local CableGeometry = {}
 CableGeometry.MAX_SEGMENTS = 48
 CableGeometry.PLUG_LENGTH = 0.42
 
+local MAX_GUIDES = 3
+local GUIDE_STEPS = 4
+
 function CableGeometry.GetDiameter(portType: Types.PortType): number
 	return if portType == "Power" then 0.16 else 0.11
 end
@@ -45,25 +48,65 @@ function CableGeometry.GetSurfaceParams(plot: Model): RaycastParams
 	return params
 end
 
+-- Ports can carry CableGuide1, CableGuide2, ... attributes (positions in the host part's space).
+-- The cable passes through them in order, so it can go around the machine it is plugged into.
+local function getLead(socket: CFrame, attachment: Attachment?): ({ Vector3 }, Vector3)
+	local tip = socket.Position + socket.LookVector * CableGeometry.PLUG_LENGTH
+	local host = if attachment then attachment:FindFirstAncestorWhichIsA("BasePart") else nil
+	local stops = { tip }
+	while attachment and host do
+		local guide = attachment:GetAttribute(`CableGuide{#stops}`)
+		if typeof(guide) ~= "Vector3" or #stops > MAX_GUIDES then
+			break
+		end
+		table.insert(stops, host.CFrame:PointToWorldSpace(guide))
+	end
+	if #stops == 1 then
+		return stops, socket.LookVector
+	end
+
+	-- Catmull-Rom curve through every stop, leaving the plug straight.
+	local points = { tip }
+	for i = 1, #stops - 1 do
+		local before = if i == 1 then tip - socket.LookVector * 0.4 else stops[i - 1]
+		local a, b = stops[i], stops[i + 1]
+		local after = stops[i + 2] or b + (b - a) * 0.5
+		for step = 1, GUIDE_STEPS do
+			local t = step / GUIDE_STEPS
+			table.insert(points, 0.5 * (2 * a + (b - before) * t + (2 * before - 5 * a + 4 * b - after) * t ^ 2
+				+ (3 * a - before - 3 * b + after) * t ^ 3))
+		end
+	end
+	return points, (points[#points] - points[#points - 1]).Unit
+end
+
 function CableGeometry.GetPoints(
 	startSocket: CFrame,
 	endPosition: Vector3,
 	endSocket: CFrame?,
 	diameter: number,
-	surfaceParams: RaycastParams?
+	surfaceParams: RaycastParams?,
+	startAttachment: Attachment?,
+	endAttachment: Attachment?
 ): { Vector3 }
-	local start = startSocket.Position + startSocket.LookVector * CableGeometry.PLUG_LENGTH
-	local finish = if endSocket then endSocket.Position + endSocket.LookVector * CableGeometry.PLUG_LENGTH else endPosition
+	local startLead, startDirection = getLead(startSocket, startAttachment)
+	local endLead: { Vector3 } = { endPosition }
+	local endDirection = Vector3.zero
+	if endSocket then
+		endLead, endDirection = getLead(endSocket, endAttachment)
+	end
+	local start = startLead[#startLead]
+	local finish = endLead[#endLead]
 	local span = (finish - start).Magnitude
 	local horizontalSpan = Vector3.new(finish.X - start.X, 0, finish.Z - start.Z).Magnitude
 	local sag = math.min(horizontalSpan * 0.14, 3)
 	local handle = math.clamp(span * 0.25, 0.2, 1.5)
-	local controlA = start + startSocket.LookVector * handle
-	local controlB = if endSocket then finish + endSocket.LookVector * handle else finish:Lerp(start, 0.2)
-	local count = math.clamp(math.ceil(span * 1.5), 8, CableGeometry.MAX_SEGMENTS)
+	local controlA = start + startDirection * handle
+	local controlB = if endSocket then finish + endDirection * handle else finish:Lerp(start, 0.2)
+	local count = math.clamp(math.ceil(span * 1.5), 8, CableGeometry.MAX_SEGMENTS - (#startLead - 1) - (#endLead - 1))
 	local clearance = diameter * 0.5 + 0.02
-	local points: { Vector3 } = table.create(count + 1)
-	points[1] = start
+	local points = startLead
+	local offset = #points
 	for i = 1, count - 1 do
 		local t = i / count
 		local u = 1 - t
@@ -77,9 +120,11 @@ function CableGeometry.GetPoints(
 				height = math.max(height, hit.Position.Y + clearance)
 			end
 		end
-		points[i + 1] = Vector3.new(baseline.X, height, baseline.Z)
+		points[offset + i] = Vector3.new(baseline.X, height, baseline.Z)
 	end
-	points[count + 1] = finish
+	for i = #endLead, 1, -1 do
+		table.insert(points, endLead[i])
+	end
 	return points
 end
 

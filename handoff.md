@@ -64,6 +64,9 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Step 3 — Precision pass: dropped.** Screws, part turning, the CPU lever, and thermal paste were built and then removed because they would get tedious. **Decision: fitting a part is always one click, like Build an AI.** Don't add extra fitting steps.
 
 **Part models (in progress):**
+- **PC ports:** `pwr_in` and `eth_1` now sit on `UpgradeTower.PortPanel` (power supply inlet and motherboard Ethernet), not on the monitor. IDs are unchanged, so saved cables still load. `references/pc-tower-model.luau` rebuilds the tower.
+- **Cable guides:** a port attachment can have `CableGuide1`–`CableGuide3` Vector3 attributes, in its host part's space. `CableGeometry` runs the cable through them, which keeps it from cutting through the machine.
+- The office's old desk tower and the old monitor sockets are kept in `ServerStorage.RetiredArt`.
 - Detailed: server motherboard, server RAM, all PC RAM, and the PC tower's motherboard. Built by `references/part-models.luau`, which merges many small shapes into two unions per model so they stay cheap.
 - Still plain: CPU, cooler, storage, and power supply for servers, then the server case and the PC CPU and GPU. Use the same helper functions and style. When a template changes, also replace its copy in `HardwareStore.StarterDisplays.ServerPartsCounter`.
 - The user wants parts to look like their real versions. Blender 5.3 is installed on the Mac, but imports create permanent Roblox assets, so ask before uploading.

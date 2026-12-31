@@ -363,7 +363,15 @@ local function startDragging(port: PortTarget)
 			then CableGeometry.GetSocketFrame(snapTarget.attachment)
 			else nil
 		local endpoint = if targetFrame then targetFrame.Position else getPointerWorldPoint(pointerPos, sourceFrame.Position)
-		local points = CableGeometry.GetPoints(sourceFrame, endpoint, targetFrame, diameter, surfaceParams)
+		local points = CableGeometry.GetPoints(
+			sourceFrame,
+			endpoint,
+			targetFrame,
+			diameter,
+			surfaceParams,
+			port.attachment,
+			if targetFrame and snapTarget then snapTarget.attachment else nil
+		)
 
 		for i, segment in previewSegments do
 			local a = points[i]
