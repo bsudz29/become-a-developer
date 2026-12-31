@@ -2,7 +2,7 @@
   "width": 400,
   "height": 280,
   "gridSize": 5,
-  "notes": "Starter town hub blockout (in studs). WalkSpeed 16 studs/s → 160 studs ≈ 10s walk. Keep Junkyard along the path from plots to the Hardware Store.",
+  "notes": "Starter town hub blockout (in studs). WalkSpeed 16 studs/s \u2192 160 studs \u2248 10s walk. Keep Junkyard along the path from plots to the Hardware Store.",
   "items": [
     {
       "id": "plot_1",
@@ -52,7 +52,7 @@
       "id": "road_main",
       "name": "Main Road",
       "kind": "road",
-      "x": 15,
+      "x": 5,
       "y": 95,
       "w": 370,
       "h": 26,
