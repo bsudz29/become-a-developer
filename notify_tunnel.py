@@ -18,16 +18,29 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 
 URL_PATTERN = re.compile(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com")
 
 
 def post_discord(webhook_url: str, tunnel_url: str, board_password: str) -> None:
-    lines = ["**New URL**", tunnel_url]
+    fields = [
+        {"name": "URL", "value": tunnel_url, "inline": False},
+    ]
     if board_password:
-        lines.append(f"Password: `{board_password}`")
+        fields.append({"name": "Password", "value": f"`{board_password}`", "inline": True})
 
-    payload = json.dumps({"content": "\n".join(lines)}).encode("utf-8")
+    embed = {
+        "title": "Become a Developer — Planning Board",
+        "url": tunnel_url,
+        "description": "A new tunnel URL is live.",
+        "color": 0x60A5FA,
+        "fields": fields,
+        "footer": {"text": "Raspberry Pi · Auto-sync active"},
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+    payload = json.dumps({"embeds": [embed]}).encode("utf-8")
     req = urllib.request.Request(
         webhook_url,
         data=payload,
