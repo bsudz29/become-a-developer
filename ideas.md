@@ -13,10 +13,10 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## UI & UX
 
-- [ ] **Live Dashboard, Visit Plaques & Creator Hub Analytics:** Doorway-visible TV showing live CCU & cash/sec, framed wall milestone plaques (`100`, `1K`, `100K`, `1M Visits`), plus a Roblox Creator Hub–style analytics dashboard inside the PC OS tracking all games you developed (visits, CCU, revenue, ratings, and update history).
+- [ ] **Analytics history, studio dashboard & visit plaques:** Extend the PC Analytics app with per-game visits, concurrent player and revenue trends, ratings, and update history. Add a doorway-visible TV with live player count and earnings per second, plus wall plaques for `100`, `1K`, `100K`, and `1M` visits.
 - [ ] **NPC reviews & comment feed:** Short funny player reviews inside the PC OS (*"plz add checkpoint"*, *"laggy server 2/5"*, *"goated obby 5/5"*) that subtly hint at what to upgrade or fix next.
 - [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
-- [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips/trays and a cleanliness bonus *(build after the anti-clip & detail pass in `planned.md`)*.
+- [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips and trays after obstacle-aware routing is ready.
 - [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
 - [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
 
