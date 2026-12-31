@@ -12,7 +12,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 ## UI & UX
 
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z` (rear I/O). Keep switch dots on `-Z` and power strip sockets on `+Y`.
-- [ ] **Cable routing polish:** Test the solid rubber cords around the desk and seat molded plugs squarely along each rear attachment's outward direction before curving toward the other endpoint.
+- [ ] **Cable routing polish & anti-clip detail:** Replace straight clipping cords with obstacle-aware splines/raycasts around desks, walls, and racks; seat molded plugs squarely along each rear attachment's outward direction; add strain-relief boots, surface clamping, and subtle sway before adding cable ratings.
 
 ## Systems & Mechanics
 
