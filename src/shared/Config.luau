@@ -21,6 +21,7 @@ local Config = {
 	ATTR_OWNER_USER_ID = "OwnerUserId",
 	ATTR_STUDIO_NAME = "StudioName",
 	ATTR_REBIRTH_LEVEL = "RebirthLevel",
+	ATTR_PLAYERS_HOSTED = "PlayersHosted", -- on Player, for the leaderboard
 	ATTR_TEMPORARY_SAVE = "TemporarySave",
 	ATTR_STUDIO_TEST_CASH = "StudioTestCash", -- number on Workspace; Studio only
 	ATTR_DEVICE_ID = "DeviceId",

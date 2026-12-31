@@ -1,16 +1,16 @@
 --!strict
 
--- The PC screen: one corkboard with the game's photo, its numbers, and the updates to choose from.
+-- The shack's PC screen: one corkboard with the game's photo, its numbers, and the updates to choose from.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
-local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
+local StagePictures = require(script.Parent.StagePictures)
 
 export type Handlers = {
 	close: () -> (),
@@ -93,19 +93,6 @@ local COMPACT: Layout = {
 	publish = { 170, 40, 440, 290 },
 	isCompact = true,
 }
-
--- Where to stand to photograph each update, in the course's own space.
-local SHOTS: { [string]: { Vector3 } } = {
-	moving_platform = { Vector3.new(3, 6, 13), Vector3.new(12, 0, 0) },
-	laser_bar = { Vector3.new(16, 5, 11), Vector3.new(22.5, 0.5, 0) },
-	checkpoint_flag = { Vector3.new(22, 5, 10), Vector3.new(27, 2, -1) },
-	speed_pad = { Vector3.new(23, 5, 9), Vector3.new(28, 0, 0) },
-	elevated_stairs = { Vector3.new(43, 9, 19), Vector3.new(56, 4.5, 0) },
-	spinner_hazard = { Vector3.new(61, 13, 12), Vector3.new(69, 8, 0) },
-	finish_arch = { Vector3.new(59, 13, 13), Vector3.new(72, 10.5, 0) },
-	crown_island = { Vector3.new(74, 15, 14), Vector3.new(84, 11, 0) },
-}
-local DEFAULT_SHOT = { Vector3.new(4, 12, 34), Vector3.new(24, 0, 0) }
 
 local StudioBoard = {}
 
@@ -191,45 +178,11 @@ local function applyLayout()
 	end
 end
 
-local function makePicture(parent: Instance): ViewportFrame
-	local viewport = Instance.new("ViewportFrame")
-	viewport.BackgroundColor3 = Color3.fromRGB(150, 196, 226)
-	viewport.BorderSizePixel = 0
-	viewport.Ambient = Color3.fromRGB(180, 192, 206)
-	viewport.LightColor = Color3.fromRGB(250, 244, 232)
-	viewport.LightDirection = Vector3.new(-0.5, -1, -0.6)
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 50
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
-	viewport.Parent = parent
-	return viewport
-end
-
-local function photograph(viewport: ViewportFrame, feature: ObbyVersions.ObbyFeature)
-	local old = viewport:FindFirstChildOfClass("WorldModel")
-	if old then
-		old:Destroy()
-	end
-	local world = Instance.new("WorldModel")
-	world.Parent = viewport
-	local picks: ObbyVersions.Picks = { feature.id }
-	if feature.requires then
-		table.insert(picks, feature.requires)
-	end
-	ObbyCourse.Build(world, picks)
-	local shot = SHOTS[feature.id] or DEFAULT_SHOT
-	local camera = viewport.CurrentCamera
-	if camera then
-		camera.CFrame = CFrame.lookAt(shot[1], shot[2])
-	end
-end
-
 local function buildCard(index: number, onPick: (string) -> ()): Card
 	local paper = Paper.Sheet(canvas, `Choice{index}`, Paper.PHOTO, if index == 2 then 0.8 else -0.9)
 	local sheet = paper.sheet
 	Paper.Pin(sheet, UDim2.fromScale(0.5, 0))
-	local picture = makePicture(sheet)
+	local picture = StagePictures.MakeViewport(sheet)
 	picture.Position = UDim2.fromOffset(9, 9)
 	picture.Size = UDim2.new(1, -18, 0, 100)
 	local name = Paper.Label(sheet, "", Paper.MARKER, 20, Paper.INK)
@@ -368,7 +321,7 @@ function StudioBoard.Build(handlers: Handlers): Photo
 	-- The game's photo
 	photo = Paper.Sheet(canvas, "GamePhoto", Paper.PHOTO, -1.3)
 	Paper.Tape(photo.sheet, UDim2.fromScale(0.5, 0), 2, 100)
-	local viewport = makePicture(photo.sheet)
+	local viewport = StagePictures.MakeViewport(photo.sheet)
 	viewport.Name = "ObbyViewport"
 	viewport.Position = UDim2.fromOffset(11, 11)
 	viewport.Size = UDim2.new(1, -22, 1, -61)
@@ -500,7 +453,7 @@ local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
 			card.summary.Text = feature.summary
 			card.bonus.Text = ObbyVersions.FormatBonus(feature)
 			card.bonus.TextColor3 = if feature.cash > 0 then Paper.GREEN else Paper.BLUE
-			photograph(card.picture, feature)
+			StagePictures.Show(card.picture, feature)
 		elseif not feature then
 			card.featureId = nil
 		end
@@ -525,9 +478,7 @@ function StudioBoard.Render(state: State)
 	messageLabel.TextColor3 = if state.messageIsError then Paper.RED else Paper.GREEN
 	messageLabel.Visible = state.message ~= "" and isPublished
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
-	goalLabel.Text = if localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
-		then "in the bank"
-		else `saving for the office: {Paper.Money(Config.FIRST_REBIRTH_COST)}`
+	goalLabel.Text = `saving for the office: {Paper.Money(Config.FIRST_REBIRTH_COST)}`
 
 	if not snapshot or not isPublished then
 		for _, card in cards do

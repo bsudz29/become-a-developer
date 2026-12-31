@@ -14,6 +14,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local PlaytestController = require(script.Parent.PlaytestController)
 local StudioBoard = require(script.Parent.StudioBoard)
+local StudioSoftware = require(script.Parent.StudioSoftware)
 local WiringController = require(script.Parent.WiringController)
 
 local ComputerScreenController = {}
@@ -67,6 +68,9 @@ local worldHintLabel: TextLabel? = nil
 
 -- Moving photo on the board
 local photoRefs: StudioBoard.Photo? = nil
+local boardPhoto: StudioBoard.Photo? = nil
+local softwarePhoto: StudioBoard.Photo? = nil
+local isOffice = false
 local previewAnimConn: RBXScriptConnection? = nil
 local previewTime = 0
 local previewPicks: ObbyVersions.Picks = {}
@@ -382,7 +386,8 @@ refreshUI = function()
 	if snapshot then
 		healthTitle, healthDetail, healthColor = getHostingHealth(snapshot)
 	end
-	StudioBoard.Render({
+	local render = if isOffice then StudioSoftware.Render else StudioBoard.Render
+	render({
 		snapshot = snapshot,
 		busy = actionBusy,
 		message = feedbackText,
@@ -449,15 +454,31 @@ local function setOSOpen(open: boolean)
 		return
 	end
 	isOSOpen = open
-	StudioBoard.SetOpen(open)
+	StudioBoard.SetOpen(open and not isOffice)
+	StudioSoftware.SetOpen(open and isOffice)
 	if computerPrompt then
 		computerPrompt.Enabled = not open
 	end
 	refreshUI()
 end
 
-local function buildBoard()
-	local refs = StudioBoard.Build({
+-- The shack's corkboard gives way to real software once the player owns the office.
+local function useRightScreen()
+	isOffice = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
+	if isOSOpen then
+		setOSOpen(false)
+	end
+	stopPreviewAnimation()
+	local photo = if isOffice then softwarePhoto else boardPhoto
+	photoRefs = photo
+	previewWorld = if photo then photo.world else nil
+	previewCamera = if photo then photo.camera else nil
+	previewRunner = nil
+	lastPreviewVersion = -1
+end
+
+local function buildScreens()
+	local handlers: StudioBoard.Handlers = {
 		close = function()
 			setOSOpen(false)
 		end,
@@ -483,10 +504,11 @@ local function buildBoard()
 				return Remotes.Get().ReleaseUpdate:InvokeServer(featureId) :: Types.ActionResult
 			end)
 		end,
-	})
-	photoRefs = refs
-	previewWorld = refs.world
-	previewCamera = refs.camera
+	}
+	boardPhoto = StudioBoard.Build(handlers)
+	softwarePhoto = StudioSoftware.Build(handlers)
+	useRightScreen()
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(useRightScreen)
 end
 
 local function buildWorldMonitorContent(gui: SurfaceGui)
@@ -714,11 +736,12 @@ function ComputerScreenController.Init()
 	end
 	initialized = true
 
-	buildBoard()
+	buildScreens()
 
 	local remotes = Remotes.Get()
 	remotes.HostingStateUpdated.OnClientEvent:Connect(function(snapshot: Types.HostingSnapshot)
 		latestSnapshot = snapshot
+		StudioSoftware.Observe(snapshot)
 		refreshUI()
 	end)
 	remotes.PlotStateUpdated.OnClientEvent:Connect(function()

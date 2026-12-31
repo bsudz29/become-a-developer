@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local OfficeHud = require(script.Parent.OfficeHud)
 local Paper = require(script.Parent.Paper)
 
 local StatusHUDController = {}
@@ -74,7 +75,7 @@ local function makeStatRow(parent: Frame, labelText: string, valueText: string, 
 	return value
 end
 
-local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: TextLabel)
+local function buildRenameMenu(screenGui: ScreenGui, buttons: { TextButton }, title: TextLabel)
 	local overlay = Instance.new("TextButton")
 	overlay.Name = "StudioRenameMenu"
 	overlay.Size = UDim2.fromScale(1, 1)
@@ -204,12 +205,14 @@ local function buildRenameMenu(screenGui: ScreenGui, button: TextButton, title: 
 		end
 	end
 
-	button.Activated:Connect(function()
-		entry.Text = studioName()
-		feedback.Text = `Up to {Config.MAX_STUDIO_NAME_LENGTH} characters. This name appears on your entrance sign.`
-		overlay.Visible = true
-		entry:CaptureFocus()
-	end)
+	for _, button in buttons do
+		button.Activated:Connect(function()
+			entry.Text = studioName()
+			feedback.Text = `Up to {Config.MAX_STUDIO_NAME_LENGTH} characters. This name appears on your entrance sign.`
+			overlay.Visible = true
+			entry:CaptureFocus()
+		end)
+	end
 	cancel.Activated:Connect(close)
 	save.Activated:Connect(submit)
 	entry.FocusLost:Connect(function(enterPressed)
@@ -329,7 +332,7 @@ local function buildHUD()
 	tip.BorderSizePixel = 0
 	tip.Parent = pencil
 	addCorner(tip, 1)
-	buildRenameMenu(screenGui, rename, title)
+	buildRenameMenu(screenGui, { rename, OfficeHud.Build() }, title)
 
 	local viral = Instance.new("TextLabel")
 	viral.Name = "ViralBadge"
@@ -467,7 +470,10 @@ local function buildHUD()
 		local complete = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
 		local affordable = cashBalance >= Config.FIRST_REBIRTH_COST
 		rebirth.Visible = not complete
-		local height = if complete then 146 else 184
+		card.Visible = not complete
+		cashSheet.holder.Visible = not complete
+		OfficeHud.SetVisible(complete)
+		local height = 184
 		if studioSaveWarning then
 			local temporary = localPlayer:GetAttribute(Config.ATTR_TEMPORARY_SAVE) == true
 			studioSaveWarning.Visible = temporary
@@ -543,6 +549,7 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 			then Paper.RED
 			else Paper.INK
 	end
+	OfficeHud.Update(snapshot)
 	if viralBadge then
 		viralBadge.Visible = snapshot.isViral
 	end

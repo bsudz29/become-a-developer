@@ -147,6 +147,7 @@ local function broadcast(player: Player)
 	if not state then
 		return
 	end
+	player:SetAttribute(Config.ATTR_PLAYERS_HOSTED, state.activePlayers)
 	Remotes.Get().HostingStateUpdated:FireClient(player, buildSnapshot(player, state))
 end
 

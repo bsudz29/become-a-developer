@@ -23,8 +23,8 @@ Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here f
 ### Our UI Drafts
 - **Source:** Drafted for this game on December 31, 2026. Each image shows the PC on top and the in-game screen below.
 - **Chosen for the shack: Corkboard** ([image](ui-drafts/corkboard.jpg)). Photos, sticky notes, tape, cardboard, and marker.
-- **Chosen for the office, after the first rebirth: Game-making software** ([image](ui-drafts/studio-software.jpg), [editable page](ui-drafts/studio-software/index.html)). Not built yet; see `planned.md`. Updates sit in a Toolbox, owned stages in an Explorer list, stats in Properties, and events in an Output log. Phones need one panel at a time.
-- **Not chosen: Old game website** ([image](ui-drafts/game-website.jpg)). Its comments are a good model for the NPC reviews idea.
+- **Chosen for the office, after the first rebirth: Game-making software** ([image](ui-drafts/studio-software.jpg), [editable page](ui-drafts/studio-software/index.html)). Built for the office PC. Updates sit in a Toolbox, owned stages in an Explorer list, stats in Properties, and events in an Output log. Phones need one panel at a time.
+- **Chosen for the office's general UI (leaderboard, cash, panels): Old game website** ([image](ui-drafts/game-website.jpg)). Its comments are a good model for the NPC reviews idea.
 - **Rejected:** A dark studio look with teal accents and a chunky cartoon look, both for looking AI-generated.
 
 ---
