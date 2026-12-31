@@ -14,7 +14,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
-local SeatingSteps = require(script.Parent.SeatingSteps)
 
 local BuildController = {}
 
@@ -41,24 +40,6 @@ local KIND_ORDER = { "Motherboard", "Cpu", "Cooler", "Ram", "Storage", "PowerSup
 local localPlayer = Players.LocalPlayer
 local initialized = false
 local busy = false
-
--- The part being seated by hand. Only the finished result is sent to the server.
-type Seating = {
-	slotId: string,
-	partId: string,
-	plan: SeatingSteps.Plan,
-	stepIndex: number,
-	turns: number,
-	lift: number,
-	tilt: number,
-	slotCFrame: CFrame,
-	part: Model,
-	folder: Folder,
-	markers: { [BasePart]: boolean },
-	lever: BasePart?,
-	bumpUntil: number,
-}
-local seating: Seating? = nil
 local snapshot: Types.BuildSnapshot = { machines = {}, looseParts = {} }
 
 local openMachineId: string? = nil
@@ -79,7 +60,6 @@ local messageLabel: TextLabel
 local partList: ScrollingFrame
 local takeOutButton: TextButton
 local powerButton: TextButton
-local turnButton: TextButton
 local refresh: () -> ()
 
 local function getOwnPlotModel(): Model?
@@ -233,137 +213,6 @@ local function showHint(machine: Types.MachineBuild)
 	end
 end
 
-local function playSound(soundId: string)
-	local sound = Instance.new("Sound")
-	sound.SoundId = soundId
-	sound.Volume = 0.5
-	sound.PlayOnRemove = true
-	sound.Parent = SoundService
-	sound:Destroy()
-end
-
-local function makeDecoration(parent: Instance, size: Vector3, cframe: CFrame, color: Color3): Part
-	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-	part.Material = Enum.Material.SmoothPlastic
-	part.Size = size
-	part.Color = color
-	part.CFrame = cframe
-	part.Parent = parent
-	return part
-end
-
-local function cancelSeating()
-	if seating then
-		seating.folder:Destroy()
-		seating = nil
-	end
-	turnButton.Visible = false
-end
-
-local function showStep(state: Seating)
-	for marker in state.markers do
-		marker:Destroy()
-	end
-	table.clear(state.markers)
-	local step = state.plan.steps[state.stepIndex]
-	for _, offset in step.markers do
-		local marker = makeDecoration(state.folder, Vector3.one * 0.13, state.slotCFrame * CFrame.new(offset), Config.HIGHLIGHT_COMPATIBLE_COLOR)
-		marker.Shape = Enum.PartType.Ball
-		marker.Material = Enum.Material.Neon
-		-- Drawn on top, because the part being fitted often sits in front of the spot to tap.
-		local highlight = Instance.new("Highlight")
-		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		highlight.FillColor = Config.HIGHLIGHT_COMPATIBLE_COLOR
-		highlight.FillTransparency = 0.1
-		highlight.OutlineColor = Color3.new(1, 1, 1)
-		highlight.Adornee = marker
-		highlight.Parent = marker
-		state.markers[marker] = true
-	end
-	turnButton.Visible = step.needsMatch == true and state.plan.turnStep ~= nil
-	showMessage(step.hint, INK)
-end
-
-local function startSeating(slotId: string)
-	local partId = selectedPartId
-	local model = openModel
-	local templates = ReplicatedStorage:FindFirstChild(Config.PART_TEMPLATES_FOLDER_NAME)
-	local template = if templates and partId then templates:FindFirstChild(partId) else nil
-	local attachment = if model then getSlotAttachments(model)[slotId] else nil
-	if not partId or not attachment or not template or not template:IsA("Model") then
-		return
-	end
-	clearGhosts()
-	cancelSeating()
-
-	local plan = SeatingSteps[PartsCatalog[partId].kind]
-	local folder = Instance.new("Folder")
-	folder.Name = "BuildSeating"
-	local part = template:Clone()
-	for _, descendant in part:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			descendant.Anchored = true
-			descendant.CanCollide = false
-			descendant.CanQuery = false
-			descendant.CanTouch = false
-		end
-	end
-	part.Parent = folder
-	folder.Parent = Workspace
-
-	-- Always start turned the wrong way, so matching the marks is a real step.
-	local turnStep = plan.turnStep
-	local turns = if turnStep == 1 then math.random(1, 3) elseif turnStep then turnStep else 0
-	local state: Seating = {
-		slotId = slotId,
-		partId = partId,
-		plan = plan,
-		stepIndex = 1,
-		turns = turns,
-		lift = plan.startLift,
-		tilt = plan.startTilt or 0,
-		slotCFrame = attachment.WorldCFrame,
-		part = part,
-		folder = folder,
-		markers = {},
-		lever = nil,
-		bumpUntil = 0,
-	}
-	part:PivotTo(state.slotCFrame * CFrame.new(state.lift + 0.4, 0, 0) * CFrame.Angles(math.rad(turns * 90), 0, 0))
-	if PartsCatalog[partId].kind == "Cpu" then
-		state.lever = makeDecoration(folder, Vector3.new(0.4, 0.04, 0.04), state.slotCFrame * CFrame.new(0.22, 0.26, 0.28), Color3.fromRGB(185, 185, 176))
-	end
-	seating = state
-	showStep(state)
-end
-
--- Runs every frame while building: eases the part toward where the current step wants it.
-local function animateSeating(deltaTime: number)
-	local state = seating
-	if not state then
-		return
-	end
-	local shake = if os.clock() < state.bumpUntil then math.sin(os.clock() * 60) * 0.04 else 0
-	local goal = state.slotCFrame
-		* CFrame.new(state.lift, if state.stepIndex == 1 then -(state.plan.startAside or 0) else 0, shake)
-		* CFrame.Angles(math.rad(state.turns * 90), 0, math.rad(-state.tilt))
-	state.part:PivotTo(state.part:GetPivot():Lerp(goal, 1 - math.exp(-16 * deltaTime)))
-end
-
-local function turnPart()
-	local state = seating
-	if not state or busy or not state.plan.turnStep or not state.plan.steps[state.stepIndex].needsMatch then
-		return
-	end
-	state.turns = (state.turns + state.plan.turnStep) % 4
-	playSound("rbxasset://sounds/clickfast.wav")
-end
-
 local function close()
 	if not openMachineId then
 		return
@@ -373,7 +222,6 @@ local function close()
 	selectedPartId = nil
 	selectedSlotId = nil
 	clearGhosts()
-	cancelSeating()
 	for _, connection in openConnections do
 		connection:Disconnect()
 	end
@@ -417,10 +265,17 @@ local function runAction(action: () -> Types.ActionResult, onSuccess: ((machine:
 		end
 		refresh()
 	else
-		cancelSeating()
-		refresh()
 		showMessage(if ok then result.error or "That didn't work." else "That didn't work. Try again.", RED)
 	end
+end
+
+local function playSnap()
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxasset://sounds/snap.mp3"
+	sound.Volume = 0.5
+	sound.PlayOnRemove = true
+	sound.Parent = SoundService
+	sound:Destroy()
 end
 
 local function installSelected(slotId: string)
@@ -434,59 +289,11 @@ local function installSelected(slotId: string)
 			runAction(function()
 				return Remotes.Get().InstallPart:InvokeServer(machineId, slotId, part.ownedItemId)
 			end, function(machine)
-				cancelSeating()
+				playSnap()
 				selectNextPart(machine)
 			end)
 			return
 		end
-	end
-end
-
-local function tapSeatingMarker(state: Seating, position: Vector3)
-	local camera = Workspace.CurrentCamera
-	local nearest: BasePart? = nil
-	local nearestDistance = 44 -- pixels, sized for a thumb
-	for marker in state.markers do
-		local point = camera:WorldToScreenPoint(marker.Position)
-		local distance = (Vector2.new(point.X, point.Y) - Vector2.new(position.X, position.Y)).Magnitude
-		if distance < nearestDistance then
-			nearest = marker
-			nearestDistance = distance
-		end
-	end
-	if not nearest then
-		return
-	end
-
-	local step = state.plan.steps[state.stepIndex]
-	if step.needsMatch and state.turns % 4 ~= 0 then
-		state.bumpUntil = os.clock() + 0.25
-		showMessage("The gold marks don't match yet. Turn the part.", RED)
-		return
-	end
-	playSound(step.sound)
-	if step.effect == "Screws" then
-		makeDecoration(state.folder, Vector3.new(0.04, 0.09, 0.09), CFrame.new(nearest.Position) * state.slotCFrame.Rotation, Color3.fromRGB(202, 204, 208))
-	elseif step.effect == "Paste" then
-		local paste = makeDecoration(state.folder, Vector3.new(0.03, 0.12, 0.12), state.slotCFrame * CFrame.new(0.06, 0, 0), Color3.fromRGB(205, 208, 212))
-		paste.Shape = Enum.PartType.Ball
-	elseif step.effect == "Lever" and state.lever then
-		state.lever.CFrame = state.slotCFrame * CFrame.new(0.05, 0, 0.26) * CFrame.Angles(0, 0, math.rad(90))
-	end
-	state.markers[nearest] = nil
-	nearest:Destroy()
-	if next(state.markers) then
-		return
-	end
-
-	state.lift = step.lift
-	state.tilt = step.tilt or 0
-	if state.stepIndex < #state.plan.steps then
-		state.stepIndex += 1
-		showStep(state)
-	else
-		turnButton.Visible = false
-		installSelected(state.slotId)
 	end
 end
 
@@ -510,10 +317,6 @@ local function handleTap(position: Vector3)
 	if not camera or not machine or not openModel or busy then
 		return
 	end
-	if seating then
-		tapSeatingMarker(seating, position)
-		return
-	end
 	local ray = camera:ScreenPointToRay(position.X, position.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -523,7 +326,7 @@ local function handleTap(position: Vector3)
 		local ghostHit = Workspace:Raycast(ray.Origin, ray.Direction * 20, params)
 		local slotId = if ghostHit then findSlotId(ghostHit.Instance) else nil
 		if slotId then
-			startSeating(slotId)
+			installSelected(slotId)
 			return
 		end
 	end
@@ -579,7 +382,6 @@ local function buildPartList(machine: Types.MachineBuild)
 			if busy then
 				return
 			end
-			cancelSeating()
 			selectedSlotId = nil
 			selectedPartId = partId
 			refresh()
@@ -618,12 +420,6 @@ refresh = function()
 	powerButton.BackgroundColor3 = if machine.poweredOn then RED else GREEN
 	takeOutButton.Visible = selectedSlotId ~= nil and not machine.poweredOn
 	buildPartList(machine)
-	if seating then
-		if not machine.poweredOn and selectedPartId == seating.partId and not machine.parts[seating.slotId] then
-			return -- Keep the hand-fitting steps and their hint on screen.
-		end
-		cancelSeating()
-	end
 	showGhosts(machine)
 	showHint(machine)
 	if machine.poweredOn and (selectedPartId or selectedSlotId) then
@@ -671,7 +467,7 @@ local function open(machineId: string, model: Model)
 	gui.Enabled = true
 
 	local view = getLeanInView(model)
-	RunService:BindToRenderStep(CAMERA_BINDING, Enum.RenderPriority.Last.Value, function(deltaTime: number)
+	RunService:BindToRenderStep(CAMERA_BINDING, Enum.RenderPriority.Last.Value, function()
 		local character = localPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 		if not model:IsDescendantOf(Workspace) or not (root and root:IsA("BasePart"))
@@ -682,7 +478,6 @@ local function open(machineId: string, model: Model)
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = view
-		animateSeating(deltaTime)
 		for _, descendant in (character :: Model):GetDescendants() do
 			if descendant:IsA("BasePart") then
 				if hiddenParts[descendant] == nil then
@@ -784,13 +579,6 @@ local function buildUI()
 	takeOutButton.Position = UDim2.new(0, 0, 1, -44)
 	takeOutButton.Size = UDim2.new(1, 0, 0, 36)
 
-	turnButton = makeButton(panel, "Turn part (R)", turnPart)
-	turnButton.AnchorPoint = Vector2.new(0, 1)
-	turnButton.BackgroundColor3 = SELECTED
-	turnButton.Position = UDim2.new(0, 0, 1, -44)
-	turnButton.Size = UDim2.new(1, 0, 0, 36)
-	turnButton.Visible = false
-
 	powerButton = makeButton(panel, "Turn on", function()
 		local machineId = openMachineId
 		local machine = if machineId then snapshot.machines[machineId] else nil
@@ -886,8 +674,6 @@ function BuildController.Init()
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if input.KeyCode == Enum.KeyCode.Escape then
 			close()
-		elseif input.KeyCode == Enum.KeyCode.R then
-			turnPart()
 		end
 	end)
 end
