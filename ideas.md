@@ -6,6 +6,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Core Loop
 
+- [ ] **Balancing pass:** Do this alongside the tutorial, after most features are done. Tune part prices, `Config.UPDATE_COSTS`, hosting income, viral spikes, and the 10,000-coin rebirth together. Starting data is in the [building plan](references/pc-server-building.md).
 - [ ] **Starter wiring onboarding:** Revisit after the core systems are working and the overall progression, unlock order, and early milestones are clear. Guide players from an unplugged server to their first active players. Highlight power and Ethernet connections, use live connection state to complete steps, and point players to **Games → Obby** to publish and **Analytics** to diagnose an offline server.
 - [ ] **First-upgrade onboarding:** Revisit after the core systems and overall upgrade progression are established. Confirm which purchase should come first, then guide players through buying, carrying, placing, and wiring it. If that purchase is a second server, explain any extra power or Ethernet ports it needs and show the added capacity and queued players it admits.
 - [ ] **Rebirth-unlocked game genres:** Tie into Studio rebirth progression to unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) with rotating trending hype bonuses.

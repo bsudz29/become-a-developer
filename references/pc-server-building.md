@@ -1,8 +1,8 @@
 # PC & Server Building Plan
 
-**Status:** Planned, ready for review. Prices and timings are simulated starting points, not playtested.
+**Status:** Planned. Fundamentals first: prices are placeholders, and balancing waits until most features are done.
 
-**Goal:** Players build the dev PC and game servers part by part, with building at least as detailed as *Build an AI*. This also fills the gap before the first rebirth.
+**Goal:** Players build the dev PC and game servers part by part, with building at least as detailed as *Build an AI*.
 
 **Our twist:** The **dev PC makes better games** and brings in demand. **Servers hold the players** that demand creates. Players need both.
 
@@ -46,20 +46,22 @@
 
 **Server slots = the lower of CPU slots and total RAM slots.** The machine screen names the limit, for example "RAM is holding this server at 4 players".
 
-## 3. Parts and prices
+## 3. Parts and placeholder prices
+
+Prices only need to be affordable enough to test with. They will change in the balancing pass (section 6).
 
 ### Servers
 
 | Part | Basic | Pro | Elite |
 | --- | --- | --- | --- |
-| Chassis | $150 | $1,200 | $5,000 |
-| Motherboard | $180 (2 RAM slots) | $1,800 (4) | $7,000 (4) |
-| CPU | $260 (8 players) | $3,000 (16) | $12,000 (32) |
-| Cooler | $80 | $800 | $3,000 |
-| RAM, 2 sticks | 2 × $120 (4 players each) | 2 × $1,200 (8 each) | 2 × $5,000 (16 each) |
-| Storage | $110 | $1,000 | $4,000 |
-| Power supply | $180 (200 W) | $1,800 (450 W) | $7,000 (900 W) |
-| **Total** | **$1,200, 8 slots** | **$12,000, 16 slots** | **$48,000, 32 slots** |
+| Chassis | $15 | $60 | $250 |
+| Motherboard | $18 (2 RAM slots) | $90 (4) | $350 (4) |
+| CPU | $26 (8 players) | $150 (16) | $600 (32) |
+| Cooler | $8 | $40 | $150 |
+| RAM, 2 sticks | 2 × $12 (4 players each) | 2 × $60 (8 each) | 2 × $250 (16 each) |
+| Storage | $11 | $50 | $200 |
+| Power supply | $18 (200 W) | $90 (450 W) | $350 (900 W) |
+| **Total** | **$120, 8 slots** | **$600, 16 slots** | **$2,400, 32 slots** |
 | Draw | 120 W | 280 W | 620 W |
 
 CPU, motherboard, and RAM must be the same tier. Other parts can be mixed if the watts are covered. The existing 4-slot starter server stays as a sealed, pre-assembled unit.
@@ -68,9 +70,11 @@ CPU, motherboard, and RAM must be the same tier. Other parts can be mixed if the
 
 | Upgrade | Basic | Pro | Elite |
 | --- | --- | --- | --- |
-| RAM (highest update) | 8 GB, $150 (v4) | 16 GB, $2,200 (v7) | 32 GB, $12,000 (v10) |
-| CPU + cooler (build speed) | $1,800 (1.5×) | $10,000 (2×) | Office tier, later |
-| GPU (total extra demand) | $1,600 (+4) | $12,000 (+12) | $40,000 (+26) |
+| RAM (highest update) | 8 GB, $15 (v4) | 16 GB, $110 (v7) | 32 GB, $600 (v10) |
+| CPU + cooler (build speed) | $180 (1.5×) | $500 (2×) | Office tier, later |
+| GPU (total extra demand) | $160 (+4) | $600 (+12) | $2,000 (+26) |
+
+Updates are instant today, so CPU speed needs a build time to act on. Use a short flat 10 seconds until balancing.
 
 The first PC keeps its motherboard and accepts every part in this table. The potato carries only the original parts: fitting a CPU or GPU upgrade asks for wall power first.
 
@@ -98,7 +102,7 @@ The first PC keeps its motherboard and accepts every part in this table. The pot
 
 **Precision rules**
 - Ghosts show only for parts that fit. Snap within about 0.35 studs and 15° on desktop, with a wider range on touch.
-- Wrong turn: the part bumps back with a short reason. **Nothing ever breaks or gets lost.**
+- Wrong turn: the part bumps back with a short reason. **Parts never break or get lost.**
 - Order is free wherever it makes sense. Hard rules: motherboard before CPU, RAM, storage, and GPU; CPU before cooler.
 - Parts only come out while the machine is off.
 - A careful build earns a cosmetic "Clean Build" sticker. No income bonus, because the client reports precision and could fake it.
@@ -126,29 +130,11 @@ The first PC keeps its motherboard and accepts every part in this table. The pot
 
 ---
 
-## 6. Pacing up to the first rebirth
+## 6. Balancing: deferred
 
-Simulated with the real hosting formula and an efficient player. Real players will take longer.
+**Decision:** Keep the rebirth at **10,000** coins and keep the current update costs. Balance everything in one pass, alongside the tutorial, after most features are done.
 
-| | Now | Proposed |
-| --- | --- | --- |
-| All nine updates | $8,525 | $71,260 |
-| Update costs | 45, 110, 220, 380, 620, 950, 1,400, 2,000, 2,800 | 60, 300, 800, 1,600, 3,500, 6,000, 11,000, 18,000, 30,000 |
-| Update build time | Instant | 30 s rising to 5 min, before CPU speed |
-| Parts to buy | None | $140,950 |
-| Rebirth cost | 10,000 | 150,000 |
-| **Rebirth reached** | **about 7 min** | **about 48 min** |
-
-| Milestone | Simulated time |
-| --- | --- |
-| First update, first RAM stick | 2–3 min |
-| First hand-built server | 10 min |
-| First GPU and CPU | 11–13 min |
-| Pro server | 24 min |
-| Elite server | 39 min |
-| Rebirth | 48 min |
-
-Servers alone cannot carry income: once slots exceed demand, extra servers earn nothing. The GPU and updates must rise with them. Rebirth resets parts along with everything else, matching the current rebirth.
+Starting data for that pass, simulated with the real hosting formula and an efficient player: before any parts exist, rebirth is reached in about 7 minutes. Servers alone cannot carry income, because extra slots earn nothing once they exceed demand.
 
 ---
 
@@ -158,7 +144,7 @@ Servers alone cannot carry income: once slots exceed demand, extra servers earn 
 1. **Saves:** `SaveData.Read` rejects any version other than `1`, and a rejected profile is kicked on join. Add a migration *before* raising `VERSION`, and test it with an existing save.
 2. **Installed parts would appear in the player's hands:** `StoreService.carryNextItem` carries any owned item without a placed model. Items need an explicit location: carried, crate, shelf, installed, or placed.
 3. **Slots are fixed:** `WiringService` reads `SlotCapacity` once at registration. It needs a way to update capacity and the "booted" state when parts change.
-4. **Free-form upgrade remote:** the server still accepts `UpgradeGame`, which has no button. It adds income per player for $35+ and bypasses this economy. Remove it first.
+4. **Free-form upgrade remote:** the server still accepts `UpgradeGame`, which has no button. It adds income per player for $35+ and bypasses building. Remove it first.
 
 **New code**
 - `src/shared/PartsCatalog.luau`: part types, tiers, stats, prices.
@@ -187,13 +173,15 @@ Servers alone cannot carry income: once slots exceed demand, extra servers earn 
 2. **One server, simple version:** Basic parts, crate, ghost slots, one-click fit, boot check. Gray-box models are fine. **Playtest before continuing.**
 3. **Precision pass:** Lean in, turning, lever, paste, clips, inside cables, sounds, touch.
 4. **Dev PC upgrades:** RAM, CPU, GPU, timed updates.
-5. **Pro and Elite tiers plus new pacing:** new update and rebirth prices ship *together with* the parts, never before them.
+5. **Pro and Elite tiers:** new parts at placeholder prices.
 6. **Time savers:** Quick Fit, pre-assembled servers, selling spares.
 
-**Later, not in this plan:** racks, heat and fans, breaker limits, broken parts, delivery van.
+**Later, not in this plan:** racks, heat and fans, breaker limits, chaos events, delivery van.
 
-## 9. Decisions to confirm
+**How chaos events should fit:** they knock out a *whole machine or the studio*, never an individual part. Examples: a tripped breaker, an overheated server shutting down, a storm outage. The player fixes it with a quick action such as resetting the breaker or cooling the server, and every installed part survives. `BuildService` should therefore keep a machine-level fault state, separate from its parts, that the boot check can report.
 
-- Rebirth moves from 10,000 to 150,000 coins, targeting about 45–60 minutes.
-- Servers do not use GPUs. This is realistic and keeps us distinct from *Build an AI*.
-- Parts never break.
+## 9. Confirmed decisions
+
+- Rebirth stays at 10,000 coins. No rebalancing until most features are done.
+- Servers do not use GPUs.
+- Individual parts never break. Chaos events affect whole machines or the studio instead.
