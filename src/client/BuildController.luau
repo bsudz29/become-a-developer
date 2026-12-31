@@ -1,6 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -718,6 +719,13 @@ function BuildController.Init()
 		local initial = remotes.GetBuildState:InvokeServer() :: Types.BuildSnapshot
 		if not receivedUpdate then
 			snapshot = initial
+		end
+	end)
+	-- Load part textures early, so a newly fitted part doesn't flash white.
+	task.spawn(function()
+		local templates = ReplicatedStorage:WaitForChild(Config.PART_TEMPLATES_FOLDER_NAME, 30)
+		if templates then
+			ContentProvider:PreloadAsync(templates:GetChildren())
 		end
 	end)
 	task.spawn(function()
