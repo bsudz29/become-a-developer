@@ -11,6 +11,38 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ---
 
+## Start Here (last updated December 31, 2026)
+
+**Where things stand:** All code is on `main`, with nothing left half-built. The game runs from the shack to the office: buy and wire servers, publish an obby, add updates, rebirth for $10,000, then make an obby or a simulator at the office.
+
+**Built most recently:**
+1. Round hardware store with parts on shelves, and detailed server and dev PC models
+2. Playing your own game, and choosing each update from three options
+3. Corkboard UI for the shack, and studio software with an old game website look for the office
+4. The town: main road, plaza, eight plots, junkyard, and furniture store (the last two are outsides only)
+5. Simulator games, both on the PC and playable
+
+**Do these first:**
+- [ ] **Save the place:** In Studio, use File → Save to Roblox. The town and other Studio builds are not in GitHub.
+- [ ] **Set the maximum players to 8** in Game Settings. It was 60, and a ninth player gets no plot.
+- [ ] **Playtest by hand.** Most recent work has only been tested by a bot in Studio. Start with the first four cards in `testing.md`. The biggest gaps are a real phone, two players together, and rejoining as an office owner or with a saved simulator.
+- [ ] **Decide if the Simulator is fun,** or if collecting coins gets tedious.
+
+**Then continue with (suggested, not approved yet):** A second rebirth, which Tycoon needs before it can unlock. Decide its price, its building, and what it gives the player before writing code.
+
+**Waiting on the user:**
+- Reference pictures for the leaderboard and donation boards. Don't build any before then.
+- Whether to remove the "some assembly required" and arrow stickers on the furniture store.
+
+**Decisions to keep:**
+- The main game loop comes first. The junkyard, furniture store insides, and balancing wait; all prices are placeholders.
+- Nothing tedious: fitting a part is one click, and single parts never break. Bugs and ratings are on hold.
+- Servers have no GPUs. Server racks start at the office.
+- Edit Studio builds directly in Studio. Don't add build scripts to this repo; Roblox version history is the backup.
+- Ask before uploading any new kind of model, because uploads are permanent.
+
+---
+
 ## Current Studio ↔ Code Contract
 
 | Item | Exact Name / Tag / Attribute | Notes |
@@ -46,7 +78,6 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 - **Built:** The shack's corkboard UI, picked by the user from drafts. `Paper.luau` holds the colors, fonts, and pieces (sheets, tape, pins, buttons), and every screen uses it. `StudioBoard.luau` is the PC screen: one board, with a second layout for small screens. `ComputerScreenController.luau` animates the photo, runs the in-world monitor, and handles actions. `PromptController.luau` draws the interaction tags. The old Home, Games, and Analytics pages and the locked Shop tile are gone; hosting problems now show on the sticky note.
 - **Built:** The office UI, which replaces the corkboard when `RebirthLevel` becomes 1. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
 - **Built:** The town, following the Map Draft tab (`map.json`) with adjusted sizes. The furniture store (no brand name; the user removed it) and junkyard are outsides only, marked as opening soon. Lawns use `LeafyGrass` because `Grass` grows blades through the paving. **Do not add leaderboard or donation boards yet:** the user rejected the first models and will send references.
-- **Needs the owner:** Set the maximum players to 8 in Game Settings. It is 60, and a ninth player would get no plot.
 - **Style warning:** The user rejected a dark dashboard with teal accents and a chunky cartoon look as AI-generated. Copy real things and avoid generic cards.
 - **Suggested later, not yet approved:** Player reviews, then more rebirths with Tycoon, Horror, and FPS games.
 
