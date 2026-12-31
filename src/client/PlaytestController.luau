@@ -16,7 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 type Session = {
 	folder: Folder,
 	course: ObbyCourse.Course,
-	version: number,
+	picks: ObbyVersions.Picks,
 	origin: CFrame,
 	returnCFrame: CFrame,
 	character: Model,
@@ -44,7 +44,7 @@ local PlaytestController = {}
 local localPlayer = Players.LocalPlayer
 local session: Session? = nil
 local starting = false
-local bestTimes: { [number]: number } = {} -- by game version, for this visit
+local bestTimes: { [string]: number } = {} -- by the updates in the course, for this visit
 
 local gui: ScreenGui? = nil
 local titleLabel: TextLabel? = nil
@@ -125,17 +125,23 @@ local function stop(goBack: boolean)
 	end
 end
 
-local function getFinish(version: number): (number, number)
-	if ObbyVersions.HasFeature(version, "crown_island") then
+local function getCourseKey(picks: ObbyVersions.Picks): string
+	local sorted = table.clone(picks)
+	table.sort(sorted)
+	return table.concat(sorted, ",")
+end
+
+local function getFinish(picks: ObbyVersions.Picks): (number, number)
+	if ObbyVersions.HasFeature(picks, "crown_island") then
 		return ObbyCourse.CROWN_X - 1.5, ObbyCourse.CROWN_Y
-	elseif ObbyVersions.HasFeature(version, "elevated_stairs") then
+	elseif ObbyVersions.HasFeature(picks, "elevated_stairs") then
 		return ObbyCourse.UPPER_X1 - 2, ObbyCourse.UPPER_Y
 	end
 	return ObbyCourse.FINISH_X0 + 3, 0
 end
 
-local function getStage(version: number, x: number): (number, number)
-	local total = if ObbyVersions.HasFeature(version, "elevated_stairs") then 5 else 3
+local function getStage(picks: ObbyVersions.Picks, x: number): (number, number)
+	local total = if ObbyVersions.HasFeature(picks, "elevated_stairs") then 5 else 3
 	local stage = if x < ObbyCourse.MOVING_X then 1
 		elseif x < ObbyCourse.MID_X1 + 3 then 2
 		elseif x < ObbyCourse.FINISH_X1 + 1 then 3
@@ -178,13 +184,13 @@ local function updateStatus(current: Session, x: number)
 	end
 	local finishedIn = current.finishedIn
 	if finishedIn then
-		label.Text = string.format("Finished in %.1fs  •  Best %.1fs", finishedIn, bestTimes[current.version])
+		label.Text = string.format("Finished in %.1fs  •  Best %.1fs", finishedIn, bestTimes[getCourseKey(current.picks)])
 		return
 	end
 	local text = string.format("%.1fs", os.clock() - current.startedAt)
 	-- The stage counter is one of the updates players buy for their game.
-	if ObbyVersions.HasFeature(current.version, "mini_menu") then
-		local stage, total = getStage(current.version, x)
+	if ObbyVersions.HasFeature(current.picks, "mini_menu") then
+		local stage, total = getStage(current.picks, x)
 		text = `Stage {stage} / {total}  •  {text}`
 	end
 	label.Text = text
@@ -255,13 +261,13 @@ local function step(current: Session)
 			* CFrame.Angles(0, clock * 1.8, 0)
 	end
 
-	local finishX, finishY = getFinish(current.version)
+	local finishX, finishY = getFinish(current.picks)
 	if not current.finishedIn and position.X >= finishX and math.abs(footY - finishY) < 1
 		and current.humanoid.FloorMaterial ~= Enum.Material.Air
 	then
 		current.finishedIn = clock
-		local best = bestTimes[current.version]
-		bestTimes[current.version] = if best then math.min(best, clock) else clock
+		local best = bestTimes[getCourseKey(current.picks)]
+		bestTimes[getCourseKey(current.picks)] = if best then math.min(best, clock) else clock
 		if againButton then
 			againButton.Text = "Play again"
 		end
@@ -271,7 +277,7 @@ local function step(current: Session)
 end
 
 -- Returns false with a reason when the player can't start right now.
-function PlaytestController.Start(version: number, title: string): (boolean, string?)
+function PlaytestController.Start(picks: ObbyVersions.Picks, title: string): (boolean, string?)
 	if session or starting then
 		return false, nil
 	end
@@ -295,8 +301,8 @@ function PlaytestController.Start(version: number, title: string): (boolean, str
 	local origin = CFrame.new(plot:GetPivot().Position + Vector3.new(-45, Config.PLAYTEST_HEIGHT, 0))
 	local current: Session = {
 		folder = folder,
-		course = ObbyCourse.Build(folder, version, origin),
-		version = version,
+		course = ObbyCourse.Build(folder, picks, origin),
+		picks = picks,
 		origin = origin,
 		returnCFrame = character:GetPivot(),
 		character = character,
@@ -324,7 +330,7 @@ function PlaytestController.Start(version: number, title: string): (boolean, str
 	end))
 
 	if titleLabel then
-		titleLabel.Text = `{title} ({ObbyVersions.FormatVersion(version)})`
+		titleLabel.Text = `{title} ({ObbyVersions.FormatVersion(#picks + 1)})`
 	end
 	if gui then
 		gui.Enabled = true

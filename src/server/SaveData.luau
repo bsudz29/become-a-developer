@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Placement = { x: number, z: number, yaw: number }
@@ -18,7 +19,7 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = { title: string, version: number, upgradeLevel: number }
+export type GameProgress = { title: string, version: number, upgradeLevel: number, picks: ObbyVersions.Picks }
 export type Profile = {
 	version: number,
 	cash: number,
@@ -38,7 +39,7 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = { title = Config.DEFAULT_GAME_TITLE, version = 0, upgradeLevel = 1 },
+		gameProgress = { title = Config.DEFAULT_GAME_TITLE, version = 0, upgradeLevel = 1, picks = {} },
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -124,7 +125,12 @@ function SaveData.Read(raw: any): Profile?
 	local profile = SaveData.New()
 	profile.cash = raw.cash
 	profile.rebirthLevel = raw.rebirthLevel
-	profile.gameProgress = { title = progress.title, version = progress.version, upgradeLevel = progress.upgradeLevel }
+	profile.gameProgress = {
+		title = progress.title,
+		version = progress.version,
+		upgradeLevel = progress.upgradeLevel,
+		picks = ObbyVersions.ReadPicks(progress.picks, progress.version),
+	}
 
 	local seenItems: { [string]: boolean } = {}
 	for _, item in raw.items do

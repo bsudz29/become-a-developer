@@ -13,6 +13,7 @@ local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlaytestController = require(script.Parent.PlaytestController)
+local UpdateChooser = require(script.Parent.UpdateChooser)
 local WiringController = require(script.Parent.WiringController)
 
 local ComputerScreenController = {}
@@ -120,7 +121,7 @@ local osFeedbackLabel: TextLabel? = nil
 -- 3D ViewportFrame preview refs
 local previewAnimConn: RBXScriptConnection? = nil
 local previewTime = 0
-local previewCourseVersion = 1
+local previewPicks: ObbyVersions.Picks = {}
 local previewSegments: { RunnerSegment } = {}
 local previewTotalDuration = 1
 local previewViewport: ViewportFrame? = nil
@@ -234,7 +235,7 @@ local function poseRunner(rig: RunnerRig, footX: number, footY: number, legSwing
 	rig.rightArm.CFrame = armPivotR * CFrame.new(0, -0.8, 0)
 end
 
-local function rebuildCourseForVersion(version: number)
+local function rebuildCourse(picks: ObbyVersions.Picks)
 	if not previewWorld then
 		return
 	end
@@ -242,19 +243,19 @@ local function rebuildCourseForVersion(version: number)
 		child:Destroy()
 	end
 
-	local course = ObbyCourse.Build(previewWorld, version)
+	local course = ObbyCourse.Build(previewWorld, picks)
 	movingPart = course.moving
 	laserPart = course.laser
 	checkpointFlagPart = course.checkpointFlag
 	spinnerPart = course.spinner
 	crownPart = course.crown
-	previewCourseVersion = version
+	previewPicks = picks
 
-	local hasMoving = ObbyVersions.HasFeature(version, "moving_platform")
-	local hasLaser = ObbyVersions.HasFeature(version, "laser_bar")
-	local hasStairs = ObbyVersions.HasFeature(version, "elevated_stairs")
-	local hasSpinner = ObbyVersions.HasFeature(version, "spinner_hazard")
-	local hasCrown = ObbyVersions.HasFeature(version, "crown_island")
+	local hasMoving = ObbyVersions.HasFeature(picks, "moving_platform")
+	local hasLaser = ObbyVersions.HasFeature(picks, "laser_bar")
+	local hasStairs = ObbyVersions.HasFeature(picks, "elevated_stairs")
+	local hasSpinner = ObbyVersions.HasFeature(picks, "spinner_hazard")
+	local hasCrown = ObbyVersions.HasFeature(picks, "crown_island")
 
 	-- Build exact synchronized movement timeline from the platform edges
 	local segs: { RunnerSegment } = {
@@ -325,7 +326,7 @@ local function startPreviewAnimation()
 			return
 		end
 
-		local speedMult = if ObbyVersions.HasFeature(previewCourseVersion, "speed_pad") then 1.22 else 1.0
+		local speedMult = if ObbyVersions.HasFeature(previewPicks, "speed_pad") then 1.22 else 1.0
 		previewTime = (previewTime + dt * speedMult) % previewTotalDuration
 
 		local elapsed = previewTime
@@ -389,13 +390,13 @@ local function startPreviewAnimation()
 		end
 
 		-- Smooth 3/4 following camera that pulls back slightly as course expands upward
-		local extraDist = if ObbyVersions.HasFeature(previewCourseVersion, "elevated_stairs") then 4.5 else 0
+		local extraDist = if ObbyVersions.HasFeature(previewPicks, "elevated_stairs") then 4.5 else 0
 		local desiredPos = Vector3.new(x + 2.5, y + 7.5, 22 + extraDist)
 		previewCameraPos = previewCameraPos:Lerp(desiredPos, math.min(1, dt * 6))
 		previewCamera.CFrame = CFrame.lookAt(previewCameraPos, Vector3.new(x + 1.5, y + 2.4, 0))
 
 		if miniStageLabel and miniMenuBar and miniMenuBar.Visible then
-			local totalStages = if ObbyVersions.HasFeature(previewCourseVersion, "elevated_stairs") then 5 else 3
+			local totalStages = if ObbyVersions.HasFeature(previewPicks, "elevated_stairs") then 5 else 3
 			miniStageLabel.Text = `Stage {math.min(totalStages, activeSeg.stageNum)} / {totalStages}`
 		end
 
@@ -405,25 +406,27 @@ local function startPreviewAnimation()
 	end)
 end
 
-local function refreshObbyPreviewFeatures(version: number, isNewUpgrade: boolean)
-	rebuildCourseForVersion(version)
+local function refreshObbyPreviewFeatures(picks: ObbyVersions.Picks, isNewUpgrade: boolean)
+	rebuildCourse(picks)
 
 	if miniMenuBar then
-		miniMenuBar.Visible = ObbyVersions.HasFeature(version, "mini_menu")
+		miniMenuBar.Visible = ObbyVersions.HasFeature(picks, "mini_menu")
 	end
 
-	local latestFeature = ObbyVersions.GetFeatureForVersion(version)
+	local latestFeature = ObbyVersions.GetLatestFeature(picks)
 	if previewNewBadge then
 		local prefix = if isNewUpgrade then "Added in" else "Latest:"
-		previewNewBadge.Text = ` {prefix} {ObbyVersions.FormatVersion(version)} — {latestFeature.name} `
+		previewNewBadge.Text = ` {prefix} {ObbyVersions.FormatVersion(#picks + 1)} — {latestFeature.name} `
 	end
 	if previewExpansionLabel then
 		previewExpansionLabel.Text = ` Expansion: {latestFeature.expansion} `
 	end
 	if previewFeatureList then
 		local names: { string } = {}
-		for _, feature in ObbyVersions.GetUnlockedFeatures(version) do
-			table.insert(names, feature.name)
+		for _, feature in ObbyVersions.Features do
+			if ObbyVersions.HasFeature(picks, feature.id) then
+				table.insert(names, feature.name)
+			end
 		end
 		previewFeatureList.Text = `Included: {table.concat(names, "  •  ")}`
 	end
@@ -592,7 +595,6 @@ local function refreshUI()
 			else "0 (wire Ethernet)"
 	end
 
-	local nextFeature = ObbyVersions.GetNextFeature(snapshot.version)
 	local updateLeft = snapshot.updateSecondsLeft
 	local needsRam = snapshot.version + 1 > snapshot.maxVersion
 	local canUpdate = not actionBusy and not updateLeft and not needsRam and snapshot.hasPoweredComputer and snapshot.cash >= snapshot.updateCost
@@ -613,13 +615,17 @@ local function refreshUI()
 		osUpdateCostLabel.TextColor3 = if snapshot.cash >= snapshot.updateCost then INK_TEXT else RED_BTN
 	end
 	if osNextFeatureLabel then
-		osNextFeatureLabel.Text = `Next ({ObbyVersions.FormatVersion(snapshot.version + 1)}): {nextFeature.name} — {nextFeature.summary}`
+		local building = if snapshot.buildingId then ObbyVersions.GetFeature(snapshot.buildingId) else nil
+		osNextFeatureLabel.Text = if building
+			then `Building: {building.name} ({ObbyVersions.FormatBonus(building)})`
+			else "Choose what to add next. Each update brings more players or more cash per player."
 	end
+	UpdateChooser.Refresh(snapshot.picks, snapshot.updateCost, canUpdate)
 
 	local isNewUpgrade = lastPreviewVersion ~= -1 and snapshot.version > lastPreviewVersion
 	if snapshot.version ~= lastPreviewVersion then
 		lastPreviewVersion = snapshot.version
-		refreshObbyPreviewFeatures(snapshot.version, isNewUpgrade)
+		refreshObbyPreviewFeatures(snapshot.picks, isNewUpgrade)
 	end
 
 	if isOSOpen and activePage == "Obby" then
@@ -661,6 +667,7 @@ local function setDesktopPage(page: DesktopPage)
 	if osWindowBounds then
 		osWindowBounds.MaxSize = if page == "Obby" then Vector2.new(math.huge, math.huge) else Vector2.new(720, 360)
 	end
+	UpdateChooser.SetOpen(false)
 	if osBackButton then
 		osBackButton.Visible = page ~= "Home"
 	end
@@ -681,7 +688,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult)
 	if not ok then
 		setFeedback(`{label} failed. Try again.`, true)
 	elseif result.ok then
-		setFeedback(`{label} saved.`, false)
+		setFeedback(if label == "Update" then "Update started." else `{label} saved.`, false)
 	else
 		setFeedback(result.error or `{label} failed.`, true)
 	end
@@ -1059,7 +1066,7 @@ local function buildObbyPreviewStage(parent: Frame)
 	listLbl.Parent = parent
 	previewFeatureList = listLbl
 
-	rebuildCourseForVersion(1)
+	rebuildCourse({})
 end
 
 local function buildDesktopOS()
@@ -1424,9 +1431,7 @@ local function buildDesktopOS()
 	updateBtn.Parent = rightPane
 	addStroke(updateBtn, Color3.fromRGB(28, 62, 98), 1)
 	updateBtn.Activated:Connect(function()
-		invokeAction("Update", function()
-			return Remotes.Get().ReleaseUpdate:InvokeServer() :: Types.ActionResult
-		end)
+		UpdateChooser.SetOpen(true)
 	end)
 	osUpdateBtn = updateBtn
 
@@ -1447,7 +1452,7 @@ local function buildDesktopOS()
 		if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 			return
 		end
-		local started, problem = PlaytestController.Start(snapshot.version, snapshot.gameTitle)
+		local started, problem = PlaytestController.Start(snapshot.picks, snapshot.gameTitle)
 		if started then
 			setOSOpen(false)
 		elseif problem then
@@ -1481,6 +1486,11 @@ local function buildDesktopOS()
 	feedback.Parent = rightPane
 	osFeedbackLabel = feedback
 
+	UpdateChooser.Mount(pub, function(featureId: string)
+		invokeAction("Update", function()
+			return Remotes.Get().ReleaseUpdate:InvokeServer(featureId) :: Types.ActionResult
+		end)
+	end)
 	osPubPage = pub
 	osGui = gui
 end

@@ -47,6 +47,7 @@ export type HostingSnapshot = {
 	hasPoweredComputer: boolean,
 	gameTitle: string,
 	version: number,
+	picks: { string }, -- chosen update IDs, oldest first (see ObbyVersions)
 	upgradeLevel: number,
 	updateCost: number,
 	activePlayers: number,
@@ -58,6 +59,7 @@ export type HostingSnapshot = {
 	cashPerTick: number,
 	maxVersion: number, -- highest version the PC's RAM can build
 	updateSecondsLeft: number?, -- set while an update is being built
+	buildingId: string?, -- the update being built
 }
 
 export type CarriedItemSnapshot = {

@@ -61,14 +61,14 @@ function ObbyCourse.MakePart(
 	return part
 end
 
--- Builds every stage unlocked by `version`. Platforms are solid only when `origin` is given, for a course players run.
-function ObbyCourse.Build(parent: Instance, version: number, origin: CFrame?): Course
+-- Builds every stage the player has chosen. Platforms are solid only when `origin` is given, for a course players run.
+function ObbyCourse.Build(parent: Instance, picks: ObbyVersions.Picks, origin: CFrame?): Course
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
 	local course: Course = {}
 
 	local function has(id: string): boolean
-		return ObbyVersions.HasFeature(version, id)
+		return ObbyVersions.HasFeature(picks, id)
 	end
 	local function part(name: string, size: Vector3, position: Vector3, color: Color3, material: Enum.Material?): Part
 		return ObbyCourse.MakePart(parent, name, size, base * CFrame.new(position), color, material)

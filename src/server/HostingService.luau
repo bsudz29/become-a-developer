@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.Parent.BuildService)
@@ -18,6 +19,7 @@ type PlayerHostingState = {
 	hasPoweredComputer: boolean,
 	gameTitle: string,
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
+	picks: ObbyVersions.Picks,
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
@@ -28,6 +30,7 @@ type PlayerHostingState = {
 	nextViralAllowedAt: number,
 	lastCashPerTick: number,
 	updateEndsAt: number?, -- os.clock() time; the update is already paid for
+	buildingId: string?,
 }
 
 local HostingService = {}
@@ -43,6 +46,7 @@ local function newState(): PlayerHostingState
 		hasPoweredComputer = false,
 		gameTitle = Config.DEFAULT_GAME_TITLE,
 		version = 0,
+		picks = {},
 		upgradeLevel = 1,
 		activePlayers = 0,
 		queuedPlayers = 0,
@@ -65,8 +69,7 @@ local function getUpdateCost(state: PlayerHostingState): number
 end
 
 local function getCashPerPlayer(state: PlayerHostingState): number
-	-- Single Update Game progression also boosts revenue/player every 2 updates
-	local updateBonus = math.floor(math.max(0, state.version - 1) / 2)
+	local _, updateBonus = ObbyVersions.GetBonuses(state.picks)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
 	return Config.CASH_PER_PLAYER_PER_TICK + updateBonus + upgradeBonus
 end
@@ -123,6 +126,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		hasPoweredComputer = state.hasPoweredComputer,
 		gameTitle = state.gameTitle,
 		version = state.version,
+		picks = state.picks,
 		upgradeLevel = state.upgradeLevel,
 		updateCost = getUpdateCost(state),
 		activePlayers = state.activePlayers,
@@ -134,6 +138,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		cashPerTick = state.lastCashPerTick,
 		maxVersion = BuildService.GetPcStats(player).maxVersion,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
+		buildingId = state.buildingId,
 	}
 end
 
@@ -235,6 +240,7 @@ local function handlePublishGame(player: Player, rawTitle: any): Types.ActionRes
 		state.hasPublishedGame = true
 		state.gameTitle = title
 		state.version = 1
+		state.picks = {}
 		state.upgradeLevel = 1
 		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
 		-- Seed initial demand so players immediately see NPCs arriving/queueing
@@ -255,7 +261,11 @@ local function finishUpdate(player: Player, state: PlayerHostingState)
 	if hostingByUserId[player.UserId] ~= state then
 		return -- The player left or rebirthed while it was building.
 	end
+	if state.buildingId then
+		table.insert(state.picks, state.buildingId)
+	end
 	state.updateEndsAt = nil
+	state.buildingId = nil
 	state.version += 1
 	-- Updates draw a small burst of new players immediately
 	local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
@@ -271,7 +281,7 @@ local function finishUpdate(player: Player, state: PlayerHostingState)
 	end
 end
 
-local function handleReleaseUpdate(player: Player): Types.ActionResult
+local function handleReleaseUpdate(player: Player, featureId: any): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
 		if not state.hasPublishedGame then
 			return { ok = false, error = "Publish your game first." }
@@ -279,6 +289,9 @@ local function handleReleaseUpdate(player: Player): Types.ActionResult
 
 		if state.updateEndsAt then
 			return { ok = false, error = "Your update is still being built." }
+		end
+		if typeof(featureId) ~= "string" or not ObbyVersions.IsOffered(state.picks, featureId) then
+			return { ok = false, error = "Choose one of the updates on offer." }
 		end
 		local pc = BuildService.GetPcStats(player)
 		if state.version + 1 > pc.maxVersion then
@@ -290,6 +303,7 @@ local function handleReleaseUpdate(player: Player): Types.ActionResult
 			return { ok = false, error = `Need ${cost} to release an update.` }
 		end
 
+		state.buildingId = featureId
 		state.updateEndsAt = os.clock() + pc.updateSeconds
 		task.delay(pc.updateSeconds, finishUpdate, player, state)
 		broadcast(player)
@@ -303,7 +317,7 @@ local function stepPlayer(player: Player, now: number)
 		return
 	end
 
-	local updateBonus = math.max(0, state.version - 1) * Config.DEMAND_BONUS_PER_UPDATE
+	local updateBonus = ObbyVersions.GetBonuses(state.picks)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
 
 	if state.isViral and now >= state.viralEndsAt then
@@ -360,8 +374,13 @@ end
 -- An update that is still building is already paid for, so it saves as finished.
 function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 	local state = hostingByUserId[player.UserId] or newState()
+	local picks = table.clone(state.picks)
+	if state.buildingId then
+		table.insert(picks, state.buildingId)
+	end
 	return {
 		title = state.gameTitle,
+		picks = picks,
 		version = if state.updateEndsAt then state.version + 1 else state.version,
 		upgradeLevel = state.upgradeLevel,
 	}
@@ -371,6 +390,7 @@ function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgr
 	local state = newState()
 	state.gameTitle = progress.title
 	state.version = progress.version
+	state.picks = table.clone(progress.picks)
 	state.upgradeLevel = progress.upgradeLevel
 	state.hasPublishedGame = progress.version > 0
 	if state.hasPublishedGame then
