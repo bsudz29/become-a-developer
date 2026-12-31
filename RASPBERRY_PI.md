@@ -122,6 +122,48 @@ Share that HTTPS link + your `BOARD_PASSWORD` with your friend. They open it in 
 
 ---
 
+## 5. Optional: Auto-post new URLs + password to a private Discord channel
+
+1. In your private Discord channel: **Channel Settings → Integrations → Webhooks → New Webhook → Copy Webhook URL**.
+2. Create `/etc/systemd/system/dev-board-notifier.service` (keep your real webhook URL and password only in this local file, never in Git):
+
+```bash
+sudo tee /etc/systemd/system/dev-board-notifier.service > /dev/null <<'EOF'
+[Unit]
+Description=Discord Notifier for Dev Board Tunnel URL
+After=network-online.target dev-board-tunnel.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+SupplementaryGroups=systemd-journal
+Environment=DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/REPLACE_ME
+Environment=BOARD_PASSWORD=change-this-to-a-strong-passcode
+ExecStart=/usr/bin/python3 /home/pi/become-a-developer/notify_tunnel.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now dev-board-notifier.service
+```
+
+Whenever `dev-board-tunnel.service` restarts with a new link, it posts:
+
+```text
+**New URL**
+https://example-words.trycloudflare.com
+Password: `your-passcode`
+```
+
+*(Omit `Environment=BOARD_PASSWORD=...` if you prefer pinning the password once instead of posting it on every restart.)*
+
+---
+
 ## Handy maintenance commands
 
 ```bash
