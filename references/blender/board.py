@@ -4,7 +4,7 @@ blk=mat('blk','#1c1e21',.55,0,.25); blk2=mat('blk2','#2a2d31',.45,0,.2); ivory=m
 hole=mat('hole','#08090a',.8); blue=mat('blue','#24599c',.42,0,.12); chip=mat('chip','#191a1c',.62,0,.3); solder=mat('solder','#c9ced3',.25,1); tan=mat('tan','#a8875a',.6); smd=mat('smd','#3a3b3d',.5); ferr=mat('ferr','#55595e',.55,.4,.3); capb=mat('capb','#2b3a52',.4); red=mat('red','#a83a32',.42,0,.12); usb=mat('usb','#2c67b8',.45); g1=mat('ledg','#66d98a',.3); a1=mat('leda','#f0b050',.3); jb=mat('jb','#5aa0d8',.4); jg=mat('jg','#6cc06a',.4); jp=mat('jp','#e58aa6',.4)
 def quad(name,w,h,top,z,maps):
     a=Asset(name); m=mat(name+'p','#ffffff',maps=maps); e=mat(name+'edge','#1d3a2a',.6)
-    a.decal(0,top-h/2,z,w,h,m); a.box(0,top-h/2,z-.031,w,h,.06,e); return a
+    a.decal(0,top-h/2,z,w,h,m); a.box(0,top-h/2,z-.0185,w,h,.035,e); return a
 def screw(a,x,y,z,r=.028):
     a.cyl(x,y,z+.006,r,.012,steel,n=16,bev=.003); a.box(x,y,z+.0125,r*1.2,.006,.002,hole); a.box(x,y,z+.0125,.006,r*1.2,.002,hole)
 def dimm(a,x,y,z,body,clip,L=.9):
@@ -81,6 +81,42 @@ def socket(a,x,y,z,pin):
     a.tube([(x+.262,y-.2,z+.04),(x+.262,y+.0,z+.045),(x+.262,y+.2,z+.05),(x+.285,y+.235,z+.055)],.008,steel); a.box(x+.262,y-.215,z+.03,.04,.05,.05,steel,.006); a.box(x+.262,y+.1,z+.04,.03,.02,.05,pin,.004)
     for sx in (-1,1):
         for sy in (-1,1): a.cyl(x+sx*.225,y+sy*.225,z+.052,.018,.012,steeld,n=6)
+def shell(a,x,y,z,d,w,h,m,t=.009,back=.075): # open metal box facing -X with a real recess
+    for s in (-1,1): a.box(x,y+s*(w/2-t/2),z+h/2,d,t,h,m,.002)
+    for s in (0,1): a.box(x,y,z+(h-t/2 if s else t/2),d,w-t*2,t,m,.002)
+    a.box(x+back/2,y,z+h/2,d-back,w-t*2,h-t*2,hole)
+    return x-d/2
+def io_parts():
+    a=Asset('srv_io'); z=.06; d=.14; x=-.65
+    for y in (.64,.5): # stacked USB pairs
+        X=shell(a,x,y,z,d,.125,.16,steel); a.box(x-.01,y,z+.08,d-.02,.107,.016,steel,.002)
+        for zz in (.04,.115):
+            a.box(X+.045,y,z+zz+.012,.07,.088,.014,usb,.002)
+            for i in range(4): a.box(X+.032,y-.03+i*.02,z+zz+.004,.04,.009,.003,gold)
+            for i in range(5): a.box(X+.058,y-.032+i*.016,z+zz+.0035,.012,.006,.004,gold)
+            for s in (-1,1): a.box(X+.018,y+s*.03,z+zz-.0245,.034,.016,.005,steeld,.001,Matrix.Rotation(-.12,4,'Y'))
+    y=.35; X=x-d/2 # Ethernet: stepped mouth, sprung contacts, lights
+    for s in (-1,1):
+        a.box(x,y+s*.0625,z+.08,d,.015,.16,steel,.003); a.box(X+.03,y+s*.0385,z+.122,.056,.033,.02,blk,.001)
+        a.box(X+.004,y+s*.0425,z+.142,.014,.024,.016,g1 if s<0 else a1,.002)
+    a.box(x,y,z+.156,d,.11,.008,steel,.002); a.box(x,y,z+.008,d,.11,.016,blk,.001); a.box(X+.03,y,z+.142,.056,.058,.02,blk,.001); a.box(x+.045,y,z+.08,d-.09,.11,.144,hole)
+    for i in range(8): a.box(X+.05,y-.035+i*.01,z+.034,.07,.0045,.004,gold,0,Matrix.Rotation(-.5,4,'Y'))
+    for i in range(9): a.box(X+.045,y-.04+i*.01,z+.02,.07,.002,.012,blk)
+    y=.195 # video: flange, D-shaped shell, 15 holes, two hex posts
+    a.box(x+.01,y,z+.075,d-.02,.165,.15,steeld,.004); a.box(X+.006,y,z+.075,.012,.17,.15,steel,.004)
+    def dee(X0,w,h,dep,m,sl=.012):
+        t=bmesh.new(); P=[(-w/2+sl,-h/2),(w/2-sl,-h/2),(w/2,h/2),(-w/2,h/2)]; A=[t.verts.new((-dep/2,p,q)) for p,q in P]; B=[t.verts.new((dep/2,p,q)) for p,q in P]
+        t.faces.new(A[::-1]); t.faces.new(B)
+        for i in range(4): t.faces.new((A[i],A[(i+1)%4],B[(i+1)%4],B[i]))
+        bmesh.ops.recalc_face_normals(t,faces=t.faces); bmesh.ops.bevel(t,geom=[e for e in t.edges if abs((e.verts[0].co-e.verts[1].co).x)>dep*.9],offset=.008,segments=3,affect='EDGES'); a._add(t,m,Matrix.Translation((X0,y,z+.075)))
+    dee(X-.008,.108,.068,.026,steel); dee(X-.0095,.098,.058,.026,usb)
+    for r in range(3):
+        for i in range(5): a.cyl(X-.0227,y-.034+i*.0165+(r%2)*.004,z+.092-r*.017,.0048,.001,hole,'x',10)
+    for s in (-1,1): a.cyl(X-.01,y+s*.07,z+.075,.0125,.022,steeld,'x',6,bev=.002); a.cyl(X-.0212,y+s*.07,z+.075,.006,.001,hole,'x',10)
+    for i,m in enumerate((jb,jg,jp)): # sound jacks with real holes
+        y=.08-i*.075; h=.09
+        a.box(x+.02,y,z+h/2,d-.04,.07,h,blk,.004); a.ring(X+.014,y,z+.047,.031,.0135,.03,m,28,'x'); a.ring(X-.003,y,z+.047,.0165,.0125,.006,gold,24,'x'); a.box(X+.026,y,z+h/2,.012,.07,h,blk,.004); a.cyl(X+.0195,y,z+.047,.0133,.002,hole,'x',20)
+    return a
 def lots(a,z,seed,W,t,b,avoid,n):
     r=random.Random(seed); c=0
     while c<n:
@@ -96,8 +132,6 @@ def server_parts():
     for i in range(7): cap(a,-.46+i*.07,-.005,z)
     for i in range(4): cap(a,.455,.62-i*.07,z,.022,.075); 
     atx(a,.63,.36,z,12,ivory); atx(a,-.42,.765,z,2,blk,4,.036)
-    usbs(a,-.65,.64,z,.13); usbs(a,-.65,.5,z,.13); rj45(a,-.65,.35,z,.14); a.box(-.65,.195,z+.07,.13,.15,.14,steel,.005); a.box(-.7155,.195,z+.07,.003,.12,.055,usb)
-    for i,m in enumerate((jb,jg,jp)): jack(a,-.65,.08-i*.075,z,.12,m)
     pcie(a,-.2,-.215,z,.6,blk,white); pcie(a,-.22,-.58,z,.52,blk,white); m2(a,-.19,-.38,z,.655 if 0 else .61)
     sink(a,.36,-.555,z,.27,.17,.075,alu,8,'x'); 
     a.cyl(-.41,-.4,z+.012,.082,.024,blk,n=28); a.cyl(-.41,-.4,z+.032,.066,.022,steel,n=32,bev=.005); a.box(-.41,-.4,z+.044,.05,.007,.002,steeld); a.box(-.41,-.4,z+.044,.007,.05,.002,steeld); a.box(-.41,-.32,z+.03,.04,.012,.05,steel,.003)
@@ -140,11 +174,11 @@ def ram(name,D,L,lab,chips,pcbh,style=None):
     return a
 if __name__=='__main__':
     objs=[]
-    b=quad('srv_pcb',1.4,1.5,.83,.06,f'{OUT}/srv').build(); parts=server_parts().build()
+    b=quad('srv_pcb',1.4,1.5,.83,.06,f'{OUT}/srv').build(); parts=server_parts().build(); io=io_parts().build()
     r=ram('srv_ram',.3,.86,'lab_srv.png',9,'#17573c').build(); r.location=(3,0,0)
-    print('TRIS',{o.name:o['tris'] for o in (b,parts,r)})
-    m1=bake(b,2048,False); m2_=bake(parts,2048); m3=bake(r,1024)
-    apply(b,m1); apply(parts,m2_); apply(r,m3)
+    print('TRIS',{o.name:o['tris'] for o in (b,parts,io,r)})
+    m1=bake(b,2048,False); m2_=bake(parts,2048); m3=bake(r,1024); m4=bake(io,1024,ao=.9)
+    apply(b,m1); apply(parts,m2_); apply(r,m3); apply(io,m4)
     bpy.ops.wm.save_as_mainfile(filepath=f'{OUT}/stage1.blend')
     for x in (.17,.35):
         c=r.copy(); sc.collection.objects.link(c); c.location=(x,.3,.06)
