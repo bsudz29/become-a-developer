@@ -25,7 +25,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 ## Systems & Mechanics
 
 - [ ] **Modular buildable server racks:** Empty rack chassis (`4U` / `8U` / `12U`) where players snap in Compute Blades, Cooling Fans, UPS Batteries, and Top-of-Rack Switches with light adjacency/hot-aisle bonuses distinct from *Build an AI* (feeds into the power/heat system below).
-- [ ] **Physical CPU, GPU & RAM slots:** Let players physically install CPU, GPU, and RAM upgrades into labeled PC slots and apply their benefits while developing.
 - [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Include active chaos emergencies: overheating servers (red LEDs, smoke, cooling or compressed-air fix), tripped wall breakers during viral spikes, and server-wide **thunderstorms** (rain on roof, flickering lights, outage risk). Offer two backup paths: **gas-powered generators** (cheap burst power, need **fuel refills**) vs. **solar panels + battery banks** (higher upfront cost, silent, charge in daylight to ride out storms/nights).
 - [ ] **Repair bench (save broken parts):** Haul broken or junkyard-fried hardware to a studio workbench for a quick mini-fix instead of throwing it out and rebuying replacements.
 - [ ] **Recurring dev events:** Periodic server-wide events (*Game Jam Weekend*, *Summer Surge*, *Holiday Event*) with boosted demand or limited-time trophies.

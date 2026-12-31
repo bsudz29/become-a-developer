@@ -31,3 +31,10 @@ Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here f
 ## Gameplay Mechanics
 
 <!-- Paste core loop, progression, interaction, combat, economy, and game-feel inspiration here. -->
+
+### Build an AI: PC Building
+- **Link:** <https://www.tiktok.com/t/ZPF7QDwCs/>
+- **Source:** TikTok
+- **Summary:** A player builds a third PC, then swaps in a better GPU and power supply to raise income.
+- **Breakdown & Implementation Ideas:** See the [PC & Server Building Plan](pc-server-building.md).
+- **Status:** Planned
