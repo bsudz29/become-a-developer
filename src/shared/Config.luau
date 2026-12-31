@@ -75,8 +75,6 @@ local Config = {
 	UPDATE_COST_STEP = 900,
 	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },
 	DEMAND_BONUS_PER_UPDATE = 1,
-	BASE_UPGRADE_COST = 35,
-	UPGRADE_COST_STEP = 30,
 	CASH_BONUS_PER_UPGRADE = 1,
 
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)

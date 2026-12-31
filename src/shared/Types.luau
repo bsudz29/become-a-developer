@@ -49,7 +49,6 @@ export type HostingSnapshot = {
 	version: number,
 	upgradeLevel: number,
 	updateCost: number,
-	upgradeCost: number,
 	activePlayers: number,
 	queuedPlayers: number,
 	totalCapacity: number,

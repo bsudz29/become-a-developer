@@ -61,11 +61,6 @@ local function getUpdateCost(state: PlayerHostingState): number
 	return costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
 end
 
-local function getUpgradeCost(state: PlayerHostingState): number
-	local upgradesApplied = math.max(0, state.upgradeLevel - 1)
-	return Config.BASE_UPGRADE_COST + upgradesApplied * Config.UPGRADE_COST_STEP
-end
-
 local function getCashPerPlayer(state: PlayerHostingState): number
 	-- Single Update Game progression also boosts revenue/player every 2 updates
 	local updateBonus = math.floor(math.max(0, state.version - 1) / 2)
@@ -127,7 +122,6 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		version = state.version,
 		upgradeLevel = state.upgradeLevel,
 		updateCost = getUpdateCost(state),
-		upgradeCost = getUpgradeCost(state),
 		activePlayers = state.activePlayers,
 		queuedPlayers = state.queuedPlayers,
 		totalCapacity = state.totalCapacity,
@@ -281,25 +275,6 @@ local function handleReleaseUpdate(player: Player): Types.ActionResult
 	end)
 end
 
-local function handleUpgradeGame(player: Player): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
-
-		local cost = getUpgradeCost(state)
-		if not EconomyService.TrySpend(player, cost) then
-			return { ok = false, error = `Need ${cost} to upgrade your game.` }
-		end
-
-		state.upgradeLevel += 1
-		state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
-		broadcast(player)
-
-		return { ok = true }
-	end)
-end
-
 local function stepPlayer(player: Player, now: number)
 	local state = hostingByUserId[player.UserId]
 	if not state or not state.hasPublishedGame then
@@ -396,7 +371,6 @@ function HostingService.Init()
 	local remotes = Remotes.Get()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
-	remotes.UpgradeGame.OnServerInvoke = handleUpgradeGame
 	remotes.GetHostingState.OnServerInvoke = function(player: Player): Types.HostingSnapshot
 		return HostingService.GetSnapshot(player)
 	end
