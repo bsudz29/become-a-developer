@@ -18,7 +18,9 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 - [ ] **Modular buildable server racks:** Empty rack chassis (`4U` / `8U` / `12U`) where players snap in Compute Blades, Cooling Fans, UPS Batteries, and Top-of-Rack Switches with light adjacency/hot-aisle bonuses distinct from *Build an AI* (feeds into the power/heat system below).
 - [ ] **Physical CPU, GPU & RAM slots:** Let players physically install CPU, GPU, and RAM upgrades into labeled PC slots and apply their benefits while developing.
-- [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Give clear visual feedback to trace a tripped breaker or overheated server.
+- [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Include active chaos emergencies: overheating servers (red LEDs, smoke, cooling or compressed-air fix) and tripped wall breakers during viral spikes (flip back on before players leave).
+- [ ] **DDoS / bug wave mini-game:** Random traffic or bug attack event cleared through a quick terminal mini-game on the PC before active players leave.
+- [ ] **Famous YouTuber review event:** Random creator "plays" or "reviews" your game with an announcement/notification, kicking off a multi-minute viral buff that spikes demand (and puts pressure on your servers, power, and cooling).
 
 ## Backlog / Ideas
 
@@ -34,6 +36,10 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Game Pass — Fast Carry / Sprint:** Movement speed QOL upgrade for walking hardware between the store and your plot.
 - [ ] **Game Pass — Studio Decor Pack:** Neon wall signs, LED strips, plants, posters, gaming chairs, and extra layout props.
 - [ ] **Game Pass — VIP Founder Pack:** Custom studio nameplate frame, exclusive monitor wallpaper, golden potato desk trophy, and a slight queue/demand perk.
+- [ ] **Dev Product — Front-Page Boost:** Triggers a personal viral hype spike for pushing leaderboards or recording videos.
+- [ ] **Dev Product — Server-Wide Stream Raid:** Triggers a viral hype event for everyone in the server to reward social play and group spending.
+- [ ] **Dev Product — Tier-Scaled Cash Packs:** Cash bundles scaled to the player's current studio tier so they stay useful late game without breaking early pacing.
+- [ ] **Dev Product — 15-Min Overclock:** Short-duration boost to development speed and hosting revenue.
 
 ---
 
