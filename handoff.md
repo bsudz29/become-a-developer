@@ -50,12 +50,22 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - `WiringService.SetServerState(player, deviceId, slotCapacity, bootProblem?)` updates slots live. A `bootProblem` such as "No CPU installed" keeps the server offline and becomes its status text. Nothing calls it yet.
 - `SaveData.Item.location` is `Carried`, `Placed`, `Crate`, `Shelf`, or `Installed` (with `machineId` and `slotId`). `StoreService` saves and restores all five, but only `Carried` and `Placed` have gameplay so far.
 
-**Next — Step 2, the first hand-built server:**
-1. `src/shared/PartsCatalog.luau`: Basic server parts from section 3 of the plan.
-2. `src/shared/BuildRules.luau`: slots, fit rules, watts, and boot check as pure functions.
-3. `src/server/BuildService.luau`: install and remove parts with server-side checks. After loading, restore installed parts and call `SetServerState`.
-4. Shopping crate in `StoreService`, then `src/client/BuildController.luau` for ghosts and one-click fit.
-5. Builder: gray-box part models and slots, using the Studio contract in section 7 of the plan.
+**Step 2 — First hand-built server (in progress):**
+- [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox. Nothing in the game uses them yet.
+- [ ] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving.
+- [ ] 2c. Shopping crate in `StoreService`.
+- [ ] 2d. `src/client/BuildController.luau`: ghost slots and one-click fit.
+- [ ] 2e. Builder: gray-box part models and slots, using the Studio contract in section 7 of the plan.
+- [ ] 2f. Playtest before starting step 3.
+
+**Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
+
+**Notes for 2b:**
+- `BuildRules.CanInstall`, `CanRemove`, and `Evaluate` are pure. The server must run them itself and also check ownership, distance, and that the machine is off. The client sends only machine, part, and slot IDs.
+- Send results to wiring with `WiringService.SetServerState(player, machineId, status.playerSlots, status.bootProblem)`. When the machine is switched off, pass "Powered off" as the problem.
+- `StoreService` looks items up in `Catalog` only. Teach it about `PartsCatalog`: place the chassis as a `Server` device, and keep loose parts out of `carryNextItem`.
+- On load: place machines, attach items whose location is `Installed`, call `SetServerState`, then restore cables. If a machine or slot is missing, move the part to `Shelf`.
+- The save has no field for the machine's power switch yet. Add an optional one, and default to on.
 
 ---
 
