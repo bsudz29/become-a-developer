@@ -9,21 +9,24 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Rebirth-unlocked game genres:** Tie into Studio rebirth progression to unlock new game types (`Obby` → `Simulator` → `Tycoon` → `Horror` → `FPS`) with rotating trending hype bonuses.
 - [ ] **Playtest bonuses & update bugs:** Let players jump into a quick playable version of their own game (starting with the obby). Updates carry a small chance to ship with a bug that trims satisfaction until caught via playtest or a quick hotfix; completing a playtest grants flat coins plus a temporary "QA Verified" demand/rating buff (matching each genre later).
 - [ ] **Junkyard / used parts bargain bin:** Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
+- [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
 
 ## UI & UX
 
 - [ ] **Live Dashboard, Visit Plaques & Creator Hub Analytics:** Doorway-visible TV showing live CCU & cash/sec, framed wall milestone plaques (`100`, `1K`, `100K`, `1M Visits`), plus a Roblox Creator Hub–style analytics dashboard inside the PC OS tracking all games you developed (visits, CCU, revenue, ratings, and update history).
 - [ ] **NPC reviews & comment feed:** Short funny player reviews inside the PC OS (*"plz add checkpoint"*, *"laggy server 2/5"*, *"goated obby 5/5"*) that subtly hint at what to upgrade or fix next.
 - [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
-
 - [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips/trays and a cleanliness bonus *(build after the anti-clip & detail pass in `planned.md`)*.
 - [ ] **Leaderboards outside hardware store:** Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
+- [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
 
 ## Systems & Mechanics
 
 - [ ] **Modular buildable server racks:** Empty rack chassis (`4U` / `8U` / `12U`) where players snap in Compute Blades, Cooling Fans, UPS Batteries, and Top-of-Rack Switches with light adjacency/hot-aisle bonuses distinct from *Build an AI* (feeds into the power/heat system below).
 - [ ] **Physical CPU, GPU & RAM slots:** Let players physically install CPU, GPU, and RAM upgrades into labeled PC slots and apply their benefits while developing.
-- [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Include active chaos emergencies: overheating servers (red LEDs, smoke, cooling or compressed-air fix) and tripped wall breakers during viral spikes (flip back on before players leave).
+- [ ] **Power budgets, heat & backup power:** Add power budgets, heat, and backup power after the hosting & layout loop feels solid. Include active chaos emergencies: overheating servers (red LEDs, smoke, cooling or compressed-air fix), tripped wall breakers during viral spikes, and server-wide **thunderstorms** (rain on roof, flickering lights, outage risk). Offer two backup paths: **gas-powered generators** (cheap burst power, need **fuel refills**) vs. **solar panels + battery banks** (higher upfront cost, silent, charge in daylight to ride out storms/nights).
+- [ ] **Repair bench (save broken parts):** Haul broken or junkyard-fried hardware to a studio workbench for a quick mini-fix instead of throwing it out and rebuying replacements.
+- [ ] **Recurring dev events:** Periodic server-wide events (*Game Jam Weekend*, *Summer Surge*, *Holiday Event*) with boosted demand or limited-time trophies.
 - [ ] **DDoS / bug wave mini-game:** Random traffic or bug attack event cleared through a quick terminal mini-game on the PC before active players leave.
 - [ ] **Famous YouTuber review event:** Random creator "plays" or "reviews" your game with an announcement/notification, kicking off a multi-minute viral buff that spikes demand (and puts pressure on your servers, power, and cooling).
 - [ ] **Delivery van / drone drop & unboxing:** Higher-tier hardware orders drop outside your garage in crates you carry in and unbox. Unlockable through progression or skipped early via Game Pass.
@@ -37,6 +40,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **PC & desk visual glow-ups:** Evolve the physical dev desk across tiers (*Potato + crate → Used laptop → Office PC → Dual-monitor → RGB ultrawide rig*).
 - [ ] **Reactive studio soundscape:** Chunky plug-in *SNAP*, breaker *CLUNK*, potato hum, escalating server fan roar during viral spikes, and mechanical keyboard clacks.
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
+- [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
 
 ## Backlog / Ideas
 
@@ -73,7 +77,8 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 | Network switch | Adds Ethernet ports for more equipment |
 | Electrical panel | Raises the studio's power budget |
 | Cooling system | Keeps equipment from overheating |
-| Backup generator | Keeps connected servers online during outages |
+| Backup generator | Keeps connected servers online during outages (uses gas refills) |
+| Solar panel + battery | Clean silent backup power; charges in daylight to ride out nights and storms |
 
 ### Studio rebirths
 
