@@ -113,6 +113,44 @@
   .status-pill.error .status-dot { background: var(--danger); }
   .status-pill.error { color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
 
+  .git-badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .git-badge.pending {
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .git-badge.behind {
+    color: #bfdbfe;
+    border-color: rgba(96, 165, 250, 0.4);
+    background: rgba(96, 165, 250, 0.08);
+  }
+  .git-badge.synced {
+    color: #a7f3d0;
+    border-color: rgba(52, 211, 153, 0.35);
+    background: rgba(52, 211, 153, 0.06);
+  }
+  button.sync-btn {
+    background: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.4);
+    color: #d1fae5;
+  }
+  button.sync-btn:hover { background: rgba(52, 211, 153, 0.24); }
+  button.sync-btn.needs-sync {
+    background: #059669;
+    border-color: #10b981;
+    color: #fff;
+  }
+  button.sync-btn.needs-sync:hover { background: #047857; }
+
   .actions {
     display: flex;
     align-items: center;
@@ -563,6 +601,9 @@
       </div>
       <div class="actions">
         <input id="fileLoader" type="file" accept=".md" multiple style="display:none" />
+        <span id="gitBadge" class="git-badge" style="display:none"></span>
+        <button id="pullBtn" style="display:none" title="Pull latest changes from GitHub">Pull</button>
+        <button id="syncBtn" class="sync-btn" style="display:none" title="Commit board files, pull --rebase, and push to GitHub">Sync to GitHub</button>
         <button id="loadFilesBtn" style="display:none">Load .md files</button>
         <button id="reloadBtn" title="Reload from disk">Reload</button>
         <button id="newCardBtn" class="primary">+ New Card</button>
@@ -652,6 +693,7 @@
     "Systems & Mechanics",
     "Studio & Visuals",
     "Backlog / Ideas",
+    "Monetization",
   ];
 
   const CATEGORY_COLORS = {
@@ -660,6 +702,7 @@
     "Systems & Mechanics": "var(--cat-systems)",
     "Studio & Visuals": "var(--cat-visuals)",
     "Backlog / Ideas": "var(--cat-backlog)",
+    "Monetization": "#22c55e",
   };
 
   let mode = "connecting"; // "live" | "standalone"
@@ -670,6 +713,8 @@
   let draggedFromCol = null;
   let editing = null; // { mode: "edit"|"create", colKey, cardId }
   let pollTimer = null;
+  let gitPollTimer = null;
+  let gitBusy = false;
   let savingCount = 0;
   let nextUid = 1;
 
@@ -1082,6 +1127,10 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ content }),
         });
+        if (res.status === 401) {
+          location.reload();
+          throw new Error("Session expired — please sign in again");
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         state[key].mtime = json.mtime;
@@ -1089,6 +1138,7 @@
       }
       savingCount = Math.max(0, savingCount - 1);
       if (savingCount === 0) setStatus("live", "Live Sync");
+      refreshGitStatus();
     } catch (err) {
       savingCount = Math.max(0, savingCount - 1);
       setStatus("error", "Save failed");
@@ -1267,22 +1317,113 @@
     }
   }
 
+  function applyGitStatus(gs) {
+    const badge = $("gitBadge");
+    const pullBtn = $("pullBtn");
+    const syncBtn = $("syncBtn");
+    if (mode !== "live" || !gs || !gs.available) {
+      badge.style.display = "none";
+      pullBtn.style.display = "none";
+      syncBtn.style.display = "none";
+      return;
+    }
+
+    const dirtyCount = Array.isArray(gs.dirtyFiles) ? gs.dirtyFiles.length : 0;
+    const ahead = gs.ahead || 0;
+    const behind = gs.behind || 0;
+    badge.style.display = "";
+    pullBtn.style.display = "";
+    syncBtn.style.display = "";
+
+    const parts = [];
+    if (dirtyCount > 0) parts.push(`${dirtyCount} unsynced`);
+    if (ahead > 0) parts.push(`${ahead} to push`);
+    if (behind > 0) parts.push(`${behind} behind`);
+
+    const autoSuffix = gs.autoSync ? " · auto" : "";
+    if (gs.lastAutoSyncError) {
+      badge.textContent = "auto-sync error";
+      badge.title = gs.lastAutoSyncError;
+      badge.className = "git-badge pending";
+      syncBtn.classList.add("needs-sync");
+      syncBtn.textContent = gitBusy ? "Syncing…" : "Sync to GitHub";
+    } else if (parts.length > 0) {
+      badge.textContent = parts.join(" · ") + autoSuffix;
+      badge.title = "";
+      badge.className = "git-badge " + (dirtyCount > 0 || ahead > 0 ? "pending" : "behind");
+      syncBtn.classList.add("needs-sync");
+      syncBtn.textContent = gitBusy ? "Syncing…" : "Sync to GitHub";
+    } else {
+      badge.textContent = `${gs.branch || "main"} · synced${autoSuffix}`;
+      badge.title = "";
+      badge.className = "git-badge synced";
+      syncBtn.classList.remove("needs-sync");
+      syncBtn.textContent = gitBusy ? "Syncing…" : "Sync to GitHub";
+    }
+  }
+
+  async function refreshGitStatus() {
+    if (mode !== "live") return;
+    try {
+      const res = await fetch("/api/git-status", { cache: "no-store" });
+      if (!res.ok) return;
+      applyGitStatus(await res.json());
+    } catch {
+      // Ignore transient poll errors
+    }
+  }
+
+  function applyFilesPayload(files) {
+    if (!files) return;
+    for (const col of COLUMNS) {
+      const entry = files[col.key];
+      if (!entry) continue;
+      const parsed = parseMarkdown(entry.content || "", col.defaultHeader);
+      state[col.key] = { ...parsed, mtime: entry.mtime || 0, dirty: false };
+    }
+    renderFilters();
+    renderBoard();
+  }
+
+  async function runGitAction(endpoint, busyLabel) {
+    if (mode !== "live" || gitBusy) return;
+    gitBusy = true;
+    const pullBtn = $("pullBtn");
+    const syncBtn = $("syncBtn");
+    pullBtn.disabled = true;
+    syncBtn.disabled = true;
+    syncBtn.textContent = busyLabel;
+    try {
+      const res = await fetch(endpoint, { method: "POST" });
+      const data = await res.json();
+      if (data.files) applyFilesPayload(data.files);
+      if (data.status) applyGitStatus(data.status);
+      if (!res.ok || !data.ok) {
+        showToast(data.error || "Git sync failed", true);
+      } else {
+        showToast(data.message || "Synced");
+      }
+    } catch (err) {
+      showToast(`Sync failed: ${err.message}`, true);
+    } finally {
+      gitBusy = false;
+      pullBtn.disabled = false;
+      syncBtn.disabled = false;
+      refreshGitStatus();
+    }
+  }
+
   async function loadFromServer() {
     const res = await fetch("/api/board", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    for (const col of COLUMNS) {
-      const entry = data.files[col.key];
-      const parsed = parseMarkdown(entry.content || "", col.defaultHeader);
-      state[col.key] = { ...parsed, mtime: entry.mtime || 0, dirty: false };
-    }
     mode = "live";
     setStatus("live", "Live Sync");
     $("standaloneBanner").classList.remove("show");
     $("loadFilesBtn").style.display = "none";
     $("reloadBtn").style.display = "";
-    renderFilters();
-    renderBoard();
+    applyFilesPayload(data.files);
+    refreshGitStatus();
     startPolling();
   }
 
@@ -1292,6 +1433,9 @@
     $("standaloneBanner").classList.add("show");
     $("loadFilesBtn").style.display = "";
     $("reloadBtn").style.display = "none";
+    $("gitBadge").style.display = "none";
+    $("pullBtn").style.display = "none";
+    $("syncBtn").style.display = "none";
     if (!Object.keys(state).length) initEmptyState();
     renderFilters();
     renderBoard();
@@ -1300,7 +1444,7 @@
   function startPolling() {
     clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
-      if (mode !== "live" || savingCount > 0 || draggedCardId || editing) return;
+      if (mode !== "live" || savingCount > 0 || draggedCardId || editing || gitBusy) return;
       try {
         const res = await fetch("/api/mtimes", { cache: "no-store" });
         if (!res.ok) return;
@@ -1315,6 +1459,11 @@
         setStatus("error", "Server offline");
       }
     }, 2000);
+
+    clearInterval(gitPollTimer);
+    gitPollTimer = setInterval(() => {
+      if (!gitBusy) refreshGitStatus();
+    }, 10000);
   }
 
   async function handleManualFiles(fileList) {
@@ -1338,6 +1487,8 @@
 
   // Event wiring
   $("newCardBtn").addEventListener("click", () => openCreateModal("ideas"));
+  $("pullBtn").addEventListener("click", () => runGitAction("/api/git-pull", "Pulling…"));
+  $("syncBtn").addEventListener("click", () => runGitAction("/api/git-sync", "Syncing…"));
   $("reloadBtn").addEventListener("click", () => loadFromServer().then(() => showToast("Reloaded")).catch(() => showToast("Reload failed", true)));
   $("loadFilesBtn").addEventListener("click", () => $("fileLoader").click());
   $("bannerLoadBtn").addEventListener("click", () => $("fileLoader").click());
