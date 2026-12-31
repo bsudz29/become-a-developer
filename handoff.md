@@ -38,11 +38,11 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - [x] 1a. Remove the unused `UpgradeGame` remote
 - [x] 1b. Let server capacity and boot state change live (`WiringService`)
 - [x] 1c. Save v2 with v1 migration and item locations (`SaveData`, `StoreService`)
-- [ ] 1d. Playtest: old save loads, carried and placed items return, cables return
+- [x] 1d. Playtest: old save loads, carried and placed items return, cables return
 
-**State:** 1a–1c are pushed. All scripts compile, the Rojo build works, and 16 save-migration checks passed outside Roblox. **Nothing has been playtested in Studio yet.**
+**State:** 1a–1c are pushed. All scripts compile, the Rojo build works, and 16 save-migration checks passed outside Roblox. The user playtested step 1 in Studio and reported everything good (December 31, 2026).
 
-**1d playtest:** Sync with Rojo and join on an account with an existing save. Check cash, game version, placed items, cables, and any carried item. Then buy, place, and wire a server, leave, and rejoin.
+**To retest saves:** Sync with Rojo and join on an account with an existing save. Check cash, game version, placed items, cables, and any carried item. Then buy, place, and wire a server, leave, and rejoin.
 
 **Save warning:** Joining with this code converts a save to version 2. Older code rejects version 2 and kicks the player, so do not sync or publish code older than this. If something is wrong, fix forward instead of reverting `SaveData.luau`.
 

@@ -6,7 +6,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **PC building 1 — Foundation:** Remove the unused `UpgradeGame` remote, add save v2 with a tested v1 migration, track where each owned item is, and let server capacity change live. See the [building plan](references/pc-server-building.md).
 - [ ] **PC building 2 — First hand-built server:** Basic parts, one-trip shopping crate, ghost slots, one-click fit, and a boot check with plain-language errors. Playtest before continuing.
 - [ ] **PC building 3 — Precision pass:** Lean-in camera, part turning, CPU lever, thermal paste, RAM clips, inside cables, sounds, and touch controls.
 - [ ] **PC building 4 — Dev PC upgrades:** RAM raises the highest update, CPU speeds up timed updates, and GPU adds demand.
