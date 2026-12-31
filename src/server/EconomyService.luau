@@ -1,6 +1,5 @@
 --!strict
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -12,7 +11,6 @@ local EconomyService = {}
 local balancesByUserId: { [number]: number } = {}
 local cashValuesByUserId: { [number]: IntValue } = {}
 local changedCallbacks: { CashCallback } = {}
-local initialized = false
 
 local function setupLeaderstats(player: Player)
 	local existing = player:FindFirstChild("leaderstats")
@@ -51,14 +49,13 @@ local function setBalance(player: Player, amount: number)
 	end
 end
 
-local function onPlayerAdded(player: Player)
-	if balancesByUserId[player.UserId] == nil then
-		balancesByUserId[player.UserId] = Config.STARTING_CASH
-	end
+function EconomyService.StartPlayer(player: Player, cash: number)
+	balancesByUserId[player.UserId] = cash
 	setupLeaderstats(player)
+	cashValuesByUserId[player.UserId].Value = cash
 end
 
-local function onPlayerRemoving(player: Player)
+function EconomyService.StopPlayer(player: Player)
 	balancesByUserId[player.UserId] = nil
 	cashValuesByUserId[player.UserId] = nil
 end
@@ -72,6 +69,10 @@ function EconomyService.CanAfford(player: Player, amount: number): boolean
 		return false
 	end
 	return EconomyService.GetCash(player) >= amount
+end
+
+function EconomyService.ResetCash(player: Player)
+	setBalance(player, 0)
 end
 
 function EconomyService.AddCash(player: Player, amount: number)
@@ -95,20 +96,6 @@ end
 
 function EconomyService.OnCashChanged(callback: CashCallback)
 	table.insert(changedCallbacks, callback)
-end
-
-function EconomyService.Init()
-	if initialized then
-		return
-	end
-	initialized = true
-
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
-
-	for _, player in Players:GetPlayers() do
-		task.spawn(onPlayerAdded, player)
-	end
 end
 
 return EconomyService

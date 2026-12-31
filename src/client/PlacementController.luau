@@ -915,6 +915,10 @@ function PlacementController.Init()
 
 	local remotes = Remotes.Get()
 	remotes.CarriedItemUpdated.OnClientEvent:Connect(applyCarriedState)
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(function()
+		closeInspectModal()
+		setEditMode(false)
+	end)
 
 	task.spawn(function()
 		local initial = remotes.GetCarriedItem:InvokeServer()

@@ -10,14 +10,18 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local WiringController = require(script.Parent.WiringController)
 
 local ComputerScreenController = {}
+
+type DesktopPage = "Home" | "Games" | "Obby" | "Analytics"
 
 local localPlayer = Players.LocalPlayer
 local initialized = false
 local latestSnapshot: Types.HostingSnapshot? = nil
 local actionBusy = false
 local isOSOpen = false
+local activePage: DesktopPage = "Home"
 local feedbackText = ""
 local feedbackIsError = false
 local feedbackToken = 0
@@ -77,9 +81,22 @@ local worldHintLabel: TextLabel? = nil
 
 -- Desktop OS refs
 local osGui: ScreenGui? = nil
+local osBackdrop: ScreenGui? = nil
 local modalBlocker: TextButton? = nil
+local osWindowBounds: UISizeConstraint? = nil
 local osCashLabel: TextLabel? = nil
 local osPowerLabel: TextLabel? = nil
+local osPageTitle: TextLabel? = nil
+local osBackButton: TextButton? = nil
+local desktopPages: { [DesktopPage]: Frame } = {}
+local obbyLibraryStatus: TextLabel? = nil
+local analyticsLabels: {
+	players: TextLabel,
+	queue: TextLabel,
+	income: TextLabel,
+	status: TextLabel,
+	detail: TextLabel,
+}? = nil
 local osUnpubPage: Frame? = nil
 local osPubPage: Frame? = nil
 local osTitleInput: TextBox? = nil
@@ -523,6 +540,71 @@ local function refreshObbyPreviewFeatures(version: number, isNewUpgrade: boolean
 	end
 end
 
+local function getHostingHealth(snapshot: Types.HostingSnapshot): (string, string, Color3)
+	if not snapshot.hasPoweredComputer then
+		return "Computer has no power", "Connect the PC to a power source.", RED_BTN
+	end
+
+	local plot = WiringController.GetSnapshot()
+	local offlineServers = 0
+	local needsPower = false
+	local needsNetwork = false
+	if plot then
+		for _, device in plot.devices do
+			if device.deviceType == "Server" and not device.isOnline then
+				offlineServers += 1
+				needsPower = needsPower or not device.hasPower
+				needsNetwork = needsNetwork or not device.hasNetwork
+			end
+		end
+	end
+
+	if offlineServers > 0 then
+		local title = if offlineServers == 1 then "1 server offline" else `{offlineServers} servers offline`
+		local detail = if needsPower and needsNetwork then "Check power and Ethernet connections on offline servers."
+			elseif needsPower then "Check the power connections on offline servers."
+			else "Check the Ethernet path from offline servers to your PC."
+		return title, detail, RED_BTN
+	end
+	if snapshot.onlineServers == 0 then
+		return "No servers online", "A server needs power and an Ethernet path to your PC.", RED_BTN
+	end
+	if snapshot.queuedPlayers > 0 and snapshot.activePlayers >= snapshot.totalCapacity then
+		return "Servers are full", "Players in the queue are waiting for open slots.", Color3.fromRGB(136, 87, 35)
+	end
+	if not snapshot.hasPublishedGame then
+		return "Ready to publish", "Open Games and select Obby to publish your first game.", MUTED_TEXT
+	end
+	return "No hosting issues", "Your game is online and ready to admit players.", GREEN_BTN
+end
+
+local function refreshAnalytics()
+	local labels = analyticsLabels
+	if activePage ~= "Analytics" or not labels then
+		return
+	end
+
+	local snapshot = latestSnapshot
+	if not snapshot then
+		labels.players.Text = "—"
+		labels.queue.Text = "—"
+		labels.income.Text = "—"
+		labels.status.Text = "Loading hosting data…"
+		labels.status.TextColor3 = MUTED_TEXT
+		labels.detail.Text = ""
+		return
+	end
+
+	labels.players.Text = `{snapshot.activePlayers} / {snapshot.totalCapacity}`
+	labels.queue.Text = tostring(snapshot.queuedPlayers)
+	local rate = snapshot.cashPerTick / Config.HOSTING_TICK_SECONDS
+	labels.income.Text = if rate % 1 == 0 then `${rate}/s` else string.format("$%.2f/s", rate)
+	local status, detail, color = getHostingHealth(snapshot)
+	labels.status.Text = status
+	labels.status.TextColor3 = color
+	labels.detail.Text = detail
+end
+
 local function refreshUI()
 	local snapshot = latestSnapshot
 
@@ -558,6 +640,11 @@ local function refreshUI()
 			else Color3.fromRGB(245, 178, 154)
 	end
 
+	if obbyLibraryStatus then
+		obbyLibraryStatus.Text = if snapshot and snapshot.hasPublishedGame then snapshot.gameTitle else "Unpublished"
+	end
+	refreshAnalytics()
+
 	if not snapshot or not snapshot.hasPublishedGame then
 		if osUnpubPage then
 			osUnpubPage.Visible = true
@@ -582,6 +669,7 @@ local function refreshUI()
 			end
 		end
 		lastPreviewVersion = -1
+		stopPreviewAnimation()
 		return
 	end
 
@@ -635,6 +723,51 @@ local function refreshUI()
 		lastPreviewVersion = snapshot.version
 		refreshObbyPreviewFeatures(snapshot.version, isNewUpgrade)
 	end
+
+	if isOSOpen and activePage == "Obby" then
+		if not previewAnimConn then
+			startPreviewAnimation()
+		end
+	else
+		stopPreviewAnimation()
+	end
+end
+
+local function layoutDesktopHeader()
+	local title = osPageTitle
+	local titleBar = title and title.Parent
+	if not title or not titleBar or not titleBar:IsA("Frame") then
+		return
+	end
+
+	local left = if activePage == "Home" then 14 else 74
+	local compact = titleBar.AbsoluteSize.X < 480
+	title.Position = UDim2.fromOffset(left, 0)
+	title.Size = UDim2.new(1, -left - (if compact then 184 else 282), 1, 0)
+	title.Text = if activePage == "Home" then "Shack PC"
+		elseif activePage == "Obby" then "Game Manager — Shack PC"
+		else activePage
+	if osPowerLabel then
+		osPowerLabel.Visible = not compact
+	end
+end
+
+local function setDesktopPage(page: DesktopPage)
+	if activePage == "Obby" and page ~= "Obby" and osTitleInput then
+		osTitleInput:ReleaseFocus()
+	end
+	activePage = page
+	for name, frame in desktopPages do
+		frame.Visible = name == page
+	end
+	if osWindowBounds then
+		osWindowBounds.MaxSize = if page == "Obby" then Vector2.new(math.huge, math.huge) else Vector2.new(720, 360)
+	end
+	if osBackButton then
+		osBackButton.Visible = page ~= "Home"
+	end
+	layoutDesktopHeader()
+	refreshUI()
 end
 
 local function invokeAction(label: string, invokeFn: () -> Types.ActionResult)
@@ -669,6 +802,9 @@ local function setOSOpen(open: boolean)
 	if osGui then
 		osGui.Enabled = open
 	end
+	if osBackdrop then
+		osBackdrop.Enabled = open
+	end
 	if modalBlocker then
 		-- GuiButton.Modal = true releases/restores first-person mouse lock cleanly via Roblox's CameraModule
 		modalBlocker.Visible = open
@@ -678,8 +814,7 @@ local function setOSOpen(open: boolean)
 	end
 
 	if open then
-		refreshUI()
-		startPreviewAnimation()
+		setDesktopPage("Home")
 	else
 		stopPreviewAnimation()
 	end
@@ -717,6 +852,206 @@ local function makeStatRow(parent: Frame, labelText: string, order: number): Tex
 	val.Parent = row
 
 	return val
+end
+
+local function makeDesktopPage(parent: Frame, name: DesktopPage): Frame
+	local page = Instance.new("Frame")
+	page.Name = name .. "Page"
+	page.Size = UDim2.fromScale(1, 1)
+	page.BackgroundTransparency = 1
+	page.Visible = name == "Home"
+	page.Parent = parent
+	desktopPages[name] = page
+	return page
+end
+
+local function makeAppSection(parent: Frame, maxWidth: number, height: number): Frame
+	local section = Instance.new("Frame")
+	section.AnchorPoint = Vector2.new(0.5, 0.5)
+	section.Position = UDim2.fromScale(0.5, 0.5)
+	section.Size = UDim2.new(1, 0, 0, height)
+	section.BackgroundTransparency = 1
+	section.Parent = parent
+
+	local bounds = Instance.new("UISizeConstraint")
+	bounds.MaxSize = Vector2.new(maxWidth, height)
+	bounds.Parent = section
+	return section
+end
+
+local function makeAppLabel(parent: GuiObject, text: string, textSize: number, bold: boolean): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Text = text
+	label.TextSize = textSize
+	label.Font = if bold then Enum.Font.SourceSansBold else Enum.Font.SourceSans
+	label.TextColor3 = if bold then INK_TEXT else MUTED_TEXT
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.BackgroundTransparency = 1
+	label.Parent = parent
+	return label
+end
+
+local function makeAppIcon(parent: GuiObject, name: string, color: Color3): Frame
+	local icon = Instance.new("Frame")
+	icon.Name = "Icon"
+	icon.Size = UDim2.fromOffset(42, 42)
+	icon.BackgroundColor3 = color
+	icon.BorderSizePixel = 0
+	icon.Parent = parent
+	addCorner(icon, 5)
+
+	local function mark(x: number, y: number, width: number, height: number): Frame
+		local shape = Instance.new("Frame")
+		shape.BackgroundColor3 = PANEL_BG
+		shape.BorderSizePixel = 0
+		shape.Position = UDim2.fromOffset(x, y)
+		shape.Size = UDim2.fromOffset(width, height)
+		shape.Parent = icon
+		return shape
+	end
+
+	if name == "Games" then
+		mark(9, 19, 14, 4)
+		mark(14, 14, 4, 14)
+		addCorner(mark(26, 16, 5, 5), 3)
+		addCorner(mark(31, 22, 5, 5), 3)
+	elseif name == "Analytics" then
+		mark(10, 23, 5, 9)
+		mark(18, 16, 5, 16)
+		mark(26, 10, 5, 22)
+	elseif name == "Shop" then
+		local shackle = mark(15, 10, 12, 15)
+		shackle.BackgroundTransparency = 1
+		addCorner(shackle, 6)
+		addStroke(shackle, PANEL_BG, 2)
+		addCorner(mark(12, 20, 18, 12), 2)
+	else
+		mark(7, 28, 8, 3)
+		mark(17, 22, 8, 3)
+		mark(27, 16, 8, 3)
+		addCorner(mark(29, 9, 4, 4), 2)
+	end
+	return icon
+end
+
+local function buildAppPages(body: Frame)
+	local home = makeDesktopPage(body, "Home")
+	local apps = makeAppSection(home, 620, 136)
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.Padding = UDim.new(0, 10)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = apps
+
+	local function addTile(name: string, order: number, color: Color3, destination: DesktopPage?)
+		local tile = Instance.new("TextButton")
+		tile.Name = name .. "App"
+		tile.LayoutOrder = order
+		tile.Size = UDim2.new(1 / 3, -7, 1, 0)
+		tile.Text = ""
+		tile.BackgroundColor3 = if destination then PANEL_BG else INSET_BG
+		tile.BorderSizePixel = 0
+		tile.Interactable = destination ~= nil
+		tile.Selectable = destination ~= nil
+		tile.AutoButtonColor = destination ~= nil
+		tile.Parent = apps
+		addStroke(tile, BORDER_MID, 1)
+
+		local icon = makeAppIcon(tile, name, color)
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.new(0.5, 0, 0, 22)
+
+		local title = makeAppLabel(tile, name, 18, true)
+		title.Position = UDim2.fromOffset(0, 74)
+		title.Size = UDim2.new(1, 0, 0, 24)
+		title.TextXAlignment = Enum.TextXAlignment.Center
+
+		if destination then
+			tile.Activated:Connect(function()
+				setDesktopPage(destination)
+			end)
+		else
+			local locked = makeAppLabel(tile, "Locked", 14, false)
+			locked.Position = UDim2.fromOffset(0, 99)
+			locked.Size = UDim2.new(1, 0, 0, 18)
+			locked.TextXAlignment = Enum.TextXAlignment.Center
+		end
+	end
+
+	addTile("Games", 1, BLUE_BTN, "Games")
+	addTile("Analytics", 2, GREEN_BTN, "Analytics")
+	addTile("Shop", 3, MUTED_TEXT, nil)
+
+	local games = makeDesktopPage(body, "Games")
+	local library = makeAppSection(games, 560, 116)
+	local libraryTitle = makeAppLabel(library, "Unlocked games", 20, true)
+	libraryTitle.Size = UDim2.new(1, 0, 0, 26)
+
+	local obby = Instance.new("TextButton")
+	obby.Name = "ObbyGame"
+	obby.Position = UDim2.fromOffset(0, 34)
+	obby.Size = UDim2.new(1, 0, 0, 72)
+	obby.Text = ""
+	obby.BackgroundColor3 = PANEL_BG
+	obby.BorderSizePixel = 0
+	obby.Parent = library
+	addStroke(obby, BORDER_MID, 1)
+	obby.Activated:Connect(function()
+		setDesktopPage("Obby")
+	end)
+
+	local obbyIcon = makeAppIcon(obby, "Obby", GREEN_BTN)
+	obbyIcon.Position = UDim2.fromOffset(14, 15)
+	local obbyTitle = makeAppLabel(obby, "Obby", 20, true)
+	obbyTitle.Position = UDim2.fromOffset(70, 11)
+	obbyTitle.Size = UDim2.new(1, -104, 0, 25)
+	local obbyStatus = makeAppLabel(obby, "Unpublished", 16, false)
+	obbyStatus.Position = UDim2.fromOffset(70, 37)
+	obbyStatus.Size = UDim2.new(1, -104, 0, 22)
+	obbyStatus.TextTruncate = Enum.TextTruncate.AtEnd
+	obbyLibraryStatus = obbyStatus
+	local arrow = makeAppLabel(obby, "›", 24, true)
+	arrow.Position = UDim2.new(1, -28, 0, 0)
+	arrow.Size = UDim2.fromOffset(18, 72)
+
+	local analytics = makeDesktopPage(body, "Analytics")
+	local report = makeAppSection(analytics, 560, 192)
+	local stats = Instance.new("Frame")
+	stats.Size = UDim2.new(1, 0, 0, 84)
+	stats.BackgroundColor3 = PANEL_BG
+	stats.BorderSizePixel = 0
+	stats.Parent = report
+	addStroke(stats, BORDER_MID, 1)
+	local statLayout = Instance.new("UIListLayout")
+	statLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	statLayout.Parent = stats
+
+	local health = Instance.new("Frame")
+	health.Position = UDim2.fromOffset(0, 96)
+	health.Size = UDim2.new(1, 0, 0, 96)
+	health.BackgroundColor3 = PANEL_BG
+	health.BorderSizePixel = 0
+	health.Parent = report
+	addStroke(health, BORDER_MID, 1)
+	local healthHeading = makeAppLabel(health, "Hosting status", 15, false)
+	healthHeading.Position = UDim2.fromOffset(12, 9)
+	healthHeading.Size = UDim2.new(1, -24, 0, 20)
+	local status = makeAppLabel(health, "", 20, true)
+	status.Name = "HostingStatus"
+	status.Position = UDim2.fromOffset(12, 29)
+	status.Size = UDim2.new(1, -24, 0, 26)
+	local detail = makeAppLabel(health, "", 16, false)
+	detail.Position = UDim2.fromOffset(12, 57)
+	detail.Size = UDim2.new(1, -24, 1, -65)
+	detail.TextWrapped = true
+	detail.TextYAlignment = Enum.TextYAlignment.Top
+	analyticsLabels = {
+		players = makeStatRow(stats, "Active players", 1),
+		queue = makeStatRow(stats, "Waiting queue", 2),
+		income = makeStatRow(stats, "Revenue / second", 3),
+		status = status,
+		detail = detail,
+	}
 end
 
 local function buildObbyPreviewStage(parent: Frame)
@@ -835,11 +1170,31 @@ local function buildDesktopOS()
 	if existing then
 		existing:Destroy()
 	end
+	local existingBackdrop = playerGui:FindFirstChild("DeveloperDesktopBackdrop")
+	if existingBackdrop then
+		existingBackdrop:Destroy()
+	end
+
+	local backdrop = Instance.new("ScreenGui")
+	backdrop.Name = "DeveloperDesktopBackdrop"
+	backdrop.ResetOnSpawn = false
+	backdrop.ScreenInsets = Enum.ScreenInsets.None
+	backdrop.DisplayOrder = 19
+	backdrop.Enabled = false
+	backdrop.Parent = playerGui
+	osBackdrop = backdrop
+
+	local backdropFill = Instance.new("Frame")
+	backdropFill.Size = UDim2.fromScale(1, 1)
+	backdropFill.BackgroundColor3 = DESKTOP_BG
+	backdropFill.BorderSizePixel = 0
+	backdropFill.Active = true
+	backdropFill.Parent = backdrop
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DeveloperDesktopOS"
 	gui.ResetOnSpawn = false
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.DisplayOrder = 20
 	gui.Enabled = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -870,12 +1225,16 @@ local function buildDesktopOS()
 	local window = Instance.new("Frame")
 	window.Name = "StudioWindow"
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
-	window.Position = UDim2.new(0.5, 0, 0.5, -10)
-	window.Size = UDim2.new(0.94, 0, 0.88, 0)
+	window.Position = UDim2.new(0.5, 0, 0.5, -14)
+	window.Size = UDim2.new(0.94, 0, 0.88, -12)
 	window.BackgroundColor3 = WINDOW_BG
 	window.BorderSizePixel = 0
 	window.Parent = desktop
 	addStroke(window, BORDER_DARK, 2)
+	local windowBounds = Instance.new("UISizeConstraint")
+	windowBounds.MaxSize = Vector2.new(720, 360)
+	windowBounds.Parent = window
+	osWindowBounds = windowBounds
 
 	-- Classic title bar
 	local titleBar = Instance.new("Frame")
@@ -888,13 +1247,33 @@ local function buildDesktopOS()
 	local brand = Instance.new("TextLabel")
 	brand.BackgroundTransparency = 1
 	brand.Position = UDim2.fromOffset(14, 0)
-	brand.Size = UDim2.fromOffset(220, 38)
+	brand.Size = UDim2.new(1, -296, 1, 0)
 	brand.Font = Enum.Font.SourceSansBold
-	brand.Text = "Game Manager — Shack PC"
+	brand.Text = "Shack PC"
 	brand.TextColor3 = Color3.fromRGB(246, 246, 244)
 	brand.TextSize = 18
 	brand.TextXAlignment = Enum.TextXAlignment.Left
+	brand.TextTruncate = Enum.TextTruncate.AtEnd
 	brand.Parent = titleBar
+	osPageTitle = brand
+
+	local backBtn = Instance.new("TextButton")
+	backBtn.Name = "BackButton"
+	backBtn.Position = UDim2.fromOffset(8, 6)
+	backBtn.Size = UDim2.fromOffset(56, 26)
+	backBtn.BackgroundColor3 = Color3.fromRGB(59, 88, 109)
+	backBtn.BorderSizePixel = 0
+	backBtn.Font = Enum.Font.SourceSansSemibold
+	backBtn.Text = "‹ Back"
+	backBtn.TextColor3 = Color3.new(1, 1, 1)
+	backBtn.TextSize = 16
+	backBtn.Visible = false
+	backBtn.Parent = titleBar
+	addStroke(backBtn, Color3.fromRGB(96, 121, 139), 1)
+	backBtn.Activated:Connect(function()
+		setDesktopPage(if activePage == "Obby" then "Games" else "Home")
+	end)
+	osBackButton = backBtn
 
 	local powerLbl = Instance.new("TextLabel")
 	powerLbl.AnchorPoint = Vector2.new(1, 0.5)
@@ -935,6 +1314,7 @@ local function buildDesktopOS()
 	closeBtn.Activated:Connect(function()
 		setOSOpen(false)
 	end)
+	titleBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutDesktopHeader)
 
 	-- Subtle bottom status strip
 	local taskbar = Instance.new("Frame")
@@ -962,6 +1342,8 @@ local function buildDesktopOS()
 	body.Size = UDim2.new(1, -36, 1, -72)
 	body.BackgroundTransparency = 1
 	body.Parent = window
+	buildAppPages(body)
+	local obbyPage = makeDesktopPage(body, "Obby")
 
 	-- UNPUBLISHED VIEW
 	local unpub = Instance.new("Frame")
@@ -971,7 +1353,7 @@ local function buildDesktopOS()
 	unpub.Size = UDim2.fromOffset(440, 250)
 	unpub.BackgroundColor3 = PANEL_BG
 	unpub.BorderSizePixel = 0
-	unpub.Parent = body
+	unpub.Parent = obbyPage
 	addStroke(unpub, BORDER_DARK, 1)
 
 	local unpubTitle = Instance.new("TextLabel")
@@ -1048,7 +1430,7 @@ local function buildDesktopOS()
 	pub.Size = UDim2.fromScale(1, 1)
 	pub.BackgroundTransparency = 1
 	pub.Visible = false
-	pub.Parent = body
+	pub.Parent = obbyPage
 
 	local leftPane = Instance.new("Frame")
 	leftPane.Name = "PreviewPane"
@@ -1247,6 +1629,10 @@ local function buildWorldMonitorContent(gui: SurfaceGui)
 end
 
 local function findScreenPart(computer: Model): BasePart?
+	local screen = computer:FindFirstChild("Screen", true)
+	if screen and screen:IsA("BasePart") then
+		return screen
+	end
 	local largestFallback: BasePart? = nil
 	local largestArea = 0
 
@@ -1306,6 +1692,9 @@ local function pickMonitorFace(screenPart: BasePart, plotModel: Model): Enum.Nor
 end
 
 local function unmountComputerScreen()
+	if isOSOpen then
+		setOSOpen(false)
+	end
 	if surfaceGui then
 		surfaceGui:Destroy()
 		surfaceGui = nil
@@ -1351,16 +1740,15 @@ local function tryMountComputerScreen()
 	if not computer then
 		return
 	end
-	if mountedComputer == computer and surfaceGui and surfaceGui.Parent then
-		return
-	end
-
-	unmountComputerScreen()
-
 	local screenPart = findScreenPart(computer)
 	if not screenPart then
 		return
 	end
+	if mountedComputer == computer and surfaceGui and surfaceGui.Parent and surfaceGui.Adornee == screenPart then
+		return
+	end
+
+	unmountComputerScreen()
 
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "ComputerMonitorGui"
@@ -1409,11 +1797,12 @@ function ComputerScreenController.Init()
 	end)
 	remotes.PlotStateUpdated.OnClientEvent:Connect(function()
 		tryMountComputerScreen()
+		task.defer(refreshAnalytics)
 	end)
 
 	task.spawn(function()
 		local initial = remotes.GetHostingState:InvokeServer()
-		if initial then
+		if initial and not latestSnapshot then
 			latestSnapshot = initial :: Types.HostingSnapshot
 			refreshUI()
 		end

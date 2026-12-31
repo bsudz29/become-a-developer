@@ -8,6 +8,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
+local SaveData = require(script.Parent.SaveData)
 local WiringService = require(script.Parent.WiringService)
 
 type PlayerHostingState = {
@@ -33,12 +34,8 @@ local actionInFlight: { [number]: boolean } = {}
 local rng = Random.new()
 local initialized = false
 
-local function getOrCreateState(userId: number): PlayerHostingState
-	local existing = hostingByUserId[userId]
-	if existing then
-		return existing
-	end
-	local created: PlayerHostingState = {
+local function newState(): PlayerHostingState
+	return {
 		hasPublishedGame = false,
 		hasPoweredComputer = false,
 		gameTitle = Config.DEFAULT_GAME_TITLE,
@@ -53,8 +50,6 @@ local function getOrCreateState(userId: number): PlayerHostingState
 		nextViralAllowedAt = 0,
 		lastCashPerTick = 0,
 	}
-	hostingByUserId[userId] = created
-	return created
 end
 
 local function getUpdateCost(state: PlayerHostingState): number
@@ -152,7 +147,10 @@ local function broadcast(player: Player)
 end
 
 local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
-	local state = getOrCreateState(player.UserId)
+	local state = hostingByUserId[player.UserId]
+	if not state then
+		return
+	end
 	state.totalCapacity = snapshot.totalCapacity
 	state.onlineServers = snapshot.onlineServers
 	state.hasPoweredComputer = hasPoweredComputer(snapshot)
@@ -197,7 +195,10 @@ local function runComputerAction(player: Player, actionFn: (state: PlayerHosting
 		end
 
 		local plotSnapshot = WiringService.GetSnapshot(player)
-		local state = getOrCreateState(player.UserId)
+		local state = hostingByUserId[player.UserId]
+		if not state then
+			return { ok = false, error = "Wait for your game data to load." }
+		end
 		state.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
 		if not state.hasPoweredComputer then
 			broadcast(player)
@@ -225,8 +226,10 @@ local function handlePublishGame(player: Player, rawTitle: any): Types.ActionRes
 		local title = Config.DEFAULT_GAME_TITLE
 		if typeof(rawTitle) == "string" then
 			local trimmed = string.gsub(rawTitle, "^%s*(.-)%s*$", "%1")
-			if #trimmed > 0 then
-				title = string.sub(trimmed, 1, 28)
+			local length = utf8.len(trimmed)
+			if length and length > 0 then
+				local cutoff = utf8.offset(trimmed, 29)
+				title = if cutoff then string.sub(trimmed, 1, cutoff - 1) else trimmed
 			end
 		end
 
@@ -352,8 +355,36 @@ local function stepPlayer(player: Player, now: number)
 end
 
 function HostingService.GetSnapshot(player: Player): Types.HostingSnapshot
-	local state = getOrCreateState(player.UserId)
+	local state = hostingByUserId[player.UserId] or newState()
 	return buildSnapshot(player, state)
+end
+
+function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgress)
+	local state = newState()
+	state.gameTitle = progress.title
+	state.version = progress.version
+	state.upgradeLevel = progress.upgradeLevel
+	state.hasPublishedGame = progress.version > 0
+	if state.hasPublishedGame then
+		state.queuedPlayers = Config.BASE_DEMAND_MIN
+		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
+	end
+	hostingByUserId[player.UserId] = state
+	local wiring = WiringService.GetSnapshot(player)
+	if wiring then
+		rebalanceCapacity(player, wiring)
+	else
+		broadcast(player)
+	end
+end
+
+function HostingService.StopPlayer(player: Player)
+	hostingByUserId[player.UserId] = nil
+	actionInFlight[player.UserId] = nil
+end
+
+function HostingService.ResetProgress(player: Player)
+	HostingService.StartPlayer(player, SaveData.New().gameProgress)
 end
 
 function HostingService.Init()
@@ -370,20 +401,10 @@ function HostingService.Init()
 		return HostingService.GetSnapshot(player)
 	end
 
-	Players.PlayerAdded:Connect(function(player)
-		getOrCreateState(player.UserId)
-	end)
-	Players.PlayerRemoving:Connect(function(player)
-		hostingByUserId[player.UserId] = nil
-		actionInFlight[player.UserId] = nil
-	end)
-
-	for _, player in Players:GetPlayers() do
-		getOrCreateState(player.UserId)
-	end
-
 	WiringService.OnStateChanged(function(player, snapshot)
-		rebalanceCapacity(player, snapshot)
+		if WiringService.GetSnapshot(player) == snapshot then
+			rebalanceCapacity(player, snapshot)
+		end
 	end)
 
 	EconomyService.OnCashChanged(function(player)

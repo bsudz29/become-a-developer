@@ -4,10 +4,12 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CableGeometry = require(ReplicatedStorage.Shared.CableGeometry)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlotService = require(script.Parent.PlotService)
+local SaveData = require(script.Parent.SaveData)
 
 type DeviceRecord = {
 	deviceId: string,
@@ -36,7 +38,7 @@ type PlotWiringState = {
 	connections: { [string]: Types.CableConnection },
 	cableVisuals: { [string]: CableVisual },
 	cablesFolder: Folder,
-	cableAnchorPart: BasePart,
+	surfaceParams: RaycastParams,
 	lastSnapshot: Types.PlotSnapshot?,
 }
 
@@ -162,10 +164,7 @@ local function registerDevice(state: PlotWiringState, model: Model): DeviceRecor
 	return record
 end
 
-local function buildPlugHead(parent: Instance, name: string, portType: Types.PortType, pos: Vector3, dir: Vector3)
-	local safeDir = if dir.Magnitude > 0.001 then dir.Unit else Vector3.new(0, 0, -1)
-	local cf = CFrame.lookAt(pos, pos + safeDir)
-
+local function buildPlugHead(parent: Instance, name: string, portType: Types.PortType, cf: CFrame)
 	local body = Instance.new("Part")
 	body.Name = name
 	body.Anchored = true
@@ -194,7 +193,7 @@ local function buildPlugHead(parent: Instance, name: string, portType: Types.Por
 	boot.Transparency = 0
 	boot.Material = Enum.Material.Rubber
 	boot.Size = if portType == "Power" then Vector3.new(0.16, 0.16, 0.18) else Vector3.new(0.12, 0.12, 0.16)
-	boot.Color = if portType == "Power" then Color3.fromRGB(186, 142, 42) else Color3.fromRGB(38, 108, 198)
+	boot.Color = CableGeometry.GetJacketColor(portType)
 	boot.CFrame = cf * CFrame.new(0, 0, -0.34)
 	boot.Parent = parent
 end
@@ -202,39 +201,17 @@ end
 local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnection, attA: Attachment, attB: Attachment)
 	local cableFolder = Instance.new("Folder")
 	cableFolder.Name = conn.id
-	cableFolder.Parent = state.cablesFolder
-
-	local p0 = attA.WorldPosition
-	local p1 = attB.WorldPosition
-	local span = (p1 - p0).Magnitude
-	local sag = math.clamp(span * 0.22, 0.35, 2.2)
-	local diameter = if conn.portType == "Power" then 0.16 else 0.11
-	local radius = diameter * 0.5
-	local floorY = state.plot.marker.Position.Y + radius + 0.02
-	local jacketColor = if conn.portType == "Power"
-		then Color3.fromRGB(186, 142, 42) -- solid amber/gold jacket (opaque, grounded)
-		else Color3.fromRGB(38, 108, 198) -- solid CAT6 blue jacket
-
-	local segments = math.clamp(math.ceil(span * 1.4), 8, 22)
-	local points: { Vector3 } = {}
-	for i = 0, segments do
-		local t = i / segments
-		local pos = p0:Lerp(p1, t)
-		local droop = 4 * t * (1 - t) * sag
-		local y = math.max(floorY, pos.Y - droop)
-		table.insert(points, Vector3.new(pos.X, y, pos.Z))
-	end
+	local socketA = CableGeometry.GetSocketFrame(attA)
+	local socketB = CableGeometry.GetSocketFrame(attB)
+	local diameter = CableGeometry.GetDiameter(conn.portType)
+	local jacketColor = CableGeometry.GetJacketColor(conn.portType)
+	local points = CableGeometry.GetPoints(socketA, socketB.Position, socketB, diameter, state.surfaceParams)
+	local segments = #points - 1
 
 	-- Solid opaque cylindrical cord segments with sphere joints so bends look continuous
 	for i = 1, segments do
 		local a = points[i]
 		local b = points[i + 1]
-		local delta = b - a
-		local segLen = delta.Magnitude
-		if segLen < 0.005 then
-			continue
-		end
-
 		local seg = Instance.new("Part")
 		seg.Name = `Seg_{i}`
 		seg.Shape = Enum.PartType.Cylinder
@@ -245,15 +222,11 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 		seg.Transparency = 0
 		seg.Material = Enum.Material.Rubber
 		seg.Color = jacketColor
-		seg.Size = Vector3.new(segLen, diameter, diameter)
-		-- Cylinder length runs along local X
-		local mid = (a + b) * 0.5
-		local dir = delta.Unit
-		local up = if math.abs(dir.Y) > 0.95 then Vector3.new(1, 0, 0) else Vector3.new(0, 1, 0)
-		local zAxis = dir:Cross(up).Unit
-		local yAxis = zAxis:Cross(dir).Unit
-		seg.CFrame = CFrame.fromMatrix(mid, dir, yAxis, zAxis)
-		seg.Parent = cableFolder
+		if CableGeometry.PositionSegment(seg, a, b, diameter) then
+			seg.Parent = cableFolder
+		else
+			seg:Destroy()
+		end
 
 		if i < segments then
 			local joint = Instance.new("Part")
@@ -272,11 +245,9 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 		end
 	end
 
-	-- Molded plug heads snapped right at both sockets
-	local startDir = if #points >= 2 then (points[2] - points[1]) else (p1 - p0)
-	local endDir = if #points >= 2 then (points[#points - 1] - points[#points]) else (p0 - p1)
-	buildPlugHead(cableFolder, "PlugA", conn.portType, p0, startDir)
-	buildPlugHead(cableFolder, "PlugB", conn.portType, p1, endDir)
+	buildPlugHead(cableFolder, "PlugA", conn.portType, socketA)
+	buildPlugHead(cableFolder, "PlugB", conn.portType, socketB)
+	cableFolder.Parent = state.cablesFolder
 
 	state.cableVisuals[conn.id] = {
 		folder = cableFolder,
@@ -452,9 +423,9 @@ local function createConnectionInternal(
 		return { ok = false, error = "One of those ports is already occupied." }
 	end
 
-	local distance = (portA.attachment.WorldPosition - portB.attachment.WorldPosition).Magnitude
-	if distance > Config.MAX_CABLE_REACH then
-		return { ok = false, error = "Cable reach exceeded." }
+	local plotModel = state.plot.model
+	if not portA.attachment:IsDescendantOf(plotModel) or not portB.attachment:IsDescendantOf(plotModel) then
+		return { ok = false, error = "One of those ports is no longer on your plot." }
 	end
 
 	nextConnectionSeq += 1
@@ -468,11 +439,11 @@ local function createConnectionInternal(
 		locked = locked,
 	}
 
+	buildCableVisual(state, conn, portA.attachment, portB.attachment)
 	portA.occupiedByConnectionId = connectionId
 	portB.occupiedByConnectionId = connectionId
 	state.connections[connectionId] = conn
 
-	buildCableVisual(state, conn, portA.attachment, portB.attachment)
 	return { ok = true }
 end
 
@@ -499,7 +470,7 @@ local function disconnectInternal(state: PlotWiringState, connectionId: string, 
 	return { ok = true }
 end
 
-local function scanPlotDevicesAndPorts(state: PlotWiringState)
+local function scanPlotDevicesAndPorts(state: PlotWiringState, useDefaultCables: boolean)
 	local plotModel = state.plot.model
 	local prewireTargets: { { port: PortRecord, targetKey: string, locked: boolean } } = {}
 
@@ -537,12 +508,12 @@ local function scanPlotDevicesAndPorts(state: PlotWiringState)
 			device.ports[portId] = port
 
 			local prewiredTo = descendant:GetAttribute(Config.ATTR_PREWIRED_TO)
-			if typeof(prewiredTo) == "string" and prewiredTo ~= "" then
-				local lockedAttr = descendant:GetAttribute(Config.ATTR_PREWIRED_LOCKED)
+			local locked = descendant:GetAttribute(Config.ATTR_PREWIRED_LOCKED) == true
+			if typeof(prewiredTo) == "string" and prewiredTo ~= "" and (locked or useDefaultCables) then
 				table.insert(prewireTargets, {
 					port = port,
 					targetKey = prewiredTo,
-					locked = lockedAttr == true,
+					locked = locked,
 				})
 			end
 		end
@@ -576,21 +547,10 @@ local function scanPlotDevicesAndPorts(state: PlotWiringState)
 	end
 end
 
-local function onPlotAssigned(plot: PlotService.PlotRecord)
+function WiringService.StartPlot(plot: PlotService.PlotRecord, savedCables: { SaveData.Cable }?)
 	local cablesFolder = Instance.new("Folder")
 	cablesFolder.Name = Config.CABLES_FOLDER_NAME
 	cablesFolder.Parent = plot.model
-
-	local anchorPart = Instance.new("Part")
-	anchorPart.Name = "CableAnchors"
-	anchorPart.Anchored = true
-	anchorPart.CanCollide = false
-	anchorPart.CanQuery = false
-	anchorPart.CanTouch = false
-	anchorPart.Transparency = 1
-	anchorPart.Size = Vector3.new(1, 1, 1)
-	anchorPart.CFrame = CFrame.new(plot.marker.Position)
-	anchorPart.Parent = cablesFolder
 
 	local state: PlotWiringState = {
 		plot = plot,
@@ -598,17 +558,44 @@ local function onPlotAssigned(plot: PlotService.PlotRecord)
 		connections = {},
 		cableVisuals = {},
 		cablesFolder = cablesFolder,
-		cableAnchorPart = anchorPart,
+		surfaceParams = CableGeometry.GetSurfaceParams(plot.model),
 		lastSnapshot = nil,
 	}
 
 	statesByUserId[plot.ownerUserId] = state
-	scanPlotDevicesAndPorts(state)
+	scanPlotDevicesAndPorts(state, savedCables == nil)
+	if savedCables then
+		for _, cable in savedCables do
+			local deviceA = state.devices[cable.a.deviceId]
+			local deviceB = state.devices[cable.b.deviceId]
+			local portA = if deviceA then deviceA.ports[cable.a.portId] else nil
+			local portB = if deviceB then deviceB.ports[cable.b.portId] else nil
+			if portA and portB then
+				createConnectionInternal(state, portA, portB, false)
+			end
+		end
+	end
 	recomputeAndBroadcast(state)
 end
 
-local function onPlotRemoving(plot: PlotService.PlotRecord)
-	statesByUserId[plot.ownerUserId] = nil
+function WiringService.StopPlayer(player: Player)
+	statesByUserId[player.UserId] = nil
+end
+
+function WiringService.GetSaveCables(player: Player): { SaveData.Cable }
+	local cables: { SaveData.Cable } = {}
+	local state = statesByUserId[player.UserId]
+	if state then
+		for _, connection in state.connections do
+			if not connection.locked then
+				table.insert(cables, {
+					a = { deviceId = connection.a.deviceId, portId = connection.a.portId },
+					b = { deviceId = connection.b.deviceId, portId = connection.b.portId },
+				})
+			end
+		end
+	end
+	return cables
 end
 
 local function getPortFromState(state: PlotWiringState, deviceId: any, portId: any): PortRecord?
@@ -622,25 +609,26 @@ local function getPortFromState(state: PlotWiringState, deviceId: any, portId: a
 	return device.ports[portId]
 end
 
-local function handleConnectRequest(player: Player, deviceA: any, portAId: any, deviceB: any, portBId: any)
+local function connectPorts(player: Player, deviceA: any, portAId: any, deviceB: any, portBId: any): Types.ActionResult
 	local state = statesByUserId[player.UserId]
 	if not state then
-		return
+		return { ok = false, error = "Your plot is still loading." }
 	end
 
 	local portA = getPortFromState(state, deviceA, portAId)
 	local portB = getPortFromState(state, deviceB, portBId)
 	if not portA or not portB then
-		warn(`[WiringService] Rejected connect from {player.Name}: invalid port reference.`)
-		return
+		return { ok = false, error = "One of those ports is no longer available." }
+	end
+	if portA.deviceId == portB.deviceId then
+		return { ok = false, error = "Choose a port on another device." }
 	end
 
 	local result = createConnectionInternal(state, portA, portB, false)
 	if result.ok then
 		recomputeAndBroadcast(state)
-	else
-		warn(`[WiringService] Rejected connect from {player.Name}: {result.error}`)
 	end
+	return result
 end
 
 local function handleDisconnectRequest(player: Player, deviceId: any, portId: any)
@@ -770,14 +758,16 @@ function WiringService.Init()
 	initialized = true
 
 	local remotes = Remotes.Get()
-	remotes.ConnectCable.OnServerEvent:Connect(handleConnectRequest)
+	remotes.ConnectCable.OnServerEvent:Connect(function(player, deviceA, portAId, deviceB, portBId, requestId)
+		local result = connectPorts(player, deviceA, portAId, deviceB, portBId)
+		if typeof(requestId) == "number" then
+			remotes.ConnectCable:FireClient(player, requestId, result)
+		end
+	end)
 	remotes.DisconnectCable.OnServerEvent:Connect(handleDisconnectRequest)
 	remotes.GetPlotState.OnServerInvoke = function(player: Player): Types.PlotSnapshot?
 		return WiringService.GetSnapshot(player)
 	end
-
-	PlotService.OnPlotAssigned(onPlotAssigned)
-	PlotService.OnPlotRemoving(onPlotRemoving)
 end
 
 return WiringService

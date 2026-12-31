@@ -1,0 +1,121 @@
+--!strict
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+export type Placement = { x: number, z: number, yaw: number }
+export type Item = { id: string, itemId: string, placement: Placement? }
+export type Cable = { a: Types.PortRef, b: Types.PortRef }
+export type GameProgress = { title: string, version: number, upgradeLevel: number }
+export type Profile = {
+	version: number,
+	cash: number,
+	rebirthLevel: number,
+	gameProgress: GameProgress,
+	items: { Item },
+	layout: { [string]: Placement },
+	cables: { Cable }?,
+}
+
+local SaveData = {}
+local VERSION = 1
+
+function SaveData.New(): Profile
+	return {
+		version = VERSION,
+		cash = Config.STARTING_CASH,
+		rebirthLevel = 0,
+		gameProgress = { title = Config.DEFAULT_GAME_TITLE, version = 0, upgradeLevel = 1 },
+		items = {},
+		layout = {},
+		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
+		cables = nil,
+	}
+end
+
+local function isFinite(value: any): boolean
+	return typeof(value) == "number" and math.abs(value) < math.huge
+end
+
+local function isInteger(value: any, minimum: number): boolean
+	return isFinite(value) and value >= minimum and value % 1 == 0 and value <= 9007199254740991
+end
+
+local function isId(value: any): boolean
+	return typeof(value) == "string" and #value > 0 and #value <= 128 and utf8.len(value) ~= nil
+end
+
+local function readPlacement(raw: any): Placement?
+	if typeof(raw) ~= "table" or not isFinite(raw.x) or not isFinite(raw.z) or not isFinite(raw.yaw)
+		or math.abs(raw.x) > 100000 or math.abs(raw.z) > 100000 or math.abs(raw.yaw) > math.pi + 0.00001
+	then
+		return nil
+	end
+	return { x = raw.x, z = raw.z, yaw = raw.yaw }
+end
+
+local function readPort(raw: any): Types.PortRef?
+	if typeof(raw) ~= "table" or not isId(raw.deviceId) or not isId(raw.portId) then
+		return nil
+	end
+	return { deviceId = raw.deviceId, portId = raw.portId }
+end
+
+function SaveData.Read(raw: any): Profile?
+	if typeof(raw) ~= "table" or raw.version ~= VERSION or not isInteger(raw.cash, 0) then
+		return nil
+	end
+	if raw.rebirthLevel ~= 0 and raw.rebirthLevel ~= 1 then
+		return nil
+	end
+	local progress = raw.gameProgress
+	if typeof(progress) ~= "table" or not isId(progress.title)
+		or not isInteger(progress.version, 0) or not isInteger(progress.upgradeLevel, 1)
+	then
+		return nil
+	end
+	if typeof(raw.items) ~= "table" or typeof(raw.layout) ~= "table"
+		or (raw.cables ~= nil and typeof(raw.cables) ~= "table")
+	then
+		return nil
+	end
+
+	local profile = SaveData.New()
+	profile.cash = raw.cash
+	profile.rebirthLevel = raw.rebirthLevel
+	profile.gameProgress = { title = progress.title, version = progress.version, upgradeLevel = progress.upgradeLevel }
+
+	local seenItems: { [string]: boolean } = {}
+	for _, item in raw.items do
+		if typeof(item) == "table" and isId(item.id) and string.match(item.id, "^owned_[%w%-]+$")
+			and isId(item.itemId) and not seenItems[item.id]
+		then
+			seenItems[item.id] = true
+			table.insert(profile.items, { id = item.id, itemId = item.itemId, placement = readPlacement(item.placement) })
+		end
+	end
+	for deviceId, placement in raw.layout do
+		local validPlacement = readPlacement(placement)
+		if isId(deviceId) and validPlacement then
+			profile.layout[deviceId] = validPlacement
+		end
+	end
+	if raw.cables then
+		local cables: { Cable } = {}
+		for _, cable in raw.cables do
+			if typeof(cable) == "table" then
+				local a = readPort(cable.a)
+				local b = readPort(cable.b)
+				if a and b then
+					table.insert(cables, { a = a, b = b })
+				end
+			end
+		end
+		profile.cables = cables
+	end
+	return profile
+end
+
+return SaveData

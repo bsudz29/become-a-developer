@@ -1,6 +1,5 @@
 --!strict
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local TextService = game:GetService("TextService")
@@ -18,8 +17,6 @@ export type PlotRecord = {
 	entranceSpawn: BasePart?,
 }
 
-type PlotCallback = (plot: PlotRecord) -> ()
-
 local PlotService = {}
 
 local markersById: { [string]: BasePart } = {}
@@ -32,8 +29,7 @@ local initialized = false
 local nextRenameByPlayer: { [Player]: number } = {}
 local RENAME_INTERVAL_SECONDS = 60
 
-local assignedCallbacks: { PlotCallback } = {}
-local removingCallbacks: { PlotCallback } = {}
+local characterConnections: { [Player]: RBXScriptConnection } = {}
 
 local function setStudioName(player: Player, model: Model, name: string)
 	local sign = model:FindFirstChild(Config.STUDIO_NAME_SIGN, true)
@@ -121,19 +117,43 @@ local function teleportCharacterToPlot(character: Model, plot: PlotRecord)
 	end)
 end
 
-local function assignPlot(player: Player): PlotRecord?
+local function mountPlot(player: Player, plotId: string, marker: BasePart, clone: Model): PlotRecord
+	clone.Name = `{plotId}_{player.UserId}`
+	clone:SetAttribute(Config.ATTR_PLOT_ID, plotId)
+	clone:SetAttribute(Config.ATTR_OWNER_USER_ID, player.UserId)
+	clone:PivotTo(marker.CFrame)
+	local studioName = player:GetAttribute(Config.ATTR_STUDIO_NAME)
+	setStudioName(player, clone, if typeof(studioName) == "string" then studioName else Config.DEFAULT_STUDIO_NAME)
+	local entrance = clone:FindFirstChild(Config.ENTRANCE_SPAWN_NAME, true)
+	local record: PlotRecord = {
+		plotId = plotId,
+		ownerUserId = player.UserId,
+		marker = marker,
+		model = clone,
+		entranceSpawn = if entrance and entrance:IsA("BasePart") then entrance else nil,
+	}
+	plotsByUserId[player.UserId] = record
+	ownerByPlotId[plotId] = player.UserId
+	clone.Parent = getOrCreateActivePlotsFolder()
+	if player.Character then
+		teleportCharacterToPlot(player.Character, record)
+	end
+	return record
+end
+
+local function assignPlot(player: Player, rebirthLevel: number): PlotRecord?
 	local existing = plotsByUserId[player.UserId]
 	if existing then
 		return existing
 	end
 
-	local template = ServerStorage:FindFirstChild(Config.STARTER_PLOT_TEMPLATE_NAME)
-	if not template or not template:IsA("Model") then
+	local templateName = if rebirthLevel == 1 then Config.OFFICE_PLOT_TEMPLATE_NAME else Config.STARTER_PLOT_TEMPLATE_NAME
+	local template = ServerStorage:FindFirstChild(templateName)
+	if not template or not template:IsA("Model") or not template.Archivable then
 		if not warnedMissingTemplate then
 			warnedMissingTemplate = true
 			warn(
-				`[PlotService] Missing ServerStorage.{Config.STARTER_PLOT_TEMPLATE_NAME} Model. `
-					.. "Store the starter shack template there in Team Create."
+				`[PlotService] Missing cloneable ServerStorage.{templateName} Model.`
 			)
 		end
 		return nil
@@ -145,50 +165,13 @@ local function assignPlot(player: Player): PlotRecord?
 		return nil
 	end
 
-	local clone = template:Clone()
-	clone.Name = `{plotId}_{player.UserId}`
-	clone:SetAttribute(Config.ATTR_PLOT_ID, plotId)
-	clone:SetAttribute(Config.ATTR_OWNER_USER_ID, player.UserId)
-	clone:PivotTo(marker.CFrame)
-	setStudioName(player, clone, Config.DEFAULT_STUDIO_NAME)
-	clone.Parent = getOrCreateActivePlotsFolder()
-
-	local entrance = clone:FindFirstChild(Config.ENTRANCE_SPAWN_NAME, true)
-	local entrancePart: BasePart? = nil
-	if entrance and entrance:IsA("BasePart") then
-		entrancePart = entrance
-	end
-
-	local record: PlotRecord = {
-		plotId = plotId,
-		ownerUserId = player.UserId,
-		marker = marker,
-		model = clone,
-		entranceSpawn = entrancePart,
-	}
-
-	plotsByUserId[player.UserId] = record
-	ownerByPlotId[plotId] = player.UserId
-
-	for _, callback in assignedCallbacks do
-		task.spawn(callback, record)
-	end
-
-	if player.Character then
-		teleportCharacterToPlot(player.Character, record)
-	end
-
-	return record
+	return mountPlot(player, plotId, marker, template:Clone())
 end
 
 local function releasePlot(player: Player)
 	local record = plotsByUserId[player.UserId]
 	if not record then
 		return
-	end
-
-	for _, callback in removingCallbacks do
-		task.spawn(callback, record)
 	end
 
 	plotsByUserId[player.UserId] = nil
@@ -201,15 +184,30 @@ local function releasePlot(player: Player)
 	end
 end
 
-local function onPlayerAdded(player: Player)
-	player.CharacterAdded:Connect(function(character)
+function PlotService.StartPlayer(player: Player, rebirthLevel: number): PlotRecord?
+	local plot = assignPlot(player, rebirthLevel)
+	if not plot then
+		return nil
+	end
+	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, rebirthLevel)
+	characterConnections[player] = player.CharacterAdded:Connect(function(character)
 		local plot = plotsByUserId[player.UserId]
 		if plot then
 			teleportCharacterToPlot(character, plot)
 		end
 	end)
 
-	assignPlot(player)
+	return plot
+end
+
+function PlotService.StopPlayer(player: Player)
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
+	nextRenameByPlayer[player] = nil
+	releasePlot(player)
 end
 
 local function handleRenameStudio(player: Player, rawName: any): Types.ActionResult
@@ -248,23 +246,25 @@ local function handleRenameStudio(player: Player, rawName: any): Types.ActionRes
 	return { ok = true }
 end
 
-function PlotService.OnPlotAssigned(callback: PlotCallback)
-	table.insert(assignedCallbacks, callback)
-	for _, plot in plotsByUserId do
-		task.spawn(callback, plot)
-	end
-end
-
-function PlotService.OnPlotRemoving(callback: PlotCallback)
-	table.insert(removingCallbacks, callback)
-end
-
 function PlotService.GetPlot(player: Player): PlotRecord?
 	return plotsByUserId[player.UserId]
 end
 
 function PlotService.GetPlotByUserId(userId: number): PlotRecord?
 	return plotsByUserId[userId]
+end
+
+function PlotService.ReplaceWithOffice(player: Player): PlotRecord?
+	local plot = plotsByUserId[player.UserId]
+	local template = ServerStorage:FindFirstChild(Config.OFFICE_PLOT_TEMPLATE_NAME)
+	if not plot or not template or not template:IsA("Model") or not template.Archivable then
+		return nil
+	end
+	local office = template:Clone()
+	releasePlot(player)
+	local newPlot = mountPlot(player, plot.plotId, plot.marker, office)
+	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, 1)
+	return newPlot
 end
 
 function PlotService.GetPlotForInstance(instance: Instance): PlotRecord?
@@ -295,16 +295,7 @@ function PlotService.Init()
 	getOrCreateActivePlotsFolder()
 	refreshMarkers()
 
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(function(player)
-		nextRenameByPlayer[player] = nil
-		releasePlot(player)
-	end)
 	Remotes.Get().RenameStudio.OnServerInvoke = handleRenameStudio
-
-	for _, player in Players:GetPlayers() do
-		task.spawn(onPlayerAdded, player)
-	end
 end
 
 return PlotService

@@ -1,7 +1,7 @@
 --!strict
 
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -11,12 +11,14 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
+local SaveData = require(script.Parent.SaveData)
 local WiringService = require(script.Parent.WiringService)
 
 type OwnedItem = {
 	ownedItemId: string,
 	itemId: string,
-	placed: boolean,
+	model: Model?,
+	unavailablePlacement: SaveData.Placement?,
 }
 
 local StoreService = {}
@@ -25,8 +27,7 @@ local ownedItemsByUserId: { [number]: { OwnedItem } } = {}
 local carriedItemByUserId: { [number]: OwnedItem } = {}
 local carriedVisualByUserId: { [number]: Model } = {}
 local purchaseInFlight: { [number]: boolean } = {}
-local deviceSeqByUserId: { [number]: number } = {}
-local nextOwnedSeq = 0
+local characterConnections: { [Player]: RBXScriptConnection } = {}
 local initialized = false
 
 local function getDisplayPosition(instance: Instance): Vector3?
@@ -194,7 +195,60 @@ local function isPositionInsidePlot(plot: PlotService.PlotRecord, worldPos: Vect
 		and math.abs(localPos.Z) <= Config.PLOT_PLACE_HALF_EXTENT_Z
 end
 
+local function placeOnFloor(plot: PlotService.PlotRecord, model: Model, worldPosition: Vector3, yaw: number)
+	local boxCFrame, boxSize = model:GetBoundingBox()
+	local pivotToBottom = model:GetPivot().Position.Y - (boxCFrame.Position.Y - boxSize.Y * 0.5)
+	model:PivotTo(CFrame.new(worldPosition.X, plot.marker.Position.Y + pivotToBottom, worldPosition.Z) * CFrame.Angles(0, yaw, 0))
+end
+
+local function getYaw(rotationSteps: any): number
+	local steps = if typeof(rotationSteps) == "number" and math.abs(rotationSteps) < math.huge
+		then math.floor(rotationSteps) % 4
+		else 0
+	return math.rad(steps * 90)
+end
+
+local function makePlacedModel(
+	plot: PlotService.PlotRecord,
+	owned: OwnedItem,
+	catalogItem: Catalog.CatalogItem,
+	position: Vector3,
+	yaw: number
+): Model
+	local model = cloneDeviceTemplate(catalogItem)
+	placeOnFloor(plot, model, position, yaw)
+	model:SetAttribute(Config.ATTR_DEVICE_ID, owned.ownedItemId)
+	model:SetAttribute(Config.ATTR_DEVICE_TYPE, catalogItem.deviceType)
+	model:SetAttribute(Config.ATTR_OWNER_USER_ID, plot.ownerUserId)
+	if catalogItem.slotCapacity ~= nil then
+		model:SetAttribute(Config.ATTR_SLOT_CAPACITY, catalogItem.slotCapacity)
+	end
+	CollectionService:AddTag(model, Config.DEVICE_TAG)
+	model.Parent = plot.model
+	owned.model = model
+	return model
+end
+
+local function carryNextItem(player: Player)
+	local userId = player.UserId
+	carriedItemByUserId[userId] = nil
+	clearCarryVisual(userId)
+	for _, owned in ownedItemsByUserId[userId] or {} do
+		local catalogItem = Catalog[owned.itemId]
+		if not owned.model and catalogItem then
+			carriedItemByUserId[userId] = owned
+			attachCarryVisual(player, catalogItem)
+			break
+		end
+	end
+	broadcastCarried(player)
+end
+
 local function handlePurchaseRequest(player: Player, itemId: any): Types.ActionResult
+	local ownedList = ownedItemsByUserId[player.UserId]
+	if not ownedList or not PlotService.GetPlot(player) then
+		return { ok = false, error = "Wait for your plot to load." }
+	end
 	if typeof(itemId) ~= "string" then
 		return { ok = false, error = "Invalid item." }
 	end
@@ -227,23 +281,12 @@ local function handlePurchaseRequest(player: Player, itemId: any): Types.ActionR
 			return { ok = false, error = `Not enough cash (${catalogItem.price} needed).` }
 		end
 
-		nextOwnedSeq += 1
 		local owned: OwnedItem = {
-			ownedItemId = `owned_{nextOwnedSeq}`,
+			ownedItemId = `owned_{HttpService:GenerateGUID(false)}`,
 			itemId = catalogItem.id,
-			placed = false,
 		}
-
-		local ownedList = ownedItemsByUserId[player.UserId]
-		if not ownedList then
-			ownedList = {}
-			ownedItemsByUserId[player.UserId] = ownedList
-		end
 		table.insert(ownedList, owned)
-
-		carriedItemByUserId[player.UserId] = owned
-		attachCarryVisual(player, catalogItem)
-		broadcastCarried(player)
+		carryNextItem(player)
 
 		return { ok = true }
 	end)
@@ -259,7 +302,7 @@ end
 
 local function handlePlaceRequest(player: Player, targetPosition: any, rotationSteps: any): Types.ActionResult
 	local carried = carriedItemByUserId[player.UserId]
-	if not carried or carried.placed then
+	if not carried or carried.model then
 		return { ok = false, error = "You aren't carrying any hardware." }
 	end
 
@@ -290,36 +333,9 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 		return { ok = false, error = "Place hardware inside your own plot." }
 	end
 
-	local yawSteps = if typeof(rotationSteps) == "number" then math.floor(rotationSteps) % 4 else 0
-	local yaw = math.rad(yawSteps * 90)
-
-	local placedModel = cloneDeviceTemplate(catalogItem)
-	local bbCFrame, bbSize = placedModel:GetBoundingBox()
-	local pivotToBottom = placedModel:GetPivot().Position.Y - (bbCFrame.Position.Y - bbSize.Y * 0.5)
-	local floorY = plot.marker.Position.Y
-	local finalCFrame = CFrame.new(targetPosition.X, floorY + pivotToBottom, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
-	placedModel:PivotTo(finalCFrame)
-
-	local nextSeq = (deviceSeqByUserId[player.UserId] or 1) + 1
-	deviceSeqByUserId[player.UserId] = nextSeq
-	local prefix = string.lower(catalogItem.deviceType)
-	local deviceId = `{prefix}_{nextSeq}`
-
-	placedModel:SetAttribute(Config.ATTR_DEVICE_ID, deviceId)
-	placedModel:SetAttribute(Config.ATTR_DEVICE_TYPE, catalogItem.deviceType)
-	placedModel:SetAttribute(Config.ATTR_OWNER_USER_ID, player.UserId)
-	if catalogItem.slotCapacity ~= nil then
-		placedModel:SetAttribute(Config.ATTR_SLOT_CAPACITY, catalogItem.slotCapacity)
-	end
-	CollectionService:AddTag(placedModel, Config.DEVICE_TAG)
-	placedModel.Parent = plot.model
-
-	carried.placed = true
-	carriedItemByUserId[player.UserId] = nil
-	clearCarryVisual(player.UserId)
-	broadcastCarried(player)
-
+	local placedModel = makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
 	WiringService.RegisterDevice(player, placedModel)
+	carryNextItem(player)
 	return { ok = true }
 end
 
@@ -396,17 +412,9 @@ local function handleMoveDeviceRequest(
 		return { ok = false, error = "Move hardware inside your own plot bounds." }
 	end
 
-	-- Safely disconnect attached cables before relocating so nothing stretches or cheats reach
+	-- The player reconnects cables after moving the device.
 	local disconnected = WiringService.DisconnectDeviceCables(player, deviceId)
-
-	local yawSteps = if typeof(rotationSteps) == "number" then math.floor(rotationSteps) % 4 else 0
-	local yaw = math.rad(yawSteps * 90)
-
-	local bbCFrame, bbSize = deviceModel:GetBoundingBox()
-	local pivotToBottom = deviceModel:GetPivot().Position.Y - (bbCFrame.Position.Y - bbSize.Y * 0.5)
-	local floorY = plot.marker.Position.Y
-	local finalCFrame = CFrame.new(targetPosition.X, floorY + pivotToBottom, targetPosition.Z) * CFrame.Angles(0, yaw, 0)
-	deviceModel:PivotTo(finalCFrame)
+	placeOnFloor(plot, deviceModel, targetPosition, getYaw(rotationSteps))
 
 	if disconnected > 0 then
 		return { ok = true, error = `Disconnected {disconnected} cable(s). Reconnect to bring it online.` }
@@ -414,25 +422,108 @@ local function handleMoveDeviceRequest(
 	return { ok = true }
 end
 
-local function onPlayerAdded(player: Player)
-	ownedItemsByUserId[player.UserId] = {}
-	player.CharacterAdded:Connect(function()
+local function resolvePlacement(plot: PlotService.PlotRecord, placement: SaveData.Placement): (Vector3?, number)
+	local marker = plot.marker.CFrame
+	local position = marker:PointToWorldSpace(Vector3.new(placement.x, 0, placement.z))
+	local _, yaw = (marker * CFrame.Angles(0, placement.yaw, 0)):ToOrientation()
+	return if isPositionInsidePlot(plot, position) then position else nil, yaw
+end
+
+local function savePlacement(plot: PlotService.PlotRecord, model: Model): SaveData.Placement
+	local relative = plot.marker.CFrame:ToObjectSpace(model:GetPivot())
+	local _, yaw = relative:ToOrientation()
+	return { x = relative.X, z = relative.Z, yaw = yaw }
+end
+
+function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, profile: SaveData.Profile)
+	for deviceId, placement in profile.layout do
+		local model = findOwnedMovableDevice(plot, deviceId)
+		local position, yaw = resolvePlacement(plot, placement)
+		if model and position then
+			placeOnFloor(plot, model, position, yaw)
+		end
+	end
+
+	local ownedList: { OwnedItem } = {}
+	ownedItemsByUserId[player.UserId] = ownedList
+	for _, savedItem in profile.items do
+		local owned: OwnedItem = { ownedItemId = savedItem.id, itemId = savedItem.itemId }
+		table.insert(ownedList, owned)
+		local catalogItem = Catalog[savedItem.itemId]
+		local placement = savedItem.placement
+		if placement then
+			if catalogItem then
+				local position, yaw = resolvePlacement(plot, placement)
+				if position then
+					makePlacedModel(plot, owned, catalogItem, position, yaw)
+				end
+			else
+				owned.unavailablePlacement = placement
+			end
+		end
+	end
+
+	characterConnections[player] = player.CharacterAdded:Connect(function()
 		local carried = carriedItemByUserId[player.UserId]
 		if carried then
 			local catalogItem = Catalog[carried.itemId]
 			if catalogItem then
-				task.defer(attachCarryVisual, player, catalogItem)
+				task.defer(function()
+					if carriedItemByUserId[player.UserId] == carried then
+						attachCarryVisual(player, catalogItem)
+					end
+				end)
 			end
 		end
 	end)
+	carryNextItem(player)
 end
 
-local function onPlayerRemoving(player: Player)
+function StoreService.GetSaveLayout(player: Player, plot: PlotService.PlotRecord): ({ SaveData.Item }, { [string]: SaveData.Placement })
+	local items: { SaveData.Item } = {}
+	local layout: { [string]: SaveData.Placement } = {}
+	local ownedIds: { [string]: boolean } = {}
+	for _, owned in ownedItemsByUserId[player.UserId] or {} do
+		ownedIds[owned.ownedItemId] = true
+		table.insert(items, {
+			id = owned.ownedItemId,
+			itemId = owned.itemId,
+			placement = if owned.model then savePlacement(plot, owned.model) else owned.unavailablePlacement,
+		})
+	end
+	for _, child in plot.model:GetDescendants() do
+		if child:IsA("Model") then
+			local deviceId = child:GetAttribute(Config.ATTR_DEVICE_ID)
+			local deviceType = child:GetAttribute(Config.ATTR_DEVICE_TYPE)
+			if typeof(deviceId) == "string" and not ownedIds[deviceId]
+				and typeof(deviceType) == "string" and MOVABLE_DEVICE_TYPES[deviceType]
+				and not isWallMounted(child, plot.model) and isPositionInsidePlot(plot, child:GetPivot().Position)
+			then
+				layout[deviceId] = savePlacement(plot, child)
+			end
+		end
+	end
+	return items, layout
+end
+
+function StoreService.StopPlayer(player: Player)
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
 	clearCarryVisual(player.UserId)
 	ownedItemsByUserId[player.UserId] = nil
 	carriedItemByUserId[player.UserId] = nil
 	purchaseInFlight[player.UserId] = nil
-	deviceSeqByUserId[player.UserId] = nil
+end
+
+function StoreService.ResetProgress(player: Player)
+	clearCarryVisual(player.UserId)
+	carriedItemByUserId[player.UserId] = nil
+	purchaseInFlight[player.UserId] = nil
+	ownedItemsByUserId[player.UserId] = {}
+	broadcastCarried(player)
 end
 
 function StoreService.Init()
@@ -447,13 +538,6 @@ function StoreService.Init()
 	remotes.RequestMoveDevice.OnServerInvoke = handleMoveDeviceRequest
 	remotes.GetCarriedItem.OnServerInvoke = function(player: Player): Types.CarriedItemSnapshot?
 		return getCarriedSnapshot(player.UserId)
-	end
-
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
-
-	for _, player in Players:GetPlayers() do
-		task.spawn(onPlayerAdded, player)
 	end
 end
 

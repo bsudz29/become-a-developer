@@ -5,6 +5,7 @@ local Types = require(script.Parent.Types)
 local Config = {
 	-- Studio instance paths expected from Team Create
 	STARTER_PLOT_TEMPLATE_NAME = "StarterPlot",
+	OFFICE_PLOT_TEMPLATE_NAME = "OfficePlot",
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
 	ACTIVE_PLOTS_FOLDER_NAME = "ActivePlots",
 	ENTRANCE_SPAWN_NAME = "EntranceSpawn",
@@ -19,6 +20,8 @@ local Config = {
 	ATTR_PLOT_ID = "PlotId",
 	ATTR_OWNER_USER_ID = "OwnerUserId",
 	ATTR_STUDIO_NAME = "StudioName",
+	ATTR_REBIRTH_LEVEL = "RebirthLevel",
+	ATTR_TEMPORARY_SAVE = "TemporarySave",
 	ATTR_DEVICE_ID = "DeviceId",
 	ATTR_DEVICE_TYPE = "DeviceType",
 	ATTR_IS_POWER_SOURCE = "IsPowerSource",
@@ -35,10 +38,11 @@ local Config = {
 	ATTR_STATUS_REASON = "StatusReason",
 
 	-- Gameplay tuning (Phase 1 vertical slice)
-	MAX_CABLE_REACH = 18,
 	DEFAULT_SERVER_SLOTS = 4,
 	DEFAULT_STUDIO_NAME = "Your Studio",
 	MAX_STUDIO_NAME_LENGTH = 24,
+	FIRST_REBIRTH_COST = 10000,
+	FIRST_REBIRTH_COST_LABEL = "10,000 coins",
 
 	-- Visual settings (match game-plan: gold power, blue Ethernet)
 	CABLE_COLORS = {
@@ -46,10 +50,7 @@ local Config = {
 		Ethernet = Color3.fromRGB(64, 156, 255),
 	} :: { [Types.PortType]: Color3 },
 
-	CABLE_WIDTH = 0.14,
-	CABLE_SAG = 0.65,
-	CABLE_SEGMENTS = 12,
-	PORT_INTERACT_DISTANCE = 20,
+	PORT_INTERACT_DISTANCE = 48,
 
 	HIGHLIGHT_COMPATIBLE_COLOR = Color3.fromRGB(90, 255, 140),
 	HIGHLIGHT_OCCUPIED_COLOR = Color3.fromRGB(255, 120, 80),

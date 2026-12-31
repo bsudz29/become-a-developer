@@ -2,6 +2,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -20,6 +21,8 @@ local slotsLabel: TextLabel? = nil
 local queueLabel: TextLabel? = nil
 local viralBadge: TextLabel? = nil
 local computerPromptLabel: TextLabel? = nil
+local cashBalance = 0
+local refreshRebirth: (() -> ())? = nil
 
 local deviceIndicators: { [Model]: BillboardGui } = {}
 local deviceConnections: { [Model]: { RBXScriptConnection } } = {}
@@ -350,9 +353,169 @@ local function buildHUD()
 	prompt.Parent = card
 	addCorner(prompt, 5)
 	computerPromptLabel = prompt
+
+	local rebirth = Instance.new("TextButton")
+	rebirth.Name = "Rebirth"
+	rebirth.Size = UDim2.new(1, 0, 0, 34)
+	rebirth.LayoutOrder = 7
+	rebirth.BackgroundColor3 = Color3.fromRGB(86, 77, 108)
+	rebirth.Font = Enum.Font.SourceSansBold
+	rebirth.Text = `Rebirth · {Config.FIRST_REBIRTH_COST_LABEL}`
+	rebirth.TextColor3 = Color3.new(1, 1, 1)
+	rebirth.TextSize = 16
+	rebirth.Parent = card
+	addCorner(rebirth, 6)
+
+	local studioSaveWarning: TextLabel? = nil
+	if RunService:IsStudio() then
+		local warningLabel = Instance.new("TextLabel")
+		warningLabel.Name = "TemporarySaveWarning"
+		warningLabel.Size = UDim2.new(1, 0, 0, 32)
+		warningLabel.LayoutOrder = 8
+		warningLabel.BackgroundColor3 = Color3.fromRGB(245, 223, 178)
+		warningLabel.TextColor3 = Color3.fromRGB(96, 59, 30)
+		warningLabel.Text = "Temporary save\nProgress resets when Play stops"
+		warningLabel.TextWrapped = true
+		warningLabel.Font = Enum.Font.SourceSansSemibold
+		warningLabel.TextSize = 13
+		warningLabel.Visible = false
+		warningLabel.Parent = card
+		addCorner(warningLabel, 5)
+		studioSaveWarning = warningLabel
+	end
+
+	local overlay = Instance.new("TextButton")
+	overlay.Name = "RebirthConfirmation"
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = Color3.fromRGB(20, 26, 28)
+	overlay.BackgroundTransparency = 0.42
+	overlay.Text = ""
+	overlay.AutoButtonColor = false
+	overlay.Selectable = false
+	overlay.Modal = true
+	overlay.Visible = false
+	overlay.ZIndex = 5
+	overlay.Parent = screenGui
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Dialog"
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.new(1, -32, 0, 224)
+	panel.BackgroundColor3 = Color3.fromRGB(238, 236, 230)
+	panel.Parent = overlay
+	addCorner(panel, 12)
+	local limits = Instance.new("UISizeConstraint")
+	limits.MaxSize = Vector2.new(388, 224)
+	limits.Parent = panel
+
+	local message = Instance.new("TextLabel")
+	message.Position = UDim2.fromOffset(16, 14)
+	message.Size = UDim2.new(1, -32, 0, 116)
+	message.BackgroundTransparency = 1
+	message.Font = Enum.Font.SourceSans
+	message.RichText = true
+	message.Text = `<b>Rebirth into an office?</b>\n\nRequires {Config.FIRST_REBIRTH_COST_LABEL}. All coins, hardware, and game upgrades reset, including your published game. Your studio name carries over. This can’t be undone.`
+	message.TextColor3 = Color3.fromRGB(34, 36, 40)
+	message.TextSize = 17
+	message.TextWrapped = true
+	message.TextXAlignment = Enum.TextXAlignment.Left
+	message.TextYAlignment = Enum.TextYAlignment.Top
+	message.Parent = panel
+
+	local feedback = Instance.new("TextLabel")
+	feedback.Name = "Feedback"
+	feedback.Position = UDim2.fromOffset(16, 133)
+	feedback.Size = UDim2.new(1, -32, 0, 34)
+	feedback.BackgroundTransparency = 1
+	feedback.Font = Enum.Font.SourceSans
+	feedback.TextColor3 = Color3.fromRGB(128, 64, 57)
+	feedback.TextSize = 15
+	feedback.TextWrapped = true
+	feedback.TextXAlignment = Enum.TextXAlignment.Left
+	feedback.Parent = panel
+
+	local function action(name: string, text: string, width: number, offset: number, color: Color3): TextButton
+		local button = Instance.new("TextButton")
+		button.Name = name
+		button.AnchorPoint = Vector2.new(1, 1)
+		button.Position = UDim2.new(1, -offset, 1, -14)
+		button.Size = UDim2.fromOffset(width, 34)
+		button.BackgroundColor3 = color
+		button.TextColor3 = Color3.new(1, 1, 1)
+		button.Font = Enum.Font.SourceSansBold
+		button.TextSize = 16
+		button.Text = text
+		button.Parent = panel
+		addCorner(button, 6)
+		return button
+	end
+	local cancel = action("Cancel", "Cancel", 74, 146, Color3.fromRGB(90, 91, 90))
+	local confirmColor = Color3.fromRGB(131, 67, 58)
+	local confirm = action("Confirm", "Yes, rebirth", 120, 16, confirmColor)
+	local pending = false
+	local function update()
+		local complete = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
+		local affordable = cashBalance >= Config.FIRST_REBIRTH_COST
+		rebirth.Visible = not complete
+		local height = if complete then 160 else 196
+		if studioSaveWarning then
+			local temporary = localPlayer:GetAttribute(Config.ATTR_TEMPORARY_SAVE) == true
+			studioSaveWarning.Visible = temporary
+			if temporary then
+				height += 34
+			end
+		end
+		card.Size = UDim2.fromOffset(236, height)
+		confirm.Interactable = affordable and not pending and not complete
+		confirm.BackgroundColor3 = if affordable then confirmColor else Color3.fromRGB(120, 115, 111)
+	end
+	refreshRebirth = update
+	update()
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(update)
+	if studioSaveWarning then
+		localPlayer:GetAttributeChangedSignal(Config.ATTR_TEMPORARY_SAVE):Connect(update)
+	end
+	rebirth.Activated:Connect(function()
+		feedback.Text = if cashBalance >= Config.FIRST_REBIRTH_COST then "" else `You need {Config.FIRST_REBIRTH_COST_LABEL}.`
+		overlay.Visible = true
+	end)
+	local function close()
+		if not pending then
+			overlay.Visible = false
+		end
+	end
+	cancel.Activated:Connect(close)
+	UserInputService.InputBegan:Connect(function(input)
+		if overlay.Visible and input.KeyCode == Enum.KeyCode.Escape then
+			close()
+		end
+	end)
+	confirm.Activated:Connect(function()
+		if pending or not overlay.Visible then
+			return
+		end
+		pending = true
+		feedback.Text = ""
+		update()
+		local ok, result = pcall(function(): Types.ActionResult
+			return Remotes.Get().RebirthStudio:InvokeServer(true)
+		end)
+		pending = false
+		update()
+		if ok and result.ok then
+			close()
+		else
+			feedback.Text = if ok and result.error then result.error else "Couldn't rebirth. Try again."
+		end
+	end)
 end
 
 local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
+	cashBalance = snapshot.cash
+	if refreshRebirth then
+		refreshRebirth()
+	end
 	if cashLabel then
 		local incomeSuffix = if snapshot.cashPerTick > 0 then ` (+${snapshot.cashPerTick})` else ""
 		cashLabel.Text = `${snapshot.cash}{incomeSuffix}`
