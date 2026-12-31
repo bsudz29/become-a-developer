@@ -8,9 +8,11 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
+local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ObbyVersions = require(ReplicatedStorage.Shared.ObbyVersions)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local PlaytestController = require(script.Parent.PlaytestController)
 local WiringController = require(script.Parent.WiringController)
 
 local ComputerScreenController = {}
@@ -64,12 +66,11 @@ type RunnerRig = {
 	rightLeg: Part,
 }
 
-local SPAWN_X0, SPAWN_X1 = 0, 8
-local MID_X0, MID_X1 = 16, 30
-local FINISH_X0, FINISH_X1 = 36, 44
-local MOVING_W = 5
-local UPPER_X0, UPPER_X1, UPPER_Y = 64, 74, 7.5
-local CROWN_X0, CROWN_X1, CROWN_Y = 79, 89, 9.5
+local SPAWN_X1 = ObbyCourse.SPAWN_X1
+local MID_X0, MID_X1 = ObbyCourse.MID_X0, ObbyCourse.MID_X1
+local FINISH_X0, FINISH_X1 = ObbyCourse.FINISH_X0, ObbyCourse.FINISH_X1
+local UPPER_X0, UPPER_X1, UPPER_Y = ObbyCourse.UPPER_X0, ObbyCourse.UPPER_X1, ObbyCourse.UPPER_Y
+local CROWN_X0, CROWN_Y = ObbyCourse.CROWN_X0, ObbyCourse.CROWN_Y
 
 -- 3D monitor refs
 local mountedComputer: Model? = nil
@@ -111,6 +112,7 @@ local osStatQueue: TextLabel? = nil
 local osStatIncome: TextLabel? = nil
 local osStatServers: TextLabel? = nil
 local osUpdateBtn: TextButton? = nil
+local osPlayBtn: TextButton? = nil
 local osUpdateCostLabel: TextLabel? = nil
 local osNextFeatureLabel: TextLabel? = nil
 local osFeedbackLabel: TextLabel? = nil
@@ -190,41 +192,6 @@ local function stopPreviewAnimation()
 	end
 end
 
-local function makeCoursePart(
-	parent: Instance,
-	name: string,
-	size: Vector3,
-	cframe: CFrame,
-	color: Color3,
-	material: Enum.Material?
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored = true
-	part.CanCollide = false
-	part.Size = size
-	part.CFrame = cframe
-	part.Color = color
-	part.Material = material or Enum.Material.SmoothPlastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Parent = parent
-	return part
-end
-
-local function makePlatform(parent: Instance, name: string, x0: number, x1: number, topY: number, color: Color3, depth: number?): Part
-	local width = x1 - x0
-	local height = 1.4
-	return makeCoursePart(
-		parent,
-		name,
-		Vector3.new(width, height, depth or 7),
-		CFrame.new((x0 + x1) * 0.5, topY - height * 0.5, 0),
-		color,
-		Enum.Material.Plastic
-	)
-end
-
 local function buildRunnerRig(parent: Instance): RunnerRig
 	local model = Instance.new("Model")
 	model.Name = "ObbyRunner"
@@ -235,7 +202,7 @@ local function buildRunnerRig(parent: Instance): RunnerRig
 	local pants = Color3.fromRGB(62, 72, 84)
 
 	local function limb(name: string, size: Vector3, color: Color3): Part
-		return makeCoursePart(model, name, size, CFrame.identity, color, Enum.Material.SmoothPlastic)
+		return ObbyCourse.MakePart(model, name, size, CFrame.identity, color)
 	end
 
 	return {
@@ -275,33 +242,19 @@ local function rebuildCourseForVersion(version: number)
 		child:Destroy()
 	end
 
-	movingPart = nil
-	laserPart = nil
-	checkpointFlagPart = nil
-	spinnerPart = nil
-	crownPart = nil
+	local course = ObbyCourse.Build(previewWorld, version)
+	movingPart = course.moving
+	laserPart = course.laser
+	checkpointFlagPart = course.checkpointFlag
+	spinnerPart = course.spinner
+	crownPart = course.crown
 	previewCourseVersion = version
 
 	local hasMoving = ObbyVersions.HasFeature(version, "moving_platform")
 	local hasLaser = ObbyVersions.HasFeature(version, "laser_bar")
-	local hasCheckpoint = ObbyVersions.HasFeature(version, "checkpoint_flag")
-	local hasSpeed = ObbyVersions.HasFeature(version, "speed_pad")
 	local hasStairs = ObbyVersions.HasFeature(version, "elevated_stairs")
 	local hasSpinner = ObbyVersions.HasFeature(version, "spinner_hazard")
-	local hasArch = ObbyVersions.HasFeature(version, "finish_arch")
 	local hasCrown = ObbyVersions.HasFeature(version, "crown_island")
-
-	-- Base platforms (always visible from v1.0)
-	makePlatform(previewWorld, "SpawnPlat", SPAWN_X0, SPAWN_X1, 0, Color3.fromRGB(132, 138, 146))
-	makeCoursePart(
-		previewWorld,
-		"SpawnTrim",
-		Vector3.new(SPAWN_X1 - SPAWN_X0, 0.25, 7.1),
-		CFrame.new((SPAWN_X0 + SPAWN_X1) * 0.5, 0.02, 0),
-		Color3.fromRGB(82, 174, 104)
-	)
-	makePlatform(previewWorld, "MidPlat", MID_X0, MID_X1, 0, Color3.fromRGB(196, 128, 76))
-	makePlatform(previewWorld, "FinishPlat", FINISH_X0, FINISH_X1, 0, Color3.fromRGB(82, 162, 104))
 
 	-- Build exact synchronized movement timeline from the platform edges
 	local segs: { RunnerSegment } = {
@@ -309,7 +262,6 @@ local function rebuildCourseForVersion(version: number)
 	}
 
 	if hasMoving then
-		movingPart = makePlatform(previewWorld, "MovingPlat", 8.5, 8.5 + MOVING_W, 0, Color3.fromRGB(224, 182, 62), 6)
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = SPAWN_X1 - 0.8, y0 = 0, x1 = 10.6, y1 = 0, jumpH = 3.2, stageNum = 1 })
 		table.insert(segs, { kind = "ride", duration = 0.85, x0 = 10.6, y0 = 0, x1 = 13.4, y1 = 0, jumpH = 0, stageNum = 2 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 13.4, y0 = 0, x1 = MID_X0 + 1.0, y1 = 0, jumpH = 3.2, stageNum = 2 })
@@ -319,14 +271,6 @@ local function rebuildCourseForVersion(version: number)
 
 	-- Mid platform (hop cleanly over laser bar if unlocked)
 	if hasLaser then
-		laserPart = makeCoursePart(
-			previewWorld,
-			"LaserBar",
-			Vector3.new(0.45, 0.45, 7.2),
-			CFrame.new(22.5, 0.85, 0),
-			Color3.fromRGB(224, 58, 58),
-			Enum.Material.Neon
-		)
 		table.insert(segs, { kind = "run", duration = 0.6, x0 = MID_X0 + 1.0, y0 = 0, x1 = 20.0, y1 = 0, jumpH = 0, stageNum = 2 })
 		table.insert(segs, { kind = "jump", duration = 0.65, x0 = 20.0, y0 = 0, x1 = 25.0, y1 = 0, jumpH = 3.6, stageNum = 2 })
 		table.insert(segs, { kind = "run", duration = 0.55, x0 = 25.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
@@ -334,44 +278,11 @@ local function rebuildCourseForVersion(version: number)
 		table.insert(segs, { kind = "run", duration = 1.4, x0 = MID_X0 + 1.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
 	end
 
-	if hasCheckpoint then
-		makeCoursePart(
-			previewWorld,
-			"CheckpointPole",
-			Vector3.new(0.32, 4.5, 0.32),
-			CFrame.new(27.0, 2.25, -2.5),
-			Color3.fromRGB(228, 232, 236)
-		)
-		checkpointFlagPart = makeCoursePart(
-			previewWorld,
-			"CheckpointFlag",
-			Vector3.new(1.8, 1.1, 0.2),
-			CFrame.new(27.9, 3.85, -2.5),
-			Color3.fromRGB(72, 128, 198)
-		)
-	end
-
-	if hasSpeed then
-		makeCoursePart(
-			previewWorld,
-			"SpeedPad",
-			Vector3.new(3.2, 0.18, 4.2),
-			CFrame.new(27.8, 0.09, 0),
-			Color3.fromRGB(64, 184, 218),
-			Enum.Material.Neon
-		)
-	end
-
 	-- Jump Gap 2 -> Finish
 	table.insert(segs, { kind = "jump", duration = 0.72, x0 = MID_X1 - 0.8, y0 = 0, x1 = FINISH_X0 + 1.2, y1 = 0, jumpH = 4.0, stageNum = 3 })
 
 	-- Sky Wing Expansion (v1.6+)
 	if hasStairs then
-		makePlatform(previewWorld, "Step1", 46, 50, 2.5, Color3.fromRGB(162, 196, 224), 6)
-		makePlatform(previewWorld, "Step2", 52, 56, 5.0, Color3.fromRGB(142, 184, 222), 6)
-		makePlatform(previewWorld, "Step3", 58, 62, 7.5, Color3.fromRGB(122, 172, 218), 6)
-		makePlatform(previewWorld, "UpperDeck", UPPER_X0, UPPER_X1, UPPER_Y, Color3.fromRGB(98, 152, 198), 7)
-
 		table.insert(segs, { kind = "run", duration = 0.5, x0 = FINISH_X0 + 1.2, y0 = 0, x1 = FINISH_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 3 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = FINISH_X1 - 0.8, y0 = 0, x1 = 48, y1 = 2.5, jumpH = 3.2, stageNum = 4 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 48, y0 = 2.5, x1 = 54, y1 = 5.0, jumpH = 3.2, stageNum = 4 })
@@ -379,35 +290,12 @@ local function rebuildCourseForVersion(version: number)
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 60, y0 = 7.5, x1 = UPPER_X0 + 1.5, y1 = UPPER_Y, jumpH = 2.8, stageNum = 4 })
 
 		if hasSpinner then
-			spinnerPart = makeCoursePart(
-				previewWorld,
-				"SpinnerBar",
-				Vector3.new(6.0, 0.5, 0.5),
-				CFrame.new(69, UPPER_Y + 0.9, 0),
-				Color3.fromRGB(232, 128, 48),
-				Enum.Material.SmoothPlastic
-			)
 			table.insert(segs, { kind = "jump", duration = 0.85, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 3.8, stageNum = 5 })
 		else
 			table.insert(segs, { kind = "run", duration = 0.9, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 0, stageNum = 5 })
 		end
 
-		if hasArch then
-			makeCoursePart(previewWorld, "ArchLeft", Vector3.new(0.7, 7.5, 0.7), CFrame.new(73, UPPER_Y + 3.75, -3.2), Color3.fromRGB(230, 232, 236))
-			makeCoursePart(previewWorld, "ArchRight", Vector3.new(0.7, 7.5, 0.7), CFrame.new(73, UPPER_Y + 3.75, 3.2), Color3.fromRGB(230, 232, 236))
-			makeCoursePart(previewWorld, "ArchTop", Vector3.new(0.8, 0.8, 7.2), CFrame.new(73, UPPER_Y + 7.4, 0), Color3.fromRGB(224, 182, 62))
-		end
-
 		if hasCrown then
-			makePlatform(previewWorld, "CrownIsland", CROWN_X0, CROWN_X1, CROWN_Y, Color3.fromRGB(218, 176, 62), 7)
-			crownPart = makeCoursePart(
-				previewWorld,
-				"CrownTrophy",
-				Vector3.new(2.2, 1.4, 2.2),
-				CFrame.new(84, CROWN_Y + 3.2, 0),
-				Color3.fromRGB(245, 204, 68),
-				Enum.Material.Metal
-			)
 			table.insert(segs, { kind = "jump", duration = 0.75, x0 = UPPER_X1 - 1.5, y0 = UPPER_Y, x1 = CROWN_X0 + 2.0, y1 = CROWN_Y, jumpH = 4.0, stageNum = 5 })
 			table.insert(segs, { kind = "run", duration = 0.45, x0 = CROWN_X0 + 2.0, y0 = CROWN_Y, x1 = CROWN_X0 + 5.0, y1 = CROWN_Y, jumpH = 0, stageNum = 5 })
 			table.insert(segs, { kind = "celebrate", duration = 1.1, x0 = CROWN_X0 + 5.0, y0 = CROWN_Y, x1 = CROWN_X0 + 5.0, y1 = CROWN_Y, jumpH = 0, stageNum = 5 })
@@ -715,6 +603,10 @@ local function refreshUI()
 			else "Update Game"
 		osUpdateBtn.Active = canUpdate
 		osUpdateBtn.BackgroundColor3 = if canUpdate then BLUE_BTN else DISABLED_BTN
+	end
+	if osPlayBtn then
+		osPlayBtn.Active = snapshot.hasPoweredComputer
+		osPlayBtn.BackgroundColor3 = if snapshot.hasPoweredComputer then GREEN_BTN else DISABLED_BTN
 	end
 	if osUpdateCostLabel then
 		osUpdateCostLabel.Text = `${snapshot.updateCost}`
@@ -1523,7 +1415,7 @@ local function buildDesktopOS()
 	updateBtn.Name = "UpdateGameButton"
 	updateBtn.AnchorPoint = Vector2.new(0, 1)
 	updateBtn.Position = UDim2.new(0, 0, 1, -54)
-	updateBtn.Size = UDim2.new(1, 0, 0, 48)
+	updateBtn.Size = UDim2.new(0.62, -4, 0, 48)
 	updateBtn.BackgroundColor3 = BLUE_BTN
 	updateBtn.Font = Enum.Font.SourceSansBold
 	updateBtn.Text = "Update Game"
@@ -1538,11 +1430,37 @@ local function buildDesktopOS()
 	end)
 	osUpdateBtn = updateBtn
 
+	local playBtn = Instance.new("TextButton")
+	playBtn.Name = "PlayGameButton"
+	playBtn.AnchorPoint = Vector2.new(1, 1)
+	playBtn.Position = UDim2.new(1, 0, 1, -54)
+	playBtn.Size = UDim2.new(0.38, -4, 0, 48)
+	playBtn.BackgroundColor3 = GREEN_BTN
+	playBtn.Font = Enum.Font.SourceSansBold
+	playBtn.Text = "Play"
+	playBtn.TextColor3 = Color3.new(1, 1, 1)
+	playBtn.TextSize = 20
+	playBtn.Parent = rightPane
+	addStroke(playBtn, Color3.fromRGB(30, 84, 48), 1)
+	playBtn.Activated:Connect(function()
+		local snapshot = latestSnapshot
+		if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
+			return
+		end
+		local started, problem = PlaytestController.Start(snapshot.version, snapshot.gameTitle)
+		if started then
+			setOSOpen(false)
+		elseif problem then
+			setFeedback(problem, true)
+		end
+	end)
+	osPlayBtn = playBtn
+
 	local costLbl = Instance.new("TextLabel")
 	costLbl.Name = "UpdateCost"
 	costLbl.AnchorPoint = Vector2.new(0, 1)
 	costLbl.Position = UDim2.new(0, 0, 1, -24)
-	costLbl.Size = UDim2.new(1, 0, 0, 22)
+	costLbl.Size = UDim2.new(0.62, -4, 0, 22)
 	costLbl.BackgroundTransparency = 1
 	costLbl.Font = Enum.Font.SourceSansBold
 	costLbl.Text = "$20"

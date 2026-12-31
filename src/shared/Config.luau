@@ -72,6 +72,7 @@ local Config = {
 
 	-- Interactive computer monitor: publish, updates, and slower-paced update curve
 	COMPUTER_INTERACT_DISTANCE = 14,
+	PLAYTEST_HEIGHT = 150, -- studs above the plot; low enough that the plot stays loaded
 	BASE_UPDATE_COST = 45,
 	UPDATE_COST_STEP = 900,
 	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },

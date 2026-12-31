@@ -33,6 +33,17 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ---
 
+## Current Work: Core Game Concepts
+
+Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 coins, and balancing waits until most features are done.
+
+- **Built:** Play your own obby. **Games → Obby → Play** runs the live version. `PlaytestController.luau` builds the course only on that player's screen, `Config.PLAYTEST_HEIGHT` studs above their plot. It gives no reward, so it has no server code. Any future reward needs a server check.
+- **Layout:** `ObbyCourse.luau` holds the course for both the PC preview and the playable version. Add new stages there, plus the preview runner's path in `ComputerScreenController.luau` and any moving parts in `PlaytestController.luau`.
+- **On hold:** Bugs, ratings, and fixing them; the user felt they could get tedious.
+- **Suggested next, not yet approved:** Player reviews, choosing between updates, then new game types at rebirth.
+
+---
+
 ## Current Work: PC Building
 
 **Read first:** [`references/pc-server-building.md`](references/pc-server-building.md) (design, code risks, build order). Cards are in `planned.md`.
