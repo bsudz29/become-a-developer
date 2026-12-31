@@ -6,7 +6,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **PC building 2 — First hand-built server:** Basic parts, one-trip shopping crate, ghost slots, one-click fit, and a boot check with plain-language errors. Playtest before continuing.
 - [ ] **PC building 3 — Precision pass:** Lean-in camera, part turning, CPU lever, thermal paste, RAM clips, inside cables, sounds, and touch controls.
 - [ ] **PC building 4 — Dev PC upgrades:** RAM raises the highest update, CPU speeds up timed updates, and GPU adds demand.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.

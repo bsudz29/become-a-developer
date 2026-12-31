@@ -27,7 +27,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 | Server faces | `StarterPlot.Server`, `HardwareTemplates.StarterServer` | `FRONT = -Z` (vents and status). `PORTS/REAR = +Z` (`Chassis.pwr_in` and `Chassis.eth_1`). The purchase template retains its bottom-center pivot. |
 | Other hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `BasicSwitch` and `SpareOutlet` have bottom-center pivots. Switch front and jacks face `-Z`. Outlet sockets face up (`+Y`), with its indicator on the `-Z` edge. |
 | Hand-built server case | `ServerStorage.HardwareTemplates.ServerChassisBasic` | Bottom-center pivot, `FRONT = -Z`, `PORTS/REAR = +Z`, open side `+X`. `Chassis` holds `pwr_in`, `eth_1`, `LeanInView`, and one `PartSlot`-tagged attachment per slot with `SlotId`. Also has `StatusLight` and `PowerButton` parts, not scripted yet. |
-| Server part models | `ServerStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
+| Server part models | `ReplicatedStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
 | Parts counter | `HardwareStore.StarterDisplays.ServerPartsCounter` | `PlinthCounter` is tagged `PartsCounter`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
@@ -55,11 +55,11 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 **Step 2 — First hand-built server (in progress):**
 - [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox.
-- [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. Loads cleanly in a Studio playtest with an existing save. Fitting parts in-game is untested until 2c and 2d.
-- [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. **A real purchase has not been tested in-game.**
-- [ ] 2d. `src/client/BuildController.luau`: ghost slots and one-click fit.
+- [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. 
+- [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. Buying works in a Studio playtest.
+- [x] 2d. `src/client/BuildController.luau`: Build prompt (`F`), Lean in camera, ghosts, one-click fit, Take out, and power. A full automated Studio playtest passed: buy, place, fit 7 parts, wire, online with 8 slots, take out, refit.
 - [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
-- [ ] 2f. Playtest before starting step 3.
+- [ ] 2f. Playtest by a person before starting step 3. Checklist in `testing.md`.
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 
@@ -68,7 +68,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - New machines start switched off. Parts only go in or out while the machine is off. Turning it on fails with the first boot problem.
 - Remotes: `InstallPart(machineId, slotId, ownedItemId)`, `RemovePart(machineId, slotId)`, and `SetMachinePower(machineId, on)` return an `ActionResult`. `GetBuildState()` and the `BuildStateUpdated` event give a `Types.BuildSnapshot`.
 - `machineId` is the chassis model's `DeviceId`. Removed parts go to `Shelf`. On load, parts that can't go back in also go to `Shelf`.
-- Part models appear by cloning `ServerStorage.PartTemplates.<partId>` onto the `Attachment` tagged `PartSlot` with the matching `SlotId`.
+- Part models appear by cloning `ReplicatedStorage.PartTemplates.<partId>` onto the `Attachment` tagged `PartSlot` with the matching `SlotId`.
 
 **Regression check for 2b:** Sync, press Play, and confirm an existing save still loads and the normal store, placing, and wiring still work.
 
@@ -77,12 +77,15 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - Parts can be installed straight from the crate, so there is no unpacking step.
 - The counter is any `BasePart` tagged `PartsCounter`.
 
-**Notes for 2d (`src/client/BuildController.luau`):**
-- Read `GetBuildState`, then listen to `BuildStateUpdated`. Loose parts are in `looseParts`, and machines are keyed by `DeviceId`.
-- Near an own server case, offer Build and Power. Let the player pick a loose part, use `BuildRules.CanInstall` to show ghosts only in slots that fit, then click/tap to call `InstallPart`.
-- Clone `PartTemplates` for ghosts. `ServerStorage` is not visible to clients, so move or copy that folder to `ReplicatedStorage` first and update `BuildService.showPart` and the contract table.
-- Drive `StatusLight` from the machine model's `IsOnline` attribute. Show boot problems and `limitNote` in plain text.
-- Everything must work on touch. Lean in, turning, and sounds belong to step 3.
+**How 2d works:**
+- While building, a full-screen button catches every tap, so cables and placement can't react. It also frees the cursor in first person.
+- `PartTemplates` moved from `ServerStorage` to `ReplicatedStorage`, so clients can draw ghosts.
+- Build uses `F` because the PC prompt uses `E` and reaches across the garage.
+- `StatusLight`: green is online, amber is on but not online, gray is off.
+
+**Studio test mode:** Set a number attribute `StudioTestCash` on `Workspace` before pressing Play. You get a fresh plot with that much cash, and your saved progress is left alone. **Remove the attribute afterwards.** It does nothing in the published game.
+
+**Ideas for step 3:** Lean in is already done. Remaining: part turning, CPU lever, paste, RAM clips, inside cables, a side panel, and sounds.
 
 ---
 
