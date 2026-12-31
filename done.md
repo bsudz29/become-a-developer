@@ -29,6 +29,7 @@ Archive of verified completed work. Paired with [`ideas.md`](ideas.md), [`planne
 
 ## Systems & Mechanics
 
+- [x] **2-player joint playtest:** Both developers completed the joint playtest in the shared place (reported December 31, 2026).
 - [x] **Starter plot & ownership assignment:** Grayboxed `ServerStorage.StarterPlot` and `Workspace.PlotSpawns`; `PlotService.luau` reserves free markers per player, clones plots, reuses on respawn, cleans up on leave, and validates ownership server-side.
 - [x] **Physical wiring & wall source units:** `(deviceId, portId)` graph with plot ownership, port compatibility, occupancy validation, and double-count prevention (`WiringService.luau`). Dedicated wall units (`wall_power_1` outlet and `wall_network_1` switch) wired and smoke-tested.
 - [x] **10-stage obby expansion track (first pass):** Expanded `ObbyVersions.luau` to 10 cumulative stages (`Base Obby` → `Crown Island`) rebuilt from the server's published version, wired through `HostingService.ReleaseUpdate`, with spaced update costs in `Config.luau` (`$45` → `$2,800`).
