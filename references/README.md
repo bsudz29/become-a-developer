@@ -20,6 +20,13 @@ Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here f
 
 <!-- Paste HUD, menu, shop, inventory, animation, and UX inspiration here. -->
 
+### Our UI Drafts
+- **Source:** Drafted for this game on December 31, 2026. Each image shows the PC on top and the in-game screen below.
+- **Chosen: Shack corkboard** ([image](ui-drafts/corkboard.jpg)). Photos, sticky notes, tape, cardboard, and marker.
+- **Backup: Game-making software** ([image](ui-drafts/studio-software.jpg), [editable page](ui-drafts/studio-software/index.html)). The user may switch to this one, or it could suit the office stage. Updates sit in a Toolbox, owned stages in an Explorer list, stats in Properties, and events in an Output log. Phones need one panel at a time.
+- **Not chosen: Old game website** ([image](ui-drafts/game-website.jpg)). Its comments are a good model for the NPC reviews idea.
+- **Rejected:** A dark studio look with teal accents and a chunky cartoon look, both for looking AI-generated.
+
 ---
 
 ## 3D Models / Visuals
