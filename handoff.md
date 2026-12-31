@@ -28,7 +28,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 | Other hardware templates | `ServerStorage.HardwareTemplates` (Folder) | `BasicSwitch` and `SpareOutlet` have bottom-center pivots. Switch front and jacks face `-Z`. Outlet sockets face up (`+Y`), with its indicator on the `-Z` edge. |
 | Hand-built server case | `ServerStorage.HardwareTemplates.ServerChassisBasic` | Bottom-center pivot, `FRONT = -Z`, `PORTS/REAR = +Z`, open side `+X`. `Chassis` holds `pwr_in`, `eth_1`, `LeanInView`, and one `PartSlot`-tagged attachment per slot with `SlotId`. Also has `StatusLight` and `PowerButton` parts, not scripted yet. |
 | Server part models | `ReplicatedStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
-| Parts counter | `HardwareStore.StarterDisplays.ServerPartsCounter` | `PlinthCounter` is tagged `PartsCounter`. The client adds the prompt. |
+| Part shelves | `HardwareStore.Shelves` | Each product's `ShelfSpot` is tagged `PartsShelf` with a `PartId` or `KitId`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 
 ---
@@ -56,7 +56,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **Step 2 — First hand-built server (in progress):**
 - [x] 2a. `src/shared/PartsCatalog.luau` (7 Basic parts, $120 per full kit with 2 RAM sticks) and `src/shared/BuildRules.luau`. 41 rule checks passed outside Roblox.
 - [x] 2b. `src/server/BuildService.luau`: install and remove parts, power switch, saving. 36 checks passed outside Roblox with stand-in services. 
-- [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. Buying works in a Studio playtest.
+- [x] 2c. Parts counter, menu, and crate: `BuyParts` in `BuildService.luau` and `src/client/PartsShopController.luau`. 53 `BuildService` checks passed outside Roblox, and the menu opens in a Studio playtest. Buying works in a Studio playtest. The counter and menu were later replaced by shelves.
 - [x] 2d. `src/client/BuildController.luau`: Build prompt (`F`), Lean in camera, ghosts, one-click fit, Take out, and power. A full automated Studio playtest passed: buy, place, fit 7 parts, wire, online with 8 slots, take out, refit.
 - [x] 2e. Gray-box server case, six part models, and the store display (shares the Starter Server counter). Saved to Team Create.
 - [ ] 2f. Playtest by a person. Checklist in `testing.md`.
@@ -77,7 +77,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - **Cable guides:** a port attachment can have `CableGuide1`–`CableGuide3` Vector3 attributes, in its host part's space. `CableGeometry` runs the cable through them, which keeps it from cutting through the machine.
 - The office's old desk tower and the old monitor sockets are kept in `ServerStorage.RetiredArt`.
 - Detailed: server motherboard, server RAM, all PC RAM, and the PC tower's motherboard. Built by `references/part-models.luau`, which merges many small shapes into two unions per model so they stay cheap.
-- Still plain: CPU, cooler, storage, and power supply for servers, then the server case and the PC CPU and GPU. Use the same helper functions and style. When a template changes, also replace its copy in `HardwareStore.StarterDisplays.ServerPartsCounter`.
+- Still plain: the network switch, power strip, monitor, and keyboard.
 - The user wants parts to look like their real versions. Blender 5.3 is installed on the Mac, but imports create permanent Roblox assets, so ask before uploading.
 
 **Step 4 — Dev PC upgrades (done, needs a person to playtest):**
@@ -104,7 +104,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 **How 2c works:**
 - `BuyParts({ [partId]: count })` buys the whole cart or nothing. Parts get location `Crate`, and a cardboard box shows on the player's back until every crate part is used.
 - Parts can be installed straight from the crate, so there is no unpacking step.
-- The counter is any `BasePart` tagged `PartsCounter`.
+- A shelf is any `BasePart` tagged `PartsShelf` with a `PartId` or `KitId`.
 
 **How 2d works:**
 - While building, a full-screen button catches every tap, so cables and placement can't react. It also frees the cursor in first person.
