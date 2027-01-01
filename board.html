@@ -689,6 +689,209 @@
     .map-view.active { grid-template-columns: 1fr; }
   }
 
+  @media (max-width: 980px) {
+    .map-view.active { grid-template-columns: 1fr; }
+  }
+
+  /* Timeline view */
+  .timeline-view {
+    display: none;
+    padding: 16px 20px 26px;
+  }
+  .timeline-view.active { display: block; }
+  .timeline-shell {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .timeline-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .timeline-title-wrap h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .timeline-title-wrap p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .timeline-filters {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .timeline-lane-btn {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .timeline-lane-btn:hover { color: var(--text); border-color: #4b5563; }
+  .timeline-lane-btn.active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .timeline-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .timeline-grid {
+    min-width: 920px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .timeline-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .timeline-col-head {
+    padding: 0 2px 8px;
+    border-bottom: 3px solid var(--border);
+  }
+  .timeline-col-head h3 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .timeline-col-head span {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .timeline-card {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, opacity 0.15s, transform 0.1s;
+  }
+  .timeline-card:hover {
+    background: var(--card-hover);
+    border-color: #4b5563;
+  }
+  .timeline-card.selected {
+    border-color: var(--planned);
+    box-shadow: 0 0 0 1px var(--planned);
+  }
+  .timeline-card.paused {
+    background: transparent;
+    border-style: dashed;
+    opacity: 0.85;
+  }
+  .timeline-card.dimmed {
+    opacity: 0.2;
+  }
+  .timeline-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+  }
+  .timeline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+  .timeline-card-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .timeline-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-left: 15px;
+  }
+  .timeline-lane-tag {
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .timeline-status {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .timeline-status.ideas { color: #ddd6fe; background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.35); }
+  .timeline-status.planned { color: #bfdbfe; background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.35); }
+  .timeline-status.testing { color: #fde68a; background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.35); }
+  .timeline-status.done { color: #a7f3d0; background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.35); }
+  .timeline-status.paused { color: var(--muted); background: rgba(148, 163, 184, 0.1); border-color: var(--border); }
+  .timeline-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12.5px;
+  }
+  .timeline-detail-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--muted);
+    flex: 1;
+    min-width: 240px;
+  }
+  .timeline-detail-text strong {
+    color: var(--text);
+  }
+  .timeline-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .timeline-legend {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
   .toast {
     position: fixed;
     bottom: 18px;
@@ -727,6 +930,7 @@
         <div class="tabs" role="tablist">
           <button id="tabBoard" class="tab-btn active" type="button" role="tab">Board</button>
           <button id="tabMap" class="tab-btn" type="button" role="tab">Map Draft</button>
+          <button id="tabTimeline" class="tab-btn" type="button" role="tab">Timeline</button>
         </div>
         <span id="statusPill" class="status-pill"><span class="status-dot"></span><span id="statusText">Connecting…</span></span>
       </div>
@@ -852,6 +1056,32 @@
     </aside>
   </section>
 
+  <section id="timelineView" class="timeline-view" aria-label="Recommended Development Timeline">
+    <div class="timeline-shell">
+      <div class="timeline-header">
+        <div class="timeline-title-wrap">
+          <h2>Recommended Development Timeline</h2>
+          <p>Order suggested to shift core focus onto developing games, with hardware supporting your launches. Click any card for details or jump to it on the Board.</p>
+        </div>
+        <div id="timelineFilters" class="timeline-filters"></div>
+      </div>
+      <div class="timeline-scroll">
+        <div id="timelineGrid" class="timeline-grid"></div>
+      </div>
+      <div id="timelineDetail" class="timeline-detail">
+        <div class="timeline-detail-text">
+          <strong id="timelineDetailTitle">Why this order:</strong>
+          <span id="timelineDetailBody">Phase 1 makes existing playtesting &amp; updates feel immediately rewarding before adding new worlds or hardware systems.</span>
+        </div>
+        <div class="timeline-detail-actions">
+          <span id="timelineDetailStatus" class="timeline-status" style="display:none"></span>
+          <button id="timelineJumpBtn" type="button" style="display:none">Show on Board</button>
+        </div>
+      </div>
+      <div id="timelineLegend" class="timeline-legend"></div>
+    </div>
+  </section>
+
   <section id="refSection" class="ref-section" style="display:none">
     <button id="refToggle" class="ref-toggle" type="button">
       <span>Reference Tables (preserved in ideas.md)</span>
@@ -940,7 +1170,195 @@
   let gitBusy = false;
   let savingCount = 0;
   let nextUid = 1;
-  let activeTab = "board"; // "board" | "map"
+  let activeTab = "board"; // "board" | "map" | "timeline"
+  let timelineLane = "all";
+  let selectedTimelineKey = null;
+
+  const TIMELINE_LANES = {
+    dev: { label: "Game Dev", color: "#60a5fa" },
+    social: { label: "Live & Social", color: "#34d399" },
+    hw: { label: "Hardware", color: "#f59e0b" },
+    studio: { label: "Studio", color: "#f472b6" },
+  };
+
+  const TIMELINE_PHASES = [
+    {
+      title: "Phase 1 · Feel Good",
+      subtitle: "Fastest win",
+      color: "#60a5fa",
+      items: [
+        {
+          key: "playtest_buff",
+          lane: "dev",
+          title: "Rewarding Playtest",
+          match: "Rewarding playtest",
+          detail: "Finishing a quick Obby/Simulator run grants a short Launch Hype buff or finishes the active update early — zero chores, instant payoff.",
+        },
+        {
+          key: "theme_picker",
+          lane: "dev",
+          title: "Theme & Skybox Picker",
+          match: "Visual theme & style picker",
+          detail: "Pick Space, Candy, Lava, Haunted, Retro, or Classic Studs to visibly re-skin both the PC preview and playable game.",
+        },
+        {
+          key: "trending_themes",
+          lane: "dev",
+          title: "Trending Themes",
+          match: "Trending genres & themes",
+          detail: "Rotating 'What's Hot' note on the corkboard & software so choosing what to build next matters creatively.",
+        },
+        {
+          key: "cable_routing",
+          lane: "hw",
+          title: "Cable Desk Routing",
+          match: "Cable routing around obstacles",
+          detail: "Wrap up the one open desk-clipping bug so existing hardware feels solid before shifting focus.",
+        },
+      ],
+    },
+    {
+      title: "Phase 2 · Make It Yours",
+      subtitle: "Creative control",
+      color: "#34d399",
+      items: [
+        {
+          key: "lite_placement",
+          lane: "dev",
+          title: "Lite Placement Choice",
+          match: "Quick layout / placement choice",
+          detail: "Let players place new pads/hazards/zones in 1–2 clicks inside the floating world or top-down view instead of fixed spots.",
+        },
+        {
+          key: "dev_sprint",
+          lane: "dev",
+          title: "Optional Dev Sprint",
+          match: "Optional \"Dev Sprint\"",
+          detail: "Optional Scratch-style logic block snaps or key bursts to speed up the 10s build countdown.",
+        },
+        {
+          key: "pc_parts_visual",
+          lane: "hw",
+          title: "PC Parts → Game Visuals",
+          match: "Tie dev PC parts visually",
+          detail: "GPU visibly upgrades game lighting/effects/skybox, CPU unlocks faster/bigger features, RAM adds more live NPCs.",
+        },
+        {
+          key: "loop_toggles",
+          lane: "dev",
+          title: "In-Game Loop Toggles",
+          match: "Simple monetization & loop toggles",
+          detail: "Toggle Skip Stage, 2x Coin Zone, or Starter Pet inside your game to trade cash/player vs. appeal.",
+        },
+      ],
+    },
+    {
+      title: "Phase 3 · Shipping",
+      subtitle: "Hype & portfolio",
+      color: "#f59e0b",
+      items: [
+        {
+          key: "launch_events",
+          lane: "dev",
+          title: "Launch Events (SHIP IT)",
+          match: "Launch events & \"SHIP IT\"",
+          detail: "Batch 2–3 updates or trigger timed events (x2 Coins, Obby Race) with a countdown spike that tests your server capacity.",
+        },
+        {
+          key: "cover_snaps",
+          lane: "studio",
+          title: "Custom Cover Snaps",
+          match: "Custom game thumbnails",
+          detail: "Frame a quick shot of your game + badge (NEW!, x2 COINS) shown on the PC, studio sign, and wall frames.",
+        },
+        {
+          key: "game_portfolio",
+          lane: "dev",
+          title: "Multi-Game Portfolio",
+          match: "Multiple games (game portfolio)",
+          detail: "Stop deleting your previous game when starting a new one — keep 2–3 live titles in the office.",
+        },
+        {
+          key: "office_delivery",
+          lane: "hw",
+          title: "Office PC Ordering",
+          match: "PC hardware ordering / delivery",
+          detail: "Order servers/parts directly from the office PC so late-game players stay focused on launching games.",
+        },
+      ],
+    },
+    {
+      title: "Phase 4 · Living World",
+      subtitle: "Social & team",
+      color: "#f472b6",
+      items: [
+        {
+          key: "live_npc",
+          lane: "social",
+          title: "Live NPC Diorama",
+          match: "Live NPCs playing your game",
+          detail: "Show miniature avatars (and friends) actually jumping and collecting coins on a live screen or floating diorama above your plot.",
+        },
+        {
+          key: "neighbor_kiosks",
+          lane: "social",
+          title: "Neighbor Play Kiosks",
+          match: "Playable neighbor kiosks",
+          detail: "Outside arcade sign lets real players in the server play your customized Obby/Simulator and leave a thumbs-up or tip.",
+        },
+        {
+          key: "hire_dev_roles",
+          lane: "studio",
+          title: "Hire Dev Roles",
+          match: "Hire game dev roles",
+          detail: "Add Builder, Scripter, Artist & Sound Designer NPCs seated at desks who speed builds and unlock themes.",
+        },
+        {
+          key: "wall_covers",
+          lane: "studio",
+          title: "Wall Covers & Plaques",
+          match: "Framed game covers & milestone trophies",
+          detail: "Hang framed covers of your games plus 100 / 1K / 100K / 1M plaques and Game of the Day trophies on the wall.",
+        },
+      ],
+    },
+    {
+      title: "Phase 5 · Depth & Polish",
+      subtitle: "Rebirths & balance",
+      color: "#a78bfa",
+      items: [
+        {
+          key: "more_genres",
+          lane: "dev",
+          title: "Tycoon / Horror / FPS",
+          match: "More rebirth-unlocked game types",
+          detail: "Add Rebirth 2+ to unlock Tycoon → Horror → FPS once the core dev loop feels great.",
+        },
+        {
+          key: "reviews_spikes",
+          lane: "social",
+          title: "Reviews & Creator Spikes",
+          match: "NPC reviews & comment feed",
+          detail: "Add funny player reviews, YouTuber viral spikes, and daily return hooks tied to trending themes.",
+        },
+        {
+          key: "balance_pass",
+          lane: "studio",
+          title: "Tutorial & Balancing",
+          match: "Balancing pass",
+          detail: "Tune prices, rebirths, and starter guidance alongside monetization passes once the loop is locked.",
+        },
+        {
+          key: "paused_hw",
+          lane: "hw",
+          title: "Paused: Heat / Racks / Repair",
+          match: "Power budgets, heat",
+          paused: true,
+          detail: "Keep modular racks, heat/power budgets, generators, repair bench, and cable ratings parked until game dev leads.",
+        },
+      ],
+    },
+  ];
   let mapData = { width: 400, height: 280, gridSize: 5, notes: "", items: [] };
   let mapMtime = 0;
   let selectedMapId = null;
@@ -1166,7 +1584,7 @@
     flushTable();
 
     container.innerHTML = html;
-    section.style.display = html ? "block" : "none";
+    section.style.display = activeTab === "board" && html ? "block" : "none";
   }
 
   function renderFilters() {
@@ -1348,6 +1766,7 @@
     }
 
     renderReferenceTables();
+    if (activeTab === "timeline") renderTimeline();
   }
 
   async function saveColumns(keys) {
@@ -1655,18 +2074,192 @@
     }
   }
 
+  function findBoardCardForTimeline(matchText) {
+    if (!matchText) return null;
+    const needle = matchText.toLowerCase();
+    for (const col of COLUMNS) {
+      const colState = state[col.key];
+      if (!colState || !Array.isArray(colState.cards)) continue;
+      const found = colState.cards.find((c) => (c.title || "").toLowerCase().includes(needle));
+      if (found) return { col: col.key, colLabel: col.label, card: found };
+    }
+    return null;
+  }
+
+  function renderTimelineFilters() {
+    const wrap = $("timelineFilters");
+    wrap.innerHTML = "";
+    const entries = [["all", "All"], ...Object.entries(TIMELINE_LANES).map(([k, v]) => [k, v.label])];
+    for (const [key, label] of entries) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `timeline-lane-btn${timelineLane === key ? " active" : ""}`;
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        timelineLane = key;
+        renderTimeline();
+      });
+      wrap.appendChild(btn);
+    }
+
+    const legend = $("timelineLegend");
+    legend.innerHTML = "";
+    for (const info of Object.values(TIMELINE_LANES)) {
+      const span = document.createElement("span");
+      span.className = "legend-dot";
+      const dot = document.createElement("i");
+      dot.style.background = info.color;
+      span.appendChild(dot);
+      span.appendChild(document.createTextNode(info.label));
+      legend.appendChild(span);
+    }
+    const pausedLegend = document.createElement("span");
+    pausedLegend.className = "legend-dot";
+    const pdot = document.createElement("i");
+    pdot.style.background = "transparent";
+    pdot.style.border = "1px dashed var(--muted)";
+    pausedLegend.appendChild(pdot);
+    pausedLegend.appendChild(document.createTextNode("Paused until game dev leads"));
+    legend.appendChild(pausedLegend);
+  }
+
+  function updateTimelineDetail(item, matchInfo) {
+    const statusEl = $("timelineDetailStatus");
+    const jumpBtn = $("timelineJumpBtn");
+    if (!item) {
+      $("timelineDetailTitle").textContent = "Why this order:";
+      $("timelineDetailBody").textContent = "Phase 1 makes existing playtesting & updates feel immediately rewarding before adding new worlds or hardware systems.";
+      statusEl.style.display = "none";
+      jumpBtn.style.display = "none";
+      return;
+    }
+    $("timelineDetailTitle").textContent = `${item.title}:`;
+    $("timelineDetailBody").textContent = item.detail;
+    if (item.paused) {
+      statusEl.className = "timeline-status paused";
+      statusEl.textContent = "Paused";
+      statusEl.style.display = "";
+    } else if (matchInfo) {
+      statusEl.className = `timeline-status ${matchInfo.col}`;
+      statusEl.textContent = matchInfo.colLabel;
+      statusEl.style.display = "";
+    } else {
+      statusEl.style.display = "none";
+    }
+
+    if (matchInfo) {
+      jumpBtn.style.display = "";
+      jumpBtn.onclick = () => {
+        searchQuery = matchInfo.card.title.toLowerCase();
+        $("searchInput").value = matchInfo.card.title;
+        activeCategory = "All";
+        renderFilters();
+        switchTab("board");
+        renderBoard();
+      };
+    } else {
+      jumpBtn.style.display = "none";
+    }
+  }
+
+  function renderTimeline() {
+    renderTimelineFilters();
+    const grid = $("timelineGrid");
+    grid.innerHTML = "";
+    let selectedItem = null;
+    let selectedMatch = null;
+
+    for (const phase of TIMELINE_PHASES) {
+      const col = document.createElement("div");
+      col.className = "timeline-col";
+
+      const head = document.createElement("div");
+      head.className = "timeline-col-head";
+      head.style.borderBottomColor = phase.color;
+      const h3 = document.createElement("h3");
+      h3.textContent = phase.title;
+      const sub = document.createElement("span");
+      sub.textContent = phase.subtitle;
+      head.appendChild(h3);
+      head.appendChild(sub);
+      col.appendChild(head);
+
+      for (const item of phase.items) {
+        const laneInfo = TIMELINE_LANES[item.lane] || { label: item.lane, color: "#94a3b8" };
+        const matchInfo = findBoardCardForTimeline(item.match);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isDimmed = timelineLane !== "all" && item.lane !== timelineLane;
+        const isSelected = selectedTimelineKey === item.key;
+        btn.className = `timeline-card${item.paused ? " paused" : ""}${isDimmed ? " dimmed" : ""}${isSelected ? " selected" : ""}`;
+
+        const top = document.createElement("div");
+        top.className = "timeline-card-top";
+        const dot = document.createElement("span");
+        dot.className = "timeline-dot";
+        dot.style.background = item.paused ? "var(--muted)" : laneInfo.color;
+        const title = document.createElement("span");
+        title.className = "timeline-card-title";
+        title.textContent = item.title;
+        top.appendChild(dot);
+        top.appendChild(title);
+
+        const meta = document.createElement("div");
+        meta.className = "timeline-card-meta";
+        const laneTag = document.createElement("span");
+        laneTag.className = "timeline-lane-tag";
+        laneTag.textContent = laneInfo.label;
+        meta.appendChild(laneTag);
+
+        if (item.paused) {
+          const badge = document.createElement("span");
+          badge.className = "timeline-status paused";
+          badge.textContent = "Paused";
+          meta.appendChild(badge);
+        } else if (matchInfo) {
+          const badge = document.createElement("span");
+          badge.className = `timeline-status ${matchInfo.col}`;
+          badge.textContent = matchInfo.colLabel;
+          meta.appendChild(badge);
+        }
+
+        btn.appendChild(top);
+        btn.appendChild(meta);
+        btn.addEventListener("click", () => {
+          selectedTimelineKey = item.key;
+          renderTimeline();
+        });
+        col.appendChild(btn);
+
+        if (isSelected) {
+          selectedItem = item;
+          selectedMatch = matchInfo;
+        }
+      }
+
+      grid.appendChild(col);
+    }
+
+    updateTimelineDetail(selectedItem, selectedMatch);
+  }
+
   function switchTab(tab) {
     activeTab = tab;
+    const isBoard = tab === "board";
     const isMap = tab === "map";
-    $("tabBoard").classList.toggle("active", !isMap);
+    const isTimeline = tab === "timeline";
+    $("tabBoard").classList.toggle("active", isBoard);
     $("tabMap").classList.toggle("active", isMap);
-    $("boardMain").style.display = isMap ? "none" : "";
-    $("boardToolbar").style.display = isMap ? "none" : "";
-    $("refSection").style.display = isMap ? "none" : (state.ideas && state.ideas.tail ? "block" : "none");
-    $("newCardBtn").style.display = isMap ? "none" : "";
+    $("tabTimeline").classList.toggle("active", isTimeline);
+    $("boardMain").style.display = isBoard ? "" : "none";
+    $("boardToolbar").style.display = isBoard ? "" : "none";
+    $("refSection").style.display = isBoard && state.ideas && state.ideas.tail ? "block" : "none";
+    $("newCardBtn").style.display = isBoard ? "" : "none";
     $("mapView").classList.toggle("active", isMap);
+    $("timelineView").classList.toggle("active", isTimeline);
     $("mapExportBtn").style.display = mode === "standalone" ? "" : "none";
     if (isMap) { renderMap(); renderMapInspector(); }
+    if (isTimeline) { renderTimeline(); }
   }
 
   function svgEl(tag, attrs = {}) {
@@ -2023,6 +2616,7 @@
   // Event wiring
   $("tabBoard").addEventListener("click", () => switchTab("board"));
   $("tabMap").addEventListener("click", () => switchTab("map"));
+  $("tabTimeline").addEventListener("click", () => switchTab("timeline"));
   $("addPlotBtn").addEventListener("click", () => addMapZone("plot"));
   $("addBuildingBtn").addEventListener("click", () => addMapZone("building"));
   $("addRoadBtn").addEventListener("click", () => addMapZone("road"));
