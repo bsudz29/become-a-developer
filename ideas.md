@@ -14,6 +14,13 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Daily return hook:** Give players one new decision each day, not just a daily reward. For example, the PC could offer a choice of three "trending today" themes, and the pick boosts the matching update or game type until the next reset. Show a "Tomorrow" teaser on the PC before players leave. Could pair with offline earnings, dev events, and the junkyard's rotating stock. From [The Return Hook](references/README.md#the-return-hook-a-reason-to-come-back-tomorrow).
 - [ ] **Junkyard / used parts bargain bin:** (The yard is built in town; it needs stock and buying.) Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 - [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
+- [ ] **Visual theme & style picker:** When creating or updating a game, pick a theme (*Classic Studs, Space, Candy, Lava, Haunted, Retro*) and mood/skybox that visibly re-skins the PC preview and playable Obby/Simulator.
+- [ ] **Quick layout / placement choice (lite build mode):** Let players choose where new updates go in 1–2 clicks inside the floating game world or top-down view (e.g., placing the Laser Sweeper or Speed Pad on preset pads, picking spinner speed, or choosing the next Simulator zone).
+- [ ] **Optional "Dev Sprint" micro-tasks:** While an update counts down (`UPDATE_SECONDS`), let players optionally speed it up at the desk with snappy, non-tedious micro-interactions (such as snapping 2–3 Scratch-style logic blocks like `[Touch Pad] → [+10 Coins]` or quick key bursts) instead of waiting passively.
+- [ ] **Rewarding playtest ("Verified Fun" launch buff):** Give optional, fast playtesting a real payoff without adding bug-fix chores — beating a quick Obby checkpoint/finish or Simulator coin goal finishes the active update early or grants a short **Launch Hype** demand boost.
+- [ ] **Launch events & "SHIP IT" hype moments:** Let players save up 2–3 updates or trigger a timed event (*x2 Coins Weekend*, *Obby Race*, *Boss Raid*) and hit a big **Launch Update** button with a short countdown, sparking a player rush so servers exist to survive your big launch.
+- [ ] **Multiple games (game portfolio):** Instead of **New game** replacing your current game, unlock 2–3 published game slots in the office so players can manage a catalog of games — each earning, tracking fans/themes/updates, and offering update, sequel, or sunset choices.
+- [ ] **Trending genres & themes ("What's Hot"):** Surface rotating genre + theme trends on the corkboard and office software (*"Space Obbies trending"*, *"Simulators peaking"*) so deciding what to build next is a fun creative choice rather than picking the biggest `+` button.
 
 ## UI & UX
 
@@ -24,6 +31,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Tie the hardware store to game making:** Climbable obby from the plaza up the cooling fins to the roof fan, checkpoint pads and studded blocks in the plaza, screens showing a game being built, and signs about making games.
 - [ ] **Leaderboards outside hardware store:** (Waiting for the user's reference pictures; the first board models were rejected.) Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
 - [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
+- [ ] **Custom game thumbnails & cover snaps:** Let players frame a quick camera shot of their own Obby/Simulator and stamp a classic badge (`NEW!`, `UPDATE`, `x2 COINS`, `MEGA`). Display that cover on the PC software, the studio entrance sign, and town billboards.
 
 ## Systems & Mechanics
 
@@ -38,6 +46,10 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Visit neighbors & rate / tip:** Walk into other players' garages, inspect their setup/wiring, playtest their game, and leave a rating or tip.
 - [ ] **Co-Dev / friend helper mode:** Let a friend temporarily work in your studio (carry hardware, reset breakers, playtest) for a shared bonus.
 - [ ] **Friend avatars as NPC players:** Fetch the plot owner's Roblox friends (via `Players:GetFriendsAsync`, with fallback avatars) to populate the simulated players/preview runners in their games.
+- [ ] **Simple monetization & loop toggles for your game:** Let players toggle lightweight in-game features (*Skip Stage sign*, *2x Coin Zone*, *Starter Pet*, *Free Daily Chest*) that visibly appear in the playable world and trade off between cash per player and player appeal/hype.
+- [ ] **Playable neighbor kiosks ("Play Now" sign):** Place a small arcade/preview sign outside each plot so other real players in the server can launch and play your customized Obby or Simulator and leave a quick thumbs-up or tip.
+- [ ] **Tie dev PC parts visually to game quality:** Make upgrades visibly transform your games — GPU adds lighting, bloom, particles, and skyboxes; CPU speeds up builds and unlocks richer feature tiers; RAM expands world size and simultaneous live NPCs; servers focus on catching launch spikes.
+- [ ] **PC hardware ordering / delivery (office tier):** Once in the office, allow ordering hardware directly from the PC (with delivery) so players aren't forced to keep jogging to the hardware store when they want to focus on building and launching games.
 
 ## Studio & Visuals
 
@@ -46,11 +58,14 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
 - [ ] **Walk-in furniture & decor store:** Build the interior of the closed town store with four signed sections: **Chairs**, **Tables**, **Decor**, and **Lighting**. Let players click or tap each section's display to open a menu filtered to that category. Stock chairs and stools, desks and tables, shelves and decorations, and lamps and LED strips. Let players buy items from the menu and place them in their studio using Layout Edit Mode. Pair the catalog with studio themes and the Studio Decor Pack pass.
 - [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
+- [ ] **Live NPCs playing your game (studio diorama / screen):** Show tiny avatars (and friends later) actively jumping, dodging lasers, riding platforms, and grabbing coins on a live studio screen, display box, or floating diorama above your plot so every update comes alive without opening the PC.
+- [ ] **Framed game covers & milestone trophies:** Hang framed cover snaps of shipped games alongside visit plaques (`100`, `1K`, `100K`, `1M`) and **Game of the Day** trophies on the studio walls so your creations anchor the room visually.
 
 ## Backlog / Ideas
 
 - [ ] **Studio rebirth progression:** Define which equipment and unlocks carry over at rebirth, introducing each property's new infrastructure through a placement and wiring task.
 - [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
+- [ ] **Hire game dev roles:** In the office and beyond, hire a **Builder**, **Scripter**, **Artist**, and **Sound Designer** who sit at desks, visibly work, speed up updates, pitch update ideas, and unlock extra themes or features.
 
 ## Monetization
 
