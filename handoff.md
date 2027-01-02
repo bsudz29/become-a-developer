@@ -11,7 +11,7 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 
 ---
 
-## Start Here (last updated December 31, 2026)
+## Start Here (last updated January 1, 2027)
 
 **Where things stand:** All code is on `main`, with nothing left half-built. The game runs from the shack to the office: buy and wire servers, publish an obby, add updates, rebirth for $10,000, then make an obby or a simulator at the office.
 
@@ -28,6 +28,8 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 - [ ] **Set the maximum players to 8** in Game Settings. It was 60, and a ninth player gets no plot.
 - [ ] **Playtest by hand.** Most recent work has only been tested by a bot in Studio. Start with the first four cards in `testing.md`. The biggest gaps are a real phone, two players together, and rejoining as an office owner or with a saved simulator.
 - [ ] **Decide if the Simulator is fun,** or if collecting coins gets tedious.
+
+**Next up:** the Theme & Skybox Picker. Its handoff is [below](#next-up-theme--skybox-picker).
 
 **Then continue with (suggested, not approved yet):** A second rebirth, which Tycoon needs before it can unlock. Decide its price, its building, and what it gives the player before writing code.
 
@@ -82,6 +84,41 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 - **Built:** The town, following the Map Draft tab (`map.json`) with adjusted sizes. The furniture store (no brand name; the user removed it) and junkyard are outsides only, marked as opening soon. Lawns use `LeafyGrass` because `Grass` grows blades through the paving. **Do not add leaderboard or donation boards yet:** the user rejected the first models and will send references.
 - **Style warning:** The user rejected a dark dashboard with teal accents and a chunky cartoon look as AI-generated. Copy real things and avoid generic cards.
 - **Suggested later, not yet approved:** Player reviews, then more rebirths with Tycoon, Horror, and FPS games.
+
+---
+
+## Next Up: Theme & Skybox Picker
+
+**Status:** Not started. This is the second card in Phase 1 of the Timeline tab, and "Visual theme & style picker" in `ideas.md`.
+
+**Goal:** Players pick a look for their game: Classic Studs, Space, Candy, Lava, Haunted, or Retro. It visibly changes the PC preview, the update pictures, and the game they play, for both obbies and simulators.
+
+**Decide with the user first** (the suggestions are not approved):
+- **When can players pick?** Suggested: when publishing, and any time later from the PC.
+- **Does it cost anything?** Suggested: all six are free and looks only, with no bonus. The next card, Trending Themes, can then give themes a gameplay reason.
+- **What do existing games get?** Suggested: Classic Studs, kept exactly as games look today.
+
+**Coder tasks:**
+- [ ] **Theme list:** Add `src/shared/Themes.luau` with an ID, name, palette, materials, and sky mood for each theme, plus a `Get(id)` that falls back to `classic`, like `GameTypes.Get`.
+- [ ] **Worlds:** Pass the theme into `ObbyCourse.Build` and `SimulatorWorld.Build`. Their colors are written directly in those files today, so move the themed ones into the palette. The PC preview and the playable game share these builders, so both change together.
+- [ ] **Pictures:** `StagePictures.luau` sets the preview background and light, and draws the update pictures for both PCs. Use the theme there too.
+- [ ] **Sky while playing:** In `PlaytestController.luau`, change `Lighting` on that player's screen only, and put everything back in `stop()`. That function also runs on death, rebirth, and being moved away. The place already has `Sky`, `Atmosphere`, `SunRays`, `Bloom`, and `DepthOfField`. Don't add `Lighting` properties to `default.project.json`.
+- [ ] **Saving:** Add `theme` to `PlayerHostingState`, `HostingSnapshot`, and `SaveData.GameProgress`. Read a missing or unknown theme as `classic` and leave the save version at 2, so old saves still load. `HostingService` has to set it in `newState`, `handlePublishGame`, `GetSaveProgress`, and `StartPlayer`.
+- [ ] **Changing it:** Add a remote that checks the theme ID on the server, using `runComputerAction` like the other PC actions.
+- [ ] **Picker:** One click per theme, on both PC screens (`StudioBoard.luau` and `StudioSoftware.luau`) and in the publish windows. The corkboard's phone layout has little room left. Use `Paper` colors, and avoid generic cards.
+- [ ] **Redraw on change:** `ComputerScreenController.luau` rebuilds the preview only when its `preview` key (game type and updates) changes, and the update cards redraw only when their update changes. Add the theme to both checks.
+
+**Watch out for:**
+- Keep platform sizes and positions the same. The server checks the obby finish with `ObbyCourse.GetFinish`.
+- Players must still be able to read hazards and goals in every theme: the red laser, checkpoint flag, speed pad, coins, sell pad, and zone gates.
+- The simulator's Beach and Lava zones already have their own look. Decide how a theme changes them, so a Lava game still has three zones that look different.
+- This "theme" is the look of the player's game. "Cosmetic studio themes" in `ideas.md` are for the room.
+
+**Builder tasks:** None needed to start. Color, fog, and time of day can set the mood with no uploads. If custom skies are wanted later, ask the user before uploading, because uploads are permanent.
+
+**Done when:** All six themes work in the preview, pictures, and playable game for both types; the normal sky returns after Back to PC, dying, and rebirthing; the theme survives a rejoin; an old save loads as Classic Studs; and another player's sky never changes.
+
+**Possible help from Gemini or Codex:** Ask Gemini for a palette per theme (main platform, accent, ground, sky, fog, light) as RGB values, with the laser and coins still standing out.
 
 ---
 
