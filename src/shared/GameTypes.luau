@@ -136,7 +136,7 @@ local GAME_TYPES: { GameType } = {
 		unlockLevel = 2,
 		cashPerPlayer = 4,
 		demand = 4,
-		costMultiplier = 3,
+		costMultiplier = 8,
 		features = {
 			{
 				id = "big_backpack",
@@ -231,7 +231,7 @@ local GAME_TYPES: { GameType } = {
 		unlockLevel = 3,
 		cashPerPlayer = 7,
 		demand = 8,
-		costMultiplier = 8,
+		costMultiplier = 25,
 		features = {
 			{
 				id = "second_dropper",

@@ -161,7 +161,7 @@ local function getBuiltVersion(state: GameState): number
 end
 
 local function getUpdateCost(state: GameState): number
-	local idx = math.max(1, getBuiltVersion(state)) -- v1->v2 uses index 1 ($45), v2->v3 uses index 2 ($110), ...
+	local idx = math.max(1, getBuiltVersion(state)) -- v1->v2 uses index 1, v2->v3 uses index 2, ...
 	local costs = Config.UPDATE_COSTS
 	local cost = if idx <= #costs then costs[idx] else costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
 	return cost * GameTypes.Get(state.gameType).costMultiplier

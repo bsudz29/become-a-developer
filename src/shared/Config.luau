@@ -102,9 +102,8 @@ local Config = {
 	-- Interactive computer monitor: publish, updates, and slower-paced update curve
 	COMPUTER_INTERACT_DISTANCE = 14,
 	PLAYTEST_OFFSET = Vector3.new(-45, 1000, 10000), -- from the plot; far enough that the map is out of sight
-	BASE_UPDATE_COST = 45,
-	UPDATE_COST_STEP = 900,
-	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },
+	UPDATE_COST_STEP = 2500,
+	UPDATE_COSTS = { 60, 180, 400, 750, 1300, 2000, 3000, 4500, 6500 },
 	CASH_BONUS_PER_UPGRADE = 1,
 
 	-- The live miniature above each studio; on the plot's Model
