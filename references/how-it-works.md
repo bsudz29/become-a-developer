@@ -52,19 +52,19 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 
 ## Core Game Systems
 
-Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 coins, and balancing waits until most features are done.
+Model work is paused; the focus is now the core loop. Balancing waits until most features are done.
 
 - **Built:** Game types. `GameTypes.luau` lists each one with its earnings, extra demand, update prices, unlock level, and updates; Obby, Simulator, and Tycoon so far. The shack only makes obbies. From the office on, the New game window offers every unlocked type, and **My games** opens it again for more games or to replace one (see [Multi-Game Portfolio](#multi-game-portfolio)). The type is saved as `gameType` with each game; older saves without one are obbies.
-- **To add a game type:** List it in `GameTypes.luau` and build its world in `src/shared/` (like `ObbyCourse.luau` and `SimulatorWorld.luau`). Then add a PC preview to `PREVIEWS` in `ComputerScreenController.luau`, a playable run to `RUNS` in `PlaytestController.luau`, picture angles in `StagePictures.luau`, and Explorer colors in `StudioSoftware.luau`. Also add it to `BUILDERS` there, `CoverPicture.luau`, `GameMiniature.luau`, `GameCrowd.luau`, and `SpotPicker.luau`, plus the lists in `Launches`, `Covers`, `GameToggles`, and `DevSprints`. A new rebirth level goes in `Rebirths.luau` and `Portfolio.luau`.
+- **To add a game type:** List it in `GameTypes.luau` and build its world in `src/shared/` (like `ObbyCourse.luau` and `SimulatorWorld.luau`). Then add a PC preview to `PREVIEWS` in `ComputerScreenController.luau`, a playable run to `RUNS` in `PlaytestController.luau`, picture angles in `StagePictures.luau`, and Explorer colors in `StudioSoftware.luau`. Also add it to `BUILDERS` there, `CoverPicture.luau`, `GameMiniature.luau`, `GameCrowd.luau`, and `SpotPicker.luau`, plus the lists in `Launches`, `Covers`, `GameToggles`, and `DevSprints`. A new building goes in `Buildings.luau` and `Portfolio.luau`.
 - **Built:** Play your own game. **Play** on the PC runs the live version. `PlaytestController.luau` builds it only on that player's screen, far from the map at `Config.PLAYTEST_OFFSET`, and `ObbyRun.luau` or `SimulatorRun.luau` handles the rules. Beating it earns Launch Hype (next item).
 - **Built:** Launch Hype, the reward for finishing your own obby, using the Builder's rules: +30% demand for 5 minutes, refreshed by each finish, never stacked, no cash bonus, and nothing for simulators. The client sends `StartPlaytest` with the number of updates in the course, then calls `FinishPlaytest` once per run. `HostingService` checks the time taken and that the player is at that course's finish (`ObbyCourse.GetFinish`). A finish also completes any update being built. The boost belongs to the game that was played, ends if that game is replaced, and is not saved. Numbers are `HYPE_*` in `Config.luau`.
 - **On hold:** Bugs, ratings, and fixing them; the user felt they could get tedious.
 - **Built:** Choose your updates. The PC offers up to three at a time; each adds players or cash per player. The list, bonuses, order, and requirements are in `GameTypes.luau`. Chosen IDs are saved as `picks` with each game; older saves get the original fixed order. With all 9 built, an obby gets +9 players and +$4 per player, and a simulator gets +18 and +$8.
 - **Built:** The shack's corkboard UI, picked by the user from drafts. `Paper.luau` holds the colors, fonts, and pieces (sheets, tape, pins, buttons), and every screen uses it. `StudioBoard.luau` is the PC screen: one board, with a second layout for small screens. `ComputerScreenController.luau` animates the photo, runs the in-world monitor, and handles actions. `PromptController.luau` draws the interaction tags. The old Home, Games, and Analytics pages and the locked Shop tile are gone; hosting problems now show on the sticky note.
-- **Built:** The office UI, which replaces the corkboard from `RebirthLevel` 1 on. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
+- **Built:** The office UI, which replaces the corkboard from `BuildingLevel` 1 (the garage) on. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
 - **Built:** The town, following the Map Draft tab (`map.json`) with adjusted sizes. The furniture store (no brand name; the user removed it) and junkyard are outsides only, marked as opening soon. Lawns use `LeafyGrass` because `Grass` grows blades through the paving. **Do not add leaderboard or donation boards yet:** the user rejected the first models and will send references.
 - **Style warning:** The user rejected a dark dashboard with teal accents and a chunky cartoon look as AI-generated. Copy real things and avoid generic cards.
-- **Suggested later, not yet approved:** Player reviews, then more rebirths with Horror and FPS games.
+- **Suggested later, not yet approved:** Player reviews.
 
 ---
 
@@ -77,7 +77,7 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Kept the same in every skin:** the laser, checkpoint flag, speed pad, coins, gems, sell pad, and gates, so players can always read them.
 - **Sky:** `ThemeSky.luau` changes `Lighting` on the player's own screen during a playtest. `PlaytestController.stop()` puts it back. Classic and Toy keep the town's sky.
 - **Picker:** `ThemePicker.luau` is the window on both PCs. `SetTheme` checks the skin on the server.
-- **Saving:** `theme`, with each game. A missing or unknown one loads as Classic. Rebirthing resets it.
+- **Saving:** `theme`, with each game. A missing or unknown one loads as Classic.
 - **Avoid `Metal` for bright skins.** It reflects the blue sky, which turned gold olive. Use `SmoothPlastic` with `shine`.
 
 ---
@@ -168,7 +168,7 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 
 - **The sign:** `KioskService.luau` puts one up while a studio has a published game. `KioskSign.luau` builds it just outside the fence, left of the path when facing out (`Config.KIOSK_OFFSET`). To move it, tag a part `KioskSpot` in the studio template. The sign stands on the ground below that part and faces the way its Front does.
 - **What it shows:** The server raises `KioskRevision` on the sign when something on it changes, and nearby clients ask for the details with `GetKiosk`. `KioskFace.luau` draws the cover, or the game as it looks now if it has none. Titles go through Roblox's text filter first. Until that answers, the sign shows the game type's default title.
-- **Visiting:** `StartVisit` sends the owner's live version, skin, spots, extras, and PC tiers. `PlaytestController` runs the visit on the visitor's client, far from the map. It never calls `StartPlaytest` or `FinishPlaytest`, so visits give no Launch Hype and never finish updates. It ends if the owner leaves or rebirths.
+- **Visiting:** `StartVisit` sends the owner's live version, skin, spots, extras, and PC tiers. `PlaytestController` runs the visit on the visitor's client, far from the map. It never calls `StartPlaytest` or `FinishPlaytest`, so visits give no Launch Hype and never finish updates. It ends if the owner leaves or moves.
 - **Likes:** Saved with the game as a list of user IDs, up to `Config.MAX_LIKES`. Replacing a game starts again from zero. Players can like or tip only games they have played in this server.
 - **Tips:** `SendTip` uses numbers that go up by one, like hardware orders, so sending one again after a lost reply doesn't pay twice. Amounts and the wait between tips are in `Config`. The two players' saves are separate, so a server crash right after a tip could keep one side of it and not the other.
 - **Saving:** Save version 5. Servers still running older code can't load it, so restart all servers when publishing this.
@@ -194,7 +194,7 @@ Office only. Prices and bonuses are placeholders.
 ## Wall Covers and Plaques
 
 - **Visits:** Each player in a game adds one visit every `Config.VISIT_SECONDS` (10, a placeholder). A real neighbor adds one the first time they play a game in that server. With 4 players, 100 visits take about 4 minutes and 1K about 40. With 40 players, 100K take about 7 hours and 1M about 3 days.
-- **Two counts:** Each game has its own visits, which end when it's replaced. The studio's total never goes down, and the plaques use that one, so they survive replaced games and rebirth.
+- **Two counts:** Each game has its own visits, which end when it's replaced. The studio's total never goes down, and the plaques use that one, so they survive replaced games and moves.
 - **Frames:** The `Slot` on a `CoverDisplay` part is the game's place in My games. An empty slot leaves the frame dark. `WallCovers.luau` draws within 60 studs, using what the Play Now sign already fetched, so titles are filtered. Keep the part wide enough for a 16:9 picture with a caption below.
 - **Plaques:** `PlaqueService` colors the `Plate` once it's earned. The template's own look is the unearned one. The milestones are in `src/shared/Visits.luau` and must match the `Visits` attributes.
 - **Saving:** Save version 7. Servers still running older code can't load it, so restart all servers when publishing this.
@@ -203,8 +203,7 @@ Office only. Prices and bonuses are placeholders.
 
 All numbers are placeholders.
 
-- **Price and building:** $100,000 at the office moves the player into `ServerStorage.StudioPlot`, a 38 x 36 stud brick loft. The button is on the leaderboard. Each level's template, price, and wording are in `src/shared/Rebirths.luau`.
-- **Resets:** Cash, hardware, and games. The studio name, team, total visits, and plaques carry over.
+- **Building:** `ServerStorage.StudioPlot`, a 38 x 36 stud brick loft. It was first built as a second rebirth; it's now building 4. See [Ten Buildings](#ten-buildings).
 - **Reward:** A fourth game slot (`Portfolio.luau`), Tycoon games, and about twice the equipment floor.
 - **Template:** `StudioPlot` has the same contract as `OfficePlot`, with four `CoverDisplay` frames and its own `DeliverySpot`. The building itself is the `Loft` model, which can be restyled freely.
 - **Tycoon rules:** Step on a button to buy it. Droppers make bricks, and the collector pays for them. Buying everything completes the game, in about two and a half minutes with every update. There's no Launch Hype, like the Simulator.
@@ -212,11 +211,10 @@ All numbers are placeholders.
 - **Earnings:** $7 per player, +8 demand, and updates at 8 times the obby's prices. All nine updates add 24 players and $12 per player.
 - **Choices:** The Brick Upgrader and Golden Statue each have three spots. The extras are Starter Cash and a 2x Cash Pad. The event is Brick Rush.
 - **Visitors:** Someone already playing when an event starts has to leave and come back to get it. The Simulator works the same way.
-- **Saving:** Save version 8. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## Ten Buildings
 
-**Plan, approved by the user.** Costs, goals, and names are placeholders. Only the shack, office, and loft exist so far.
+**Plan, approved by the user.** Costs, goals, and names are placeholders. Stage 1 is built: the shack, garage, office, and loft, with goals and moves that reset nothing.
 
 | # | Building | What's new there | Cost |
 | --- | --- | --- | --- |
@@ -231,7 +229,11 @@ All numbers are placeholders.
 | 9 | Downtown tower | First floors bought with cash | $50 million |
 | 10 | Tech campus | A skyscraper in the middle, with buildings around it to buy in any order | $200 million |
 
-- **Moving up:** Finish the building's goals, then pay the cost. Nothing resets: games, team, and hardware come along, with the equipment boxed up.
+- **Moving up (built):** Finish the building's goals, then pay the cost. Games, team, cash, and hardware come along. Placed hardware arrives as a delivery, and a hand-built server keeps its parts inside its box. Cables don't come along, so the server needs plugging in again.
+- **Where things are:** `Buildings.luau` lists every building's template, cost, wording, and goals. `GoalService.luau` measures goals and keeps the best each has reached, as `Goal_` attributes on the player. `GoalPanel.luau` is the checklist, and its hints are the starter guide. Small screens show only the next goal.
+- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft. The PC gets its software at the garage. Team and hardware orders start at the office.
+- **Saving:** Save version 9. Older saves move from rebirth levels to buildings when they load, so office owners stay in the office. Servers still running older code can't load it, so restart all servers when publishing.
+- **Garage template:** `GaragePlot` has the `OfficePlot` contract and prewires, two `CoverDisplay` frames, and its own `DeliverySpot`. The building itself is the `Garage` model, which can be restyled freely.
 - **Campus:** Skyscraper (floors light up as they're bought), server hall, power and cooling plant, game studios, motion capture stage, esports arena, visitor center, and a park. It goes in a new district outside town with eight large lots. Far-away campuses show as simple versions.
 - **Skyscraper look:** Inspired by 270 Park Avenue in New York: fanned columns at the street, a tall glass lobby, bronze and glass tiers that step in, and a lit crown. Our own design, with the player's studio name and no real company's name or logo.
 - **Stages:** 1. Goals, moving without resets, and the garage. 2. The campus district and the skyscraper's outside. 3. Buildings 5 to 9. 4. Campus buildings and skyscraper floors. Balance after stage 1 and again at the end.
@@ -295,7 +297,7 @@ All numbers are placeholders.
 - Updates are charged at the start and finish later in `HostingService.finishUpdate`. If the player leaves partway, the update saves as finished.
 - `BuildRules.EvaluatePc` holds the rules. `BuildService.GetPcStats(player)` gives the live result.
 - The PC is a stand-in machine in `BuildService` with `isPc = true`. It is not a saved item, but its parts are saved with `machineId` = `pc_1`.
-- Automated Studio playtest passed for buying, fitting, swapping, updates, wall power, and rebirth. Rejoining with a fitted PC is untested.
+- Automated Studio playtest passed for buying, fitting, swapping, updates, and wall power. Rejoining with a fitted PC is untested.
 
 **Slot IDs:** `motherboard`, `cpu`, `cooler`, `ram_1`–`ram_4`, `storage`, `power_supply`. Use these as each Studio slot's `SlotId` and as `slotId` in saves. The chassis is the placed machine, not a slot.
 

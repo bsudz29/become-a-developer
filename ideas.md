@@ -6,7 +6,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Core Loop
 
-- [ ] **More rebirth-unlocked game types:** Obby, Simulator, and Tycoon are built. Next are `Horror` → `FPS`, each needing another rebirth level.
+- [ ] **More rebirth-unlocked game types:** Obby, Simulator, and Tycoon are built. Next are `Horror` → `FPS`, unlocked by buildings 6 and 8.
 - [ ] **Playtest bonuses & update bugs (on hold):** Playing your own obby is built (see `testing.md`), with no reward. Bugs, ratings, and fixes are on hold because they could get tedious. If they come back, keep them light: an occasional quick fix and a small bonus, never a chore after every update.
 - [ ] **Junkyard / used parts bargain bin:** (The yard is built in town; it needs stock and buying.) Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 - [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
@@ -45,8 +45,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 ## Backlog / Ideas
 
 - [ ] **Free Daily Chest extra:** One more switch for the PC's **Extras** window: a chest in the player's game that opens once a day. It was part of the in-game toggles idea but not in the plan that got built.
-- [ ] **Studio rebirth progression:** Define which equipment and unlocks carry over at rebirth, introducing each property's new infrastructure through a placement and wiring task.
-- [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
+- [ ] **IT technicians:** Let players hire IT technicians in later buildings to handle repeated equipment installations and maintenance.
 
 ## Monetization
 
