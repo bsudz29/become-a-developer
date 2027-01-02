@@ -242,6 +242,15 @@ local function summarize(state: GameState): Types.GameSummary
 	}
 end
 
+-- Says why a player can't use their PC right now, or nil if they can.
+function HostingService.CheckComputer(player: Player): string?
+	local near, nearErr = isNearOwnComputer(player)
+	if not near then
+		return nearErr or "Move closer to your computer."
+	end
+	return if hasPoweredComputer(WiringService.GetSnapshot(player)) then nil else "Connect power to your computer first."
+end
+
 local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnapshot
 	local state = studio.selected or NO_GAME
 	local games: { Types.GameSummary } = {}

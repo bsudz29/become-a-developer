@@ -52,6 +52,7 @@ local renderConn: RBXScriptConnection? = nil
 local lastPreviewPos: Vector3? = nil
 local lastPreviewValid = false
 
+local deliveryPrompt: ProximityPrompt? = nil
 local displayPrompts: { [Instance]: ProximityPrompt } = {}
 local toastToken = 0
 
@@ -870,8 +871,39 @@ local function attachDisplayPrompt(display: Instance)
 	displayPrompts[display] = prompt
 end
 
+-- Boxes from an order wait in the studio. Only their owner gets a prompt, and only with empty hands.
+local function attachDeliveryPrompt(pile: Instance)
+	local plotModel = pile.Parent
+	local pallet = pile:WaitForChild("Pallet", 10)
+	if not plotModel or plotModel:GetAttribute(Config.ATTR_OWNER_USER_ID) ~= localPlayer.UserId or not pallet then
+		return
+	end
+	local count = pile:GetAttribute(Config.ATTR_DELIVERY_COUNT)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "DeliveryPrompt"
+	prompt.ActionText = `Pick up {pile:GetAttribute(Config.ATTR_DELIVERY_NEXT)}`
+	prompt.Enabled = carriedItem == nil
+	prompt.MaxActivationDistance = 9
+	prompt.ObjectText = if count == 1 then "1 box delivered" else `{count} boxes delivered`
+	prompt.RequiresLineOfSight = false
+	prompt.UIOffset = Vector2.new(0, 60)
+	prompt.Triggered:Connect(function()
+		local ok, result = pcall(function(): Types.ActionResult
+			return Remotes.Get().PickUpDelivery:InvokeServer()
+		end)
+		if not ok or not result.ok then
+			showFeedback(if ok then result.error or "Couldn't pick that up." else "Couldn't pick that up. Try again.", true)
+		end
+	end)
+	prompt.Parent = pallet
+	deliveryPrompt = prompt
+end
+
 local function applyCarriedState(snapshot: Types.CarriedItemSnapshot?)
 	carriedItem = snapshot
+	if deliveryPrompt then
+		deliveryPrompt.Enabled = snapshot == nil
+	end
 	localPlayer:SetAttribute("IsCarryingHardware", snapshot ~= nil)
 	rotationSteps = 0
 	updateCarryUI()
@@ -927,6 +959,11 @@ function PlacementController.Init()
 			displayPrompts[display] = nil
 		end
 	end)
+
+	for _, pile in CollectionService:GetTagged(Config.DELIVERY_PILE_TAG) do
+		task.spawn(attachDeliveryPrompt, pile)
+	end
+	CollectionService:GetInstanceAddedSignal(Config.DELIVERY_PILE_TAG):Connect(attachDeliveryPrompt)
 
 	UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 		if UserInputService:GetFocusedTextBox() ~= nil then

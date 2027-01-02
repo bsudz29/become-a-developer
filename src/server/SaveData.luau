@@ -12,8 +12,8 @@ local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Placement = { x: number, z: number, yaw: number }
--- Carried: in hand or waiting to be carried. Crate/Shelf: loose parts. Installed: inside a machine's slot.
-export type ItemLocation = "Carried" | "Placed" | "Crate" | "Shelf" | "Installed"
+-- Carried: in hand or waiting to be carried. Delivery: ordered hardware still in its box. Crate/Shelf: loose parts. Installed: inside a machine's slot.
+export type ItemLocation = "Carried" | "Delivery" | "Placed" | "Crate" | "Shelf" | "Installed"
 export type Item = {
 	id: string,
 	itemId: string,
@@ -57,7 +57,7 @@ export type Profile = {
 }
 
 local SaveData = {}
-local VERSION = 3
+local VERSION = 4 -- 3 added the portfolio; 4 added deliveries
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
@@ -115,8 +115,8 @@ local function readItem(raw: any, version: number): Item
 		item.location = "Installed"
 		item.machineId = raw.machineId
 		item.slotId = raw.slotId
-	elseif raw.location == "Crate" then
-		item.location = "Crate"
+	elseif raw.location == "Crate" or raw.location == "Delivery" then
+		item.location = raw.location
 	elseif raw.location ~= "Carried" then
 		-- Never drop an owned item because its location is damaged.
 		item.location = "Shelf"

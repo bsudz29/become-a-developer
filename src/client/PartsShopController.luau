@@ -5,13 +5,9 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
-local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
-local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
-local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
-local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
+local HardwareProducts = require(ReplicatedStorage.Shared.HardwareProducts)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
@@ -24,19 +20,12 @@ local GREEN = Paper.GREEN
 local RED = Paper.RED
 local MESSAGE_SECONDS = 2.5
 
-type Product = {
-	name: string,
-	detail: string,
-	price: number,
-	cart: { [string]: number },
-}
-
 local localPlayer = Players.LocalPlayer
 local initialized = false
 local busy = false
 local looseCounts: { [string]: number } = {}
 local shownShelf: Instance? = nil
-local shownProduct: Product? = nil
+local shownProduct: HardwareProducts.Product? = nil
 local messageId = 0
 
 local card: Frame
@@ -46,43 +35,9 @@ local detailLabel: TextLabel
 local statusLabel: TextLabel
 local highlight: Highlight
 
-local function describe(part: PartsCatalog.Part): string
-	local effect = PcEffects.Describe(part.kind, BuildRules.GetTierNumber(part.tier))
-	if part.kind == "Cpu" then
-		return `Holds {part.playerSlots or 0} players, uses {part.watts} W`
-	elseif part.kind == "Ram" then
-		return `Holds {part.playerSlots or 0} players per stick, uses {part.watts} W`
-	elseif part.kind == "PowerSupply" then
-		return `Supplies {part.supplyWatts or 0} W`
-	elseif part.kind == "Motherboard" then
-		return `{part.ramSlots or 0} RAM slots, uses {part.watts} W`
-	elseif part.kind == "PcRam" then
-		local updates = if part.maxVersion then `Updates up to {GameTypes.FormatVersion(part.maxVersion)}` else "Build any update"
-		return `{updates}. {effect}`
-	elseif part.kind == "PcCpu" then
-		return `Updates {part.updateSpeed or 1}x faster. {effect}. Needs wall power`
-	elseif part.kind == "PcGpu" then
-		return `+{part.demand or 0} players. {effect}. Needs wall power`
-	end
-	return `Needed to start, uses {part.watts} W`
-end
-
-local function getProduct(shelf: Instance): Product?
-	local partId = shelf:GetAttribute(Config.ATTR_PART_ID)
-	local part = if typeof(partId) == "string" then PartsCatalog[partId] else nil
-	if part then
-		return { name = part.name, detail = describe(part), price = part.price, cart = { [part.id] = 1 } }
-	end
-	local kitId = shelf:GetAttribute(Config.ATTR_KIT_ID)
-	local kit = if typeof(kitId) == "string" then PartsKits[kitId] else nil
-	if kit then
-		local price = 0
-		for id, count in kit.parts do
-			price += PartsCatalog[id].price * count
-		end
-		return { name = kit.name, detail = kit.detail, price = price, cart = kit.parts }
-	end
-	return nil
+local function getProduct(shelf: Instance): HardwareProducts.Product?
+	return HardwareProducts.GetPart(shelf:GetAttribute(Config.ATTR_PART_ID))
+		or HardwareProducts.GetKit(shelf:GetAttribute(Config.ATTR_KIT_ID))
 end
 
 local function showStatus()
@@ -91,7 +46,7 @@ local function showStatus()
 		return
 	end
 	local owned = math.huge
-	for id, count in product.cart do
+	for id, count in product.parts or {} do
 		owned = math.min(owned, (looseCounts[id] or 0) // count)
 	end
 	statusLabel.TextColor3 = MUTED
@@ -110,13 +65,13 @@ local function showMessage(text: string, color: Color3)
 	end)
 end
 
-local function buy(product: Product)
+local function buy(product: HardwareProducts.Product)
 	if busy then
 		return
 	end
 	busy = true
 	local ok, result = pcall(function(): Types.ActionResult
-		return Remotes.Get().BuyParts:InvokeServer(product.cart)
+		return Remotes.Get().BuyParts:InvokeServer(product.parts)
 	end)
 	busy = false
 	if ok and result.ok then

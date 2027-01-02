@@ -125,6 +125,14 @@ local Config = {
 	MAX_PARTS_PER_LINE = 20,
 	MAX_LOOSE_PARTS = 80,
 
+	-- Hardware orders from the office PC
+	DELIVERY_SPOT_TAG = "DeliverySpot", -- optional flat part in a studio template; boxes stand on the floor below it
+	DELIVERY_OFFSET = Vector3.new(-10.6, 0, 11), -- from the plot, when there is no such part
+	DELIVERY_PILE_TAG = "DeliveryPile", -- on the model of waiting boxes
+	ATTR_DELIVERY_COUNT = "DeliveryCount", -- on that model and on its owner's Player
+	ATTR_DELIVERY_NEXT = "DeliveryNext", -- the name of the next box to pick up
+	MAX_WAITING_BOXES = 20,
+
 	-- Walk-in hardware store & placement (Phase 1 vertical slice)
 	HARDWARE_TEMPLATES_FOLDER_NAME = "HardwareTemplates",
 	CARRY_BOXES_FOLDER_NAME = "CarryBoxes", -- in ServerStorage

@@ -17,6 +17,7 @@ local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local LaunchWindow = require(script.Parent.LaunchWindow)
 local MyGamesWindow = require(script.Parent.MyGamesWindow)
+local OrdersWindow = require(script.Parent.OrdersWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
@@ -121,6 +122,8 @@ local titleInput: TextBox
 local newGameStatus: TextLabel
 local publishButton: TextButton
 local cancelButton: TextButton
+local ordersButton: TextButton -- under the properties
+local ordersWindow: OrdersWindow.Window
 local gamesButton: TextButton
 local gamesWindow: MyGamesWindow.Window
 local skinButton: TextButton
@@ -247,7 +250,7 @@ local function applyLayout()
 		local left, right = 330, 270
 		local logHeight = math.floor(bodyHeight * 0.24)
 		local upper = bodyHeight - logHeight - 6
-		local propertiesHeight = 26 + 26 * #PROPERTIES + 20
+		local propertiesHeight = 26 + 26 * #PROPERTIES + 20 + 46 -- a taller Status row, then the orders button
 		setBox(toolbox, 6, top, left, upper)
 		local hot = 180
 		setBox(gameView, left + 12, top, width - left - right - hot - 30, upper)
@@ -722,6 +725,14 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	explorer = makePanel("Explorer", "Explorer")
 	explorerList = makeList(explorer)
 	buildProperties()
+	ordersButton = makeButton(properties, "OrdersButton", "Order hardware", 15, BLUE, Color3.new(1, 1, 1))
+	ordersButton.Position = UDim2.fromOffset(8, 26 + 26 * #PROPERTIES + 24)
+	ordersButton.Size = UDim2.new(1, -16, 0, 36)
+	ordersButton.Activated:Connect(function()
+		if ordersButton.Active then
+			ordersWindow.open()
+		end
+	end)
 	output = makePanel("Output", "Output")
 	outputList = makeList(output)
 	local inset = Instance.new("UIPadding")
@@ -762,6 +773,21 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 			setMakingGame(true, gameId)
 		end,
 	})
+	ordersWindow = OrdersWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		plain = Color3.fromRGB(88, 96, 108),
+		go = GREEN,
+		good = GREEN,
+		bad = RED,
+		off = Color3.fromRGB(176, 181, 188),
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+	}, handlers.order)
 	extrasWindow = ExtrasWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -836,6 +862,7 @@ function StudioSoftware.SetOpen(open: boolean)
 		launchWindow.close()
 		coverWindow.close()
 		gamesWindow.close()
+		ordersWindow.close()
 		setMakingGame(false)
 	end
 	if gui then
@@ -969,6 +996,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	launchWindow.render(snapshot, state.busy)
 	coverWindow.render(snapshot, state.busy)
 	gamesWindow.render(snapshot, state.busy)
+	ordersWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
 	toolboxNote.Size = UDim2.new(1, if not isCompact then -20 elseif sprintButton.Visible then -252 else -132, 0, 36)
@@ -980,6 +1008,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
 	launchButton.Text = if snapshot and isPublished then LaunchWindow.GetButtonText(snapshot) else "Launch"
+	setEnabled(ordersButton, powered, BLUE, Color3.new(1, 1, 1))
 	setEnabled(gamesButton, isPublished and powered, HEADER, INK)
 
 	local replaced: Types.GameSummary? = nil

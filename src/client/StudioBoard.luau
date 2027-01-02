@@ -32,6 +32,7 @@ export type Handlers = {
 	startLaunch: (kind: Launches.Kind) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
+	order: (cart: { [string]: number }) -> Types.ActionResult, -- hardware, from the office PC
 	finishSprint: (sprintId: number, answer: { string }) -> boolean, -- true if it sped up the update
 }
 

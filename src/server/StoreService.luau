@@ -101,10 +101,7 @@ local function attachCarryVisual(player: Player, catalogItem: Catalog.CatalogIte
 		return
 	end
 
-	local kind: CarryBoxes.BoxKind = if catalogItem.deviceType == "Server"
-		then "Server"
-		elseif catalogItem.deviceType == "Switch" then "Switch"
-		else "Outlet"
+	local kind = CarryBoxes.GetKind(catalogItem.deviceType)
 	local offset = CFrame.new(0, -0.15, -CarryBoxes.GetDepth(kind) * 0.5 - 1.1)
 	carriedVisualByUserId[player.UserId] = CarryBoxes.Attach(character, root, kind, "CarriedHardware", offset)
 end
@@ -483,6 +480,16 @@ end
 -- Live list: BuildService changes part locations in place so they are saved with everything else.
 function StoreService.GetOwnedItems(player: Player): { OwnedItem }?
 	return ownedItemsByUserId[player.UserId]
+end
+
+-- Puts an item the player owns in their hands. False if their hands are full.
+function StoreService.StartCarrying(player: Player, owned: OwnedItem): boolean
+	if carriedItemByUserId[player.UserId] then
+		return false
+	end
+	owned.location = "Carried"
+	carryNextItem(player)
+	return true
 end
 
 function StoreService.OnDevicePlaced(callback: (player: Player, owned: OwnedItem) -> ())

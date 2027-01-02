@@ -36,6 +36,7 @@ local isOSOpen = false
 local feedbackText = ""
 local feedbackIsError = false
 local feedbackToken = 0
+local nextOrderId = 1
 local shownPreview = ""
 local refreshUI: () -> ()
 
@@ -335,6 +336,19 @@ local function buildScreens()
 			invokeAction("Launch", function()
 				return Remotes.Get().StartLaunch:InvokeServer(getGameId(), kind) :: Types.ActionResult
 			end)
+		end,
+		order = function(cart: { [string]: number }): Types.ActionResult
+			local ok, result = pcall(function(): Types.ActionResult
+				return Remotes.Get().OrderHardware:InvokeServer(nextOrderId, cart)
+			end)
+			if not ok then
+				-- The order may have gone through, so trying again uses the same number.
+				return { ok = false, error = "No answer from the store. Try again." }
+			end
+			if result.ok then
+				nextOrderId += 1
+			end
+			return result
 		end,
 		play = function()
 			local snapshot = latestSnapshot
