@@ -13,3 +13,4 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## UI & UX
 
+- [ ] **Custom game thumbnails & cover snaps:** After Launch Events, let owners frame a shot of their published Obby or Simulator, stamp a badge, and save it to a PC app and a studio sign or wall frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)

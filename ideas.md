@@ -25,7 +25,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Tie the hardware store to game making:** Climbable obby from the plaza up the cooling fins to the roof fan, checkpoint pads and studded blocks in the plaza, screens showing a game being built, and signs about making games.
 - [ ] **Leaderboards outside hardware store:** (Waiting for the user's reference pictures; the first board models were rejected.) Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
 - [ ] **Unlockable titles & badges:** Earn playful tags above your name or studio sign (*"Potato Engineer"*, *"Spaghetti Architect"*, *"Cable Wizard"*, *"Front-Page Legend"*, *"Zero Downtime"*).
-- [ ] **Custom game thumbnails & cover snaps:** Let players frame a quick camera shot of their own Obby/Simulator and stamp a classic badge (`NEW!`, `UPDATE`, `x2 COINS`, `MEGA`). Display that cover on the PC software, the studio entrance sign, and town billboards.
 
 ## Systems & Mechanics
 
