@@ -537,17 +537,17 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 		cashLabel.Text = Paper.Money(snapshot.cash)
 	end
 	if incomeLabel then
-		incomeLabel.Text = if snapshot.cashPerTick > 0 then `+{Paper.Money(snapshot.cashPerTick)} a sec` else "no income yet"
+		incomeLabel.Text = if snapshot.studioCashPerTick > 0 then `+{Paper.Money(snapshot.studioCashPerTick)} a sec` else "no income yet"
 	end
 	if serversLabel then
 		serversLabel.Text = tostring(snapshot.onlineServers)
 	end
 	if slotsLabel then
-		slotsLabel.Text = `{snapshot.activePlayers} of {snapshot.totalCapacity}`
+		slotsLabel.Text = `{snapshot.studioPlayers} of {snapshot.totalCapacity}`
 	end
 	if queueLabel then
-		queueLabel.Text = tostring(snapshot.queuedPlayers)
-		queueLabel.TextColor3 = if snapshot.queuedPlayers > 0
+		queueLabel.Text = tostring(snapshot.studioQueued)
+		queueLabel.TextColor3 = if snapshot.studioQueued > 0
 			then Paper.RED
 			else Paper.INK
 	end

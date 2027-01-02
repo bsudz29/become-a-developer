@@ -52,10 +52,35 @@ export type PlaytestResult = {
 	raceBest: number?,
 }
 
+-- One published game, as My Games shows it.
+export type GameSummary = {
+	id: number,
+	title: string,
+	gameType: string,
+	theme: string,
+	version: number,
+	picks: { string },
+	layout: { [string]: string },
+	toggles: { [string]: boolean },
+	cover: Covers.Cover?,
+	activePlayers: number,
+	queuedPlayers: number,
+	cashPerTick: number,
+	updateSecondsLeft: number?,
+	isLaunching: boolean,
+}
+
+-- Describes the selected game, except for the fields marked as the whole studio's.
 export type HostingSnapshot = {
 	cash: number,
 	hasPublishedGame: boolean,
 	hasPoweredComputer: boolean,
+	gameId: number, -- the selected game, or 0 if there are none; actions name the game they are for
+	games: { GameSummary }, -- the whole studio's, in slot order
+	gameSlots: number, -- how many games the studio can have
+	studioPlayers: number, -- playing any of the studio's games
+	studioQueued: number,
+	studioCashPerTick: number,
 	gameTitle: string,
 	gameType: string, -- see GameTypes
 	theme: string, -- the game's skin; see Themes
@@ -78,7 +103,7 @@ export type HostingSnapshot = {
 	updateSeconds: number, -- how long the next update would take
 	activePlayers: number,
 	queuedPlayers: number,
-	totalCapacity: number,
+	totalCapacity: number, -- shared by all the studio's games
 	onlineServers: number,
 	isViral: boolean,
 	cashPerPlayer: number,

@@ -26,6 +26,7 @@ local SimulatorRun = require(script.Parent.SimulatorRun)
 local ThemeSky = require(script.Parent.ThemeSky)
 
 type Session = {
+	gameId: number, -- the reward goes to this game
 	playtest: PlaytestTools.Playtest,
 	updateCount: number, -- without the extras
 	run: PlaytestTools.Run,
@@ -101,7 +102,7 @@ local function startRun(current: Session)
 	current.raceText = nil
 	current.isRace = current.givesReward and isEventOn()
 	if current.givesReward then
-		Remotes.Get().StartPlaytest:FireServer(current.updateCount, current.isRace)
+		Remotes.Get().StartPlaytest:FireServer(current.gameId, current.updateCount, current.isRace)
 	end
 	current.run.restart(current.isRace)
 end
@@ -212,6 +213,7 @@ end
 
 -- Returns false with a reason when the player can't start right now.
 function PlaytestController.Start(
+	gameId: number,
 	gameType: string,
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
@@ -256,6 +258,7 @@ function PlaytestController.Start(
 	}
 	local run = RUNS[gameType](playtest)
 	local current: Session = {
+		gameId = gameId,
 		playtest = playtest,
 		updateCount = #picks,
 		run = run,

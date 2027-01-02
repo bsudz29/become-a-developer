@@ -68,6 +68,7 @@ local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Placements.Layout, The
 
 local SUCCESS_TEXT: { [string]: string } = {
 	Publish = "It's live!",
+	Switch = "Here it is!",
 	Update = "On it!",
 	Extra = "Game changed!",
 	Skin = "New look!",
@@ -142,7 +143,7 @@ local function getHostingHealth(snapshot: Types.HostingSnapshot): (string, strin
 	if snapshot.onlineServers == 0 then
 		return "No servers online", "A server needs power and an Ethernet path to your PC.", Paper.RED
 	end
-	if snapshot.queuedPlayers > 0 and snapshot.activePlayers >= snapshot.totalCapacity then
+	if snapshot.studioQueued > 0 and snapshot.studioPlayers >= snapshot.totalCapacity then
 		return "Servers are full", "Add another one to let the line in.", Paper.RED
 	end
 	if not snapshot.hasPublishedGame then
@@ -285,44 +286,54 @@ local function useRightScreen()
 	shownPreview = ""
 end
 
+-- Actions are for the game on screen when the player pressed the button.
+local function getGameId(): number
+	return if latestSnapshot then latestSnapshot.gameId else 0
+end
+
 local function buildScreens()
 	local handlers: StudioBoard.Handlers = {
 		close = function()
 			setOSOpen(false)
 		end,
-		publish = function(title: string, gameType: string, replace: boolean, theme: string): boolean
+		publish = function(title: string, gameType: string, replaceId: number?, theme: string): boolean
 			return invokeAction("Publish", function()
-				return Remotes.Get().PublishGame:InvokeServer(title, gameType, replace, theme) :: Types.ActionResult
+				return Remotes.Get().PublishGame:InvokeServer(title, gameType, replaceId, theme) :: Types.ActionResult
+			end)
+		end,
+		selectGame = function(gameId: number): boolean
+			return invokeAction("Switch", function()
+				return Remotes.Get().SelectGame:InvokeServer(gameId) :: Types.ActionResult
 			end)
 		end,
 		setTheme = function(theme: string)
 			invokeAction("Skin", function()
-				return Remotes.Get().SetTheme:InvokeServer(theme) :: Types.ActionResult
+				return Remotes.Get().SetTheme:InvokeServer(getGameId(), theme) :: Types.ActionResult
 			end)
 		end,
 		finishSprint = function(sprintId: number, answer: { string }): boolean
 			return invokeAction("Sprint", function()
-				return Remotes.Get().FinishSprint:InvokeServer(sprintId, answer) :: Types.ActionResult
+				return Remotes.Get().FinishSprint:InvokeServer(getGameId(), sprintId, answer) :: Types.ActionResult
 			end)
 		end,
 		setToggle = function(id: string, isOn: boolean)
 			invokeAction("Extra", function()
-				return Remotes.Get().SetToggle:InvokeServer(id, isOn) :: Types.ActionResult
+				return Remotes.Get().SetToggle:InvokeServer(getGameId(), id, isOn) :: Types.ActionResult
 			end)
 		end,
 		saveCover = function(framing: Covers.Framing, badge: string?): boolean
 			return invokeAction("Cover", function()
-				return Remotes.Get().SaveCover:InvokeServer(framing, badge) :: Types.ActionResult
+				return Remotes.Get().SaveCover:InvokeServer(getGameId(), framing, badge) :: Types.ActionResult
 			end)
 		end,
 		setHolding = function(isHolding: boolean)
 			invokeAction("Hold", function()
-				return Remotes.Get().SetHolding:InvokeServer(isHolding) :: Types.ActionResult
+				return Remotes.Get().SetHolding:InvokeServer(getGameId(), isHolding) :: Types.ActionResult
 			end)
 		end,
 		startLaunch = function(kind: Launches.Kind)
 			invokeAction("Launch", function()
-				return Remotes.Get().StartLaunch:InvokeServer(kind) :: Types.ActionResult
+				return Remotes.Get().StartLaunch:InvokeServer(getGameId(), kind) :: Types.ActionResult
 			end)
 		end,
 		play = function()
@@ -330,7 +341,7 @@ local function buildScreens()
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.toggles, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
+			local started, problem = PlaytestController.Start(snapshot.gameId, snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.toggles, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
 			if started then
 				setOSOpen(false)
 			elseif problem then
@@ -338,9 +349,10 @@ local function buildScreens()
 			end
 		end,
 		pick = function(featureId: string)
+			local gameId = getGameId()
 			local function release(spotId: string?)
 				invokeAction("Update", function()
-					return Remotes.Get().ReleaseUpdate:InvokeServer(featureId, spotId) :: Types.ActionResult
+					return Remotes.Get().ReleaseUpdate:InvokeServer(gameId, featureId, spotId) :: Types.ActionResult
 				end)
 			end
 			local snapshot, origin = latestSnapshot, PlaytestController.GetOrigin()

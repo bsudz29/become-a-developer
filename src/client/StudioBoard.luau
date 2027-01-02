@@ -23,7 +23,8 @@ local TrendPanel = require(script.Parent.TrendPanel)
 
 export type Handlers = {
 	close: () -> (),
-	publish: (title: string, gameType: string, replace: boolean, theme: string) -> boolean, -- true once it is live
+	publish: (title: string, gameType: string, replaceId: number?, theme: string) -> boolean, -- true once it is live
+	selectGame: (gameId: number) -> boolean, -- true once it is open on the PC
 	setTheme: (theme: string) -> (),
 	setToggle: (id: string, isOn: boolean) -> (),
 	saveCover: (framing: Covers.Framing, badge: string?) -> boolean, -- true once it is saved
@@ -284,7 +285,7 @@ local function buildCard(index: number, onPick: (string) -> ()): Card
 	return card
 end
 
-local function buildPublishSheet(onPublish: (string, string, boolean, string) -> boolean)
+local function buildPublishSheet(onPublish: (string, string, number?, string) -> boolean)
 	publish = Paper.Sheet(canvas, "PublishSheet", Paper.CARD, -0.8)
 	local sheet = publish.sheet
 	Paper.Tape(sheet, UDim2.fromScale(0.5, 0), 2, 110)
@@ -334,7 +335,7 @@ local function buildPublishSheet(onPublish: (string, string, boolean, string) ->
 	publishButton.Position = UDim2.new(0, 24, 1, -22)
 	publishButton.Size = UDim2.new(1, -48, 0, 52)
 	publishButton.Activated:Connect(function()
-		onPublish(titleInput.Text, GameTypes.DEFAULT, false, publishTheme)
+		onPublish(titleInput.Text, GameTypes.DEFAULT, nil, publishTheme)
 	end)
 end
 

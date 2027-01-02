@@ -44,7 +44,7 @@ local function capture(player: Player): SaveData.Profile?
 	local profile = SaveData.New()
 	profile.cash = EconomyService.GetCash(player)
 	profile.rebirthLevel = if player:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1 then 1 else 0
-	profile.gameProgress = HostingService.GetSaveProgress(player)
+	profile.portfolio = HostingService.GetSavePortfolio(player)
 	profile.items = items
 	profile.layout = layout
 	profile.cables = WiringService.GetSaveCables(player)
@@ -129,7 +129,7 @@ local function restore(player: Player, profile: SaveData.Profile): boolean
 	StoreService.StartPlayer(player, plot, profile)
 	WiringService.StartPlot(plot, profile.cables)
 	BuildService.StartPlayer(player)
-	HostingService.StartPlayer(player, profile.gameProgress)
+	HostingService.StartPlayer(player, profile.portfolio)
 	return true
 end
 

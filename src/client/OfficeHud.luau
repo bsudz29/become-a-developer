@@ -201,16 +201,16 @@ function OfficeHud.Update(snapshot: Types.HostingSnapshot)
 	cashLabel.Text = Paper.Money(snapshot.cash)
 	local status = if not snapshot.hasPoweredComputer then "The PC needs power"
 		elseif not snapshot.hasPublishedGame then "Use the PC to publish"
-		else `{snapshot.activePlayers} of {snapshot.totalCapacity} playing`
-	if snapshot.hasPublishedGame and snapshot.queuedPlayers > 0 then
-		status ..= `, {snapshot.queuedPlayers} in line`
+		else `{snapshot.studioPlayers} of {snapshot.totalCapacity} playing{if #snapshot.games > 1 then ` your {#snapshot.games} games` else ""}`
+	if snapshot.hasPublishedGame and snapshot.studioQueued > 0 then
+		status ..= `, {snapshot.studioQueued} in line`
 	end
 	if snapshot.hypeSecondsLeft then
 		status ..= `, Launch Hype {Paper.Clock(snapshot.hypeSecondsLeft)}`
 	elseif snapshot.isViral then
 		status ..= ", going viral!"
 	end
-	infoLabel.Text = `+{Paper.Money(snapshot.cashPerTick)} a second\n{status}`
+	infoLabel.Text = `+{Paper.Money(snapshot.studioCashPerTick)} a second\n{status}`
 end
 
 return OfficeHud

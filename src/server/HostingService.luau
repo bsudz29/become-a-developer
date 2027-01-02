@@ -12,6 +12,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
+local Portfolio = require(ReplicatedStorage.Shared.Portfolio)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
@@ -22,13 +23,13 @@ local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
 local WiringService = require(script.Parent.WiringService)
 
-type PlayerHostingState = {
-	hasPublishedGame: boolean,
-	hasPoweredComputer: boolean,
+-- One published game.
+type GameState = {
+	id: number,
 	gameTitle: string,
 	gameType: string,
 	theme: string,
-	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
+	version: number, -- 1 = v1.0, 2 = v1.1, ...
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
 	cover: Covers.Cover?,
@@ -45,8 +46,6 @@ type PlayerHostingState = {
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
-	totalCapacity: number,
-	onlineServers: number,
 	isViral: boolean,
 	viralEndsAt: number,
 	nextViralAllowedAt: number,
@@ -55,29 +54,44 @@ type PlayerHostingState = {
 	buildingId: string?,
 	buildingSpotId: string?,
 	sprint: DevSprints.Sprint?, -- for the update being built, until it's done
-	playtestStartedAt: number?,
-	playtestPicks: GameTypes.Picks, -- the updates in the course being run
-	raceStartsAt: number?, -- set if that run is for an Obby Race
 	raceBest: number?,
 	hypeEndsAt: number,
 }
 
+-- A run through one of the studio's own obbies.
+type PlaytestRun = {
+	game: GameState,
+	startedAt: number,
+	picks: GameTypes.Picks, -- the updates in the course being run
+	raceStartsAt: number?, -- set if it's for an Obby Race
+}
+
+-- Everything a player has published, and the servers those games share.
+type Studio = {
+	games: { GameState }, -- in slot order
+	selected: GameState?, -- the one open on the PC; nil only when there are no games
+	nextId: number,
+	hasPoweredComputer: boolean,
+	totalCapacity: number,
+	onlineServers: number,
+	playtest: PlaytestRun?,
+}
+
 local HostingService = {}
 
-local hostingByUserId: { [number]: PlayerHostingState } = {}
+local studioByUserId: { [number]: Studio } = {}
 local actionInFlight: { [number]: boolean } = {}
 local rng = Random.new()
 local initialized = false
 local nextSprintId = 0
 
-local function newState(): PlayerHostingState
+local function newGame(id: number): GameState
 	return {
-		hasPublishedGame = false,
-		hasPoweredComputer = false,
+		id = id,
 		gameTitle = GameTypes.Get(GameTypes.DEFAULT).defaultTitle,
 		gameType = GameTypes.DEFAULT,
 		theme = Themes.DEFAULT,
-		version = 0,
+		version = 1,
 		picks = {},
 		layout = {},
 		held = {},
@@ -91,47 +105,76 @@ local function newState(): PlayerHostingState
 		toggles = {},
 		upgradeLevel = 1,
 		activePlayers = 0,
-		queuedPlayers = 0,
-		totalCapacity = 0,
-		onlineServers = 0,
+		queuedPlayers = Config.BASE_DEMAND_MIN, -- so players show up right away
 		isViral = false,
 		viralEndsAt = 0,
-		nextViralAllowedAt = 0,
+		nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS,
 		lastCashPerTick = 0,
-		playtestPicks = {},
 		hypeEndsAt = 0,
 	}
 end
 
+local NO_GAME = newGame(0) -- fills in a snapshot before anything is published; never changed
+
+local function newStudio(): Studio
+	return {
+		games = {},
+		nextId = 1,
+		hasPoweredComputer = false,
+		totalCapacity = 0,
+		onlineServers = 0,
+	}
+end
+
+local function findGame(studio: Studio, id: any): GameState?
+	for _, state in studio.games do
+		if state.id == id then
+			return state
+		end
+	end
+	return nil
+end
+
+-- False once the player has left or rebirthed, or the game was replaced. Timers check this before they finish.
+local function isStillLive(player: Player, state: GameState): boolean
+	local studio = studioByUserId[player.UserId]
+	return studio ~= nil and table.find(studio.games, state) ~= nil
+end
+
+local function getRebirthLevel(player: Player): number
+	local level = player:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
+	return if typeof(level) == "number" then level else 0
+end
+
 -- The live version plus every update held for a launch.
-local function getBuiltVersion(state: PlayerHostingState): number
+local function getBuiltVersion(state: GameState): number
 	return state.version + #state.held
 end
 
-local function getUpdateCost(state: PlayerHostingState): number
+local function getUpdateCost(state: GameState): number
 	local idx = math.max(1, getBuiltVersion(state)) -- v1->v2 uses index 1 ($45), v2->v3 uses index 2 ($110), ...
 	local costs = Config.UPDATE_COSTS
 	local cost = if idx <= #costs then costs[idx] else costs[#costs] + (idx - #costs) * Config.UPDATE_COST_STEP
 	return cost * GameTypes.Get(state.gameType).costMultiplier
 end
 
-local function getCashPerPlayer(state: PlayerHostingState): number
+local function getCashPerPlayer(state: GameState): number
 	local _, updateBonus = GameTypes.GetBonuses(state.picks)
 	local _, toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
 	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus)
 end
 
-local function isHyped(state: PlayerHostingState): boolean
+local function isHyped(state: GameState): boolean
 	return os.clock() < state.hypeEndsAt
 end
 
-local function isEventOn(state: PlayerHostingState): boolean
-	return state.hasPublishedGame and os.time() < state.eventEndsAt
+local function isEventOn(state: GameState): boolean
+	return os.time() < state.eventEndsAt
 end
 
--- What the game earns each tick, for both the PC's numbers and the cash paid out.
-local function getPayout(state: PlayerHostingState): number
+-- What one game earns each tick, for both the PC's numbers and the cash paid out.
+local function getPayout(state: GameState): number
 	return Trending.Apply(state.activePlayers * getCashPerPlayer(state), state.theme)
 end
 
@@ -180,18 +223,52 @@ local function isNearOwnComputer(player: Player): (boolean, string?)
 	return true, nil
 end
 
-local function buildSnapshot(player: Player, state: PlayerHostingState): Types.HostingSnapshot
+local function summarize(state: GameState): Types.GameSummary
+	return {
+		id = state.id,
+		title = state.gameTitle,
+		gameType = state.gameType,
+		theme = state.theme,
+		version = state.version,
+		picks = state.picks,
+		layout = state.layout,
+		toggles = state.toggles,
+		cover = state.cover,
+		activePlayers = state.activePlayers,
+		queuedPlayers = state.queuedPlayers,
+		cashPerTick = state.lastCashPerTick,
+		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
+		isLaunching = state.launchKind ~= nil,
+	}
+end
+
+local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnapshot
+	local state = studio.selected or NO_GAME
+	local games: { Types.GameSummary } = {}
+	local studioPlayers, studioQueued, studioCashPerTick = 0, 0, 0
+	for _, each in studio.games do
+		table.insert(games, summarize(each))
+		studioPlayers += each.activePlayers
+		studioQueued += each.queuedPlayers
+		studioCashPerTick += each.lastCashPerTick
+	end
 	local pc = BuildService.GetPcStats(player)
 	local builtPicks, builtLayout = Launches.Combine(state.picks, state.layout, state.held, state.heldLayout)
 	local now, today = os.clock(), os.time()
 	return {
 		cash = EconomyService.GetCash(player),
-		hasPublishedGame = state.hasPublishedGame,
-		hasPoweredComputer = state.hasPoweredComputer,
+		hasPublishedGame = studio.selected ~= nil,
+		hasPoweredComputer = studio.hasPoweredComputer,
+		gameId = state.id,
+		games = games,
+		gameSlots = Portfolio.GetSlots(getRebirthLevel(player)),
+		studioPlayers = studioPlayers,
+		studioQueued = studioQueued,
+		studioCashPerTick = studioCashPerTick,
 		gameTitle = state.gameTitle,
 		gameType = state.gameType,
 		theme = state.theme,
-		version = state.version,
+		version = if studio.selected then state.version else 0,
 		picks = state.picks,
 		layout = state.layout,
 		toggles = state.toggles,
@@ -211,9 +288,9 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		updateCost = getUpdateCost(state),
 		updateSeconds = BuildRules.GetUpdateSeconds(getBuiltVersion(state), pc.updateSpeed),
 		activePlayers = state.activePlayers,
-		queuedPlayers = state.queuedPlayers,
-		totalCapacity = state.totalCapacity,
-		onlineServers = state.onlineServers,
+		queuedPlayers = if studio.selected then state.queuedPlayers else 0,
+		totalCapacity = studio.totalCapacity,
+		onlineServers = studio.onlineServers,
 		isViral = state.isViral,
 		cashPerPlayer = getCashPerPlayer(state),
 		cashPerTick = state.lastCashPerTick,
@@ -227,51 +304,46 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 end
 
 local function broadcast(player: Player)
-	local state = hostingByUserId[player.UserId]
-	if not state then
+	local studio = studioByUserId[player.UserId]
+	if not studio then
 		return
 	end
-	player:SetAttribute(Config.ATTR_PLAYERS_HOSTED, state.activePlayers)
-	Remotes.Get().HostingStateUpdated:FireClient(player, buildSnapshot(player, state))
+	local snapshot = buildSnapshot(player, studio)
+	player:SetAttribute(Config.ATTR_PLAYERS_HOSTED, snapshot.studioPlayers)
+	Remotes.Get().HostingStateUpdated:FireClient(player, snapshot)
 end
 
-local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
-	local state = hostingByUserId[player.UserId]
-	if not state then
+-- Gives each game its part of the studio's player slots. Everyone without a slot waits in that game's line.
+local function shareServers(studio: Studio)
+	local wanted: { number } = {}
+	for _, state in studio.games do
+		table.insert(wanted, state.activePlayers + state.queuedPlayers)
+	end
+	local shares = Portfolio.ShareSlots(wanted, studio.totalCapacity)
+	for index, state in studio.games do
+		state.activePlayers = shares[index]
+		state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, wanted[index] - shares[index])
+		state.lastCashPerTick = getPayout(state)
+	end
+end
+
+-- Call after the studio's servers, its games, or their players change.
+local function rebalance(player: Player)
+	local studio = studioByUserId[player.UserId]
+	if not studio then
 		return
 	end
-	state.totalCapacity = snapshot.totalCapacity
-	state.onlineServers = snapshot.onlineServers
-	state.hasPoweredComputer = hasPoweredComputer(snapshot)
-
-	if not state.hasPublishedGame then
-		state.activePlayers = 0
-		state.queuedPlayers = 0
-		state.lastCashPerTick = 0
-		broadcast(player)
-		return
+	local plotSnapshot = WiringService.GetSnapshot(player)
+	if plotSnapshot then
+		studio.totalCapacity = plotSnapshot.totalCapacity
+		studio.onlineServers = plotSnapshot.onlineServers
+		studio.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
 	end
-
-	-- If capacity dropped (e.g. unplugged Ethernet/power), move excess players back to queue
-	if state.activePlayers > state.totalCapacity then
-		local displaced = state.activePlayers - state.totalCapacity
-		state.activePlayers = state.totalCapacity
-		state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, state.queuedPlayers + displaced)
-	end
-
-	-- If capacity grew (e.g. server came online), admit waiting NPCs immediately
-	local freeSlots = state.totalCapacity - state.activePlayers
-	if freeSlots > 0 and state.queuedPlayers > 0 then
-		local admitted = math.min(freeSlots, state.queuedPlayers)
-		state.activePlayers += admitted
-		state.queuedPlayers -= admitted
-	end
-
-	state.lastCashPerTick = getPayout(state)
+	shareServers(studio)
 	broadcast(player)
 end
 
-local function runComputerAction(player: Player, actionFn: (state: PlayerHostingState) -> Types.ActionResult): Types.ActionResult
+local function runComputerAction(player: Player, actionFn: (studio: Studio) -> Types.ActionResult): Types.ActionResult
 	if actionInFlight[player.UserId] then
 		return { ok = false, error = "Action already processing." }
 	end
@@ -283,18 +355,17 @@ local function runComputerAction(player: Player, actionFn: (state: PlayerHosting
 			return { ok = false, error = nearErr }
 		end
 
-		local plotSnapshot = WiringService.GetSnapshot(player)
-		local state = hostingByUserId[player.UserId]
-		if not state then
+		local studio = studioByUserId[player.UserId]
+		if not studio then
 			return { ok = false, error = "Wait for your game data to load." }
 		end
-		state.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
-		if not state.hasPoweredComputer then
+		studio.hasPoweredComputer = hasPoweredComputer(WiringService.GetSnapshot(player))
+		if not studio.hasPoweredComputer then
 			broadcast(player)
 			return { ok = false, error = "Connect power to your computer first." }
 		end
 
-		return actionFn(state)
+		return actionFn(studio)
 	end)
 
 	actionInFlight[player.UserId] = nil
@@ -306,19 +377,37 @@ local function runComputerAction(player: Player, actionFn: (state: PlayerHosting
 	return result
 end
 
--- `replace` publishes a new game over the current one. Its updates are lost, so the client asks first.
-local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replace: any, theme: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		local rebirthLevel = player:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
-		local level = if typeof(rebirthLevel) == "number" then rebirthLevel else 0
-		if state.hasPublishedGame and (replace ~= true or level < 1) then
-			return { ok = false, error = "Your game is already published." }
+-- For actions on one published game. The client names it, so an action can't land on another game after a switch.
+local function runGameAction(player: Player, gameId: any, actionFn: (state: GameState) -> Types.ActionResult): Types.ActionResult
+	return runComputerAction(player, function(studio: Studio): Types.ActionResult
+		local state = findGame(studio, gameId)
+		if not state then
+			return { ok = false, error = if #studio.games == 0 then "Publish your game first." else "That game isn't live anymore." }
 		end
-		if state.updateEndsAt then
-			return { ok = false, error = "Wait for your update to finish first." }
-		end
-		if state.launchKind then
-			return { ok = false, error = "Wait for your launch first." }
+		return actionFn(state)
+	end)
+end
+
+-- Publishes into an empty slot and selects the new game. `replaceId` names a live game to put it over instead.
+-- That game is lost, so the client asks first.
+local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replaceId: any, theme: any): Types.ActionResult
+	return runComputerAction(player, function(studio: Studio): Types.ActionResult
+		local level = getRebirthLevel(player)
+		local slots = Portfolio.GetSlots(level)
+		local replaced: GameState? = nil
+		if typeof(replaceId) == "number" then
+			replaced = findGame(studio, replaceId)
+			if not replaced then
+				return { ok = false, error = "That game isn't live anymore." }
+			elseif level < 1 then
+				return { ok = false, error = "Your game is already published." }
+			elseif replaced.updateEndsAt then
+				return { ok = false, error = "Wait for its update to finish first." }
+			elseif replaced.launchKind then
+				return { ok = false, error = "Wait for its launch first." }
+			end
+		elseif #studio.games >= slots then
+			return { ok = false, error = if slots == 1 then "Your game is already published." else "Your studio is full. Replace a game instead." }
 		end
 		if typeof(gameType) ~= "string" or not GameTypes.IsUnlocked(gameType, level) then
 			return { ok = false, error = "You haven't unlocked that kind of game yet." }
@@ -334,41 +423,38 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 			end
 		end
 
-		state.hasPublishedGame = true
+		local state = newGame(studio.nextId)
+		studio.nextId += 1
 		state.gameTitle = title
 		state.gameType = gameType
 		state.theme = Themes.Get(theme).id
-		state.version = 1
-		state.picks = {}
-		state.layout = {}
-		state.toggles = {}
-		state.cover = nil
-		state.held = {}
-		state.heldLayout = {}
-		state.isHolding = false
-		state.eventEndsAt = 0 -- the wait for the next event stays
-		state.rushEndsAt = 0
-		state.upgradeLevel = 1
-		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
-		-- Seed initial demand so players immediately see NPCs arriving/queueing
-		state.activePlayers = 0
-		state.queuedPlayers = Config.BASE_DEMAND_MIN
-		state.isViral = false
-		state.hypeEndsAt = 0
-
-		local plotSnapshot = WiringService.GetSnapshot(player)
-		if plotSnapshot then
-			rebalanceCapacity(player, plotSnapshot)
+		if replaced then
+			state.eventReadyAt = replaced.eventReadyAt -- replacing a game doesn't skip the wait for the next event
+			studio.games[table.find(studio.games, replaced) :: number] = state
 		else
-			broadcast(player)
+			table.insert(studio.games, state)
 		end
+		studio.selected = state
+		rebalance(player)
+		return { ok = true }
+	end)
+end
 
+-- Opens another of the studio's games on the PC. Every game keeps running either way.
+local function handleSelectGame(player: Player, gameId: any): Types.ActionResult
+	return runComputerAction(player, function(studio: Studio): Types.ActionResult
+		local state = findGame(studio, gameId)
+		if not state then
+			return { ok = false, error = "That game isn't live anymore." }
+		end
+		studio.selected = state
+		broadcast(player)
 		return { ok = true }
 	end)
 end
 
 -- Every held update goes live at once.
-local function releaseHeld(state: PlayerHostingState)
+local function releaseHeld(state: GameState)
 	state.picks, state.layout = Launches.Combine(state.picks, state.layout, state.held, state.heldLayout)
 	state.version += #state.held
 	state.held = {}
@@ -377,22 +463,17 @@ local function releaseHeld(state: PlayerHostingState)
 end
 
 -- Updates draw a small burst of new players immediately.
-local function welcomePlayers(player: Player, state: PlayerHostingState)
+local function welcomePlayers(player: Player, state: GameState)
 	local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
 	if burst > 0 then
 		state.queuedPlayers += burst
 	end
-	local plotSnapshot = WiringService.GetSnapshot(player)
-	if plotSnapshot then
-		rebalanceCapacity(player, plotSnapshot)
-	else
-		broadcast(player)
-	end
+	rebalance(player)
 end
 
-local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: number)
-	-- The player left, rebirthed, or already finished this update by beating their game.
-	if hostingByUserId[player.UserId] ~= state or state.updateEndsAt ~= endsAt then
+local function finishUpdate(player: Player, state: GameState, endsAt: number)
+	-- The timer is out of date if the update was sped up or finished early.
+	if not isStillLive(player, state) or state.updateEndsAt ~= endsAt then
 		return
 	end
 	local id, spotId = state.buildingId, state.buildingSpotId
@@ -415,18 +496,15 @@ local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: n
 end
 
 -- Replaces any countdown already running, because finishUpdate ignores timers that don't match the latest end time.
-local function startCountdown(player: Player, state: PlayerHostingState, seconds: number)
+local function startCountdown(player: Player, state: GameState, seconds: number)
 	local endsAt = os.clock() + seconds
 	state.updateEndsAt = endsAt
 	task.delay(seconds, finishUpdate, player, state, endsAt)
 end
 
 -- `spotId` is for updates with a choice of spots; see Placements.
-local function handleReleaseUpdate(player: Player, featureId: any, spotId: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleReleaseUpdate(player: Player, gameId: any, featureId: any, spotId: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 
 		if state.updateEndsAt then
 			return { ok = false, error = "Your update is still being built." }
@@ -465,8 +543,8 @@ local function handleReleaseUpdate(player: Player, featureId: any, spotId: any):
 end
 
 -- A finished Dev Sprint takes time off the update being built, once.
-local function handleFinishSprint(player: Player, sprintId: any, answer: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+local function handleFinishSprint(player: Player, gameId: any, sprintId: any, answer: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		local sprint, endsAt, buildingId = state.sprint, state.updateEndsAt, state.buildingId
 		if not sprint or not endsAt or not buildingId or sprint.id ~= sprintId then
 			return { ok = false, error = "That sprint is already over." }
@@ -482,11 +560,8 @@ local function handleFinishSprint(player: Player, sprintId: any, answer: any): T
 end
 
 -- Skins are free. They change only looks, apart from the bonus for the hot one.
-local function handleSetTheme(player: Player, theme: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleSetTheme(player: Player, gameId: any, theme: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		if not Themes.Exists(theme) then
 			return { ok = false, error = "That skin doesn't exist." }
 		end
@@ -498,11 +573,8 @@ local function handleSetTheme(player: Player, theme: any): Types.ActionResult
 end
 
 -- Extras are free to switch. Each one trades players against cash per player.
-local function handleSetToggle(player: Player, id: any, isOn: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleSetToggle(player: Player, gameId: any, id: any, isOn: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		if typeof(isOn) ~= "boolean" or not GameToggles.Exists(state.gameType, id) then
 			return { ok = false, error = "Your game doesn't have that extra." }
 		end
@@ -514,11 +586,8 @@ local function handleSetToggle(player: Player, id: any, isOn: any): Types.Action
 end
 
 -- The player chooses the angle and the badge. Everything else in the shot is their live game right now.
-local function handleSaveCover(player: Player, rawFraming: any, badgeId: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleSaveCover(player: Player, gameId: any, rawFraming: any, badgeId: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		local framing = Covers.ReadFraming(rawFraming)
 		if not framing or (badgeId ~= nil and not Covers.GetBadge(state.gameType, badgeId)) then
 			return { ok = false, error = "That cover didn't work. Try again." }
@@ -539,11 +608,8 @@ local function handleSaveCover(player: Player, rawFraming: any, badgeId: any): T
 end
 
 -- While holding, finished updates wait to be launched together. Letting go of a single one releases it as usual.
-local function handleSetHolding(player: Player, isHolding: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleSetHolding(player: Player, gameId: any, isHolding: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		if typeof(isHolding) ~= "boolean" then
 			return { ok = false, error = "Action failed." }
 		end
@@ -567,20 +633,18 @@ local function handleSetHolding(player: Player, isHolding: any): Types.ActionRes
 end
 
 -- Sends everyone at once. Free slots fill first, and the line never goes past its limit.
-local function sendRush(player: Player, state: PlayerHostingState, count: number)
-	local arrived = state.queuedPlayers + count
-	local admitted = math.clamp(state.totalCapacity - state.activePlayers, 0, arrived)
-	state.activePlayers += admitted
-	state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, arrived - admitted)
-	state.rushAdmitted = admitted
+local function sendRush(player: Player, state: GameState, count: number)
+	local before = state.activePlayers
+	state.queuedPlayers += count
 	state.rushEndsAt = os.clock() + Config.RUSH_SECONDS
-	state.lastCashPerTick = getPayout(state)
+	state.rushAdmitted = 0
+	rebalance(player)
+	state.rushAdmitted = math.max(0, state.activePlayers - before)
 	broadcast(player)
 end
 
-local function finishLaunch(player: Player, state: PlayerHostingState, endsAt: number)
-	-- The player left or rebirthed, or this launch already went.
-	if hostingByUserId[player.UserId] ~= state or not state.launchKind or state.launchEndsAt ~= endsAt then
+local function finishLaunch(player: Player, state: GameState, endsAt: number)
+	if not isStillLive(player, state) or not state.launchKind or state.launchEndsAt ~= endsAt then
 		return
 	end
 	local kind = state.launchKind
@@ -597,11 +661,8 @@ local function finishLaunch(player: Player, state: PlayerHostingState, endsAt: n
 	end
 end
 
-local function handleStartLaunch(player: Player, kind: any): Types.ActionResult
-	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
-		if not state.hasPublishedGame then
-			return { ok = false, error = "Publish your game first." }
-		end
+local function handleStartLaunch(player: Player, gameId: any, kind: any): Types.ActionResult
+	return runGameAction(player, gameId, function(state: GameState): Types.ActionResult
 		if state.launchKind then
 			return { ok = false, error = "Your launch is already counting down." }
 		end
@@ -628,21 +689,22 @@ local function handleStartLaunch(player: Player, kind: any): Types.ActionResult
 end
 
 -- `updateCount` is how many updates the course has. It can be behind the live game if an update landed mid-playtest.
-local function handleStartPlaytest(player: Player, updateCount: any, isRace: any)
-	local state = hostingByUserId[player.UserId]
-	if not state then
+local function handleStartPlaytest(player: Player, gameId: any, updateCount: any, isRace: any)
+	local studio = studioByUserId[player.UserId]
+	if not studio then
 		return
 	end
-	state.playtestStartedAt = nil
-	state.raceStartsAt = nil
-	if state.hasPublishedGame and state.gameType == "obby" and typeof(updateCount) == "number"
+	studio.playtest = nil
+	local state = findGame(studio, gameId)
+	if state and state.gameType == "obby" and typeof(updateCount) == "number"
 		and updateCount >= 0 and updateCount <= #state.picks and updateCount % 1 == 0
 	then
-		state.playtestStartedAt = os.clock()
-		state.playtestPicks = table.move(state.picks, 1, updateCount, 1, {})
-		if isRace == true and isEventOn(state) then
-			state.raceStartsAt = os.clock() + Config.RACE_HOLD_SECONDS
-		end
+		studio.playtest = {
+			game = state,
+			startedAt = os.clock(),
+			picks = table.move(state.picks, 1, updateCount, 1, {}),
+			raceStartsAt = if isRace == true and isEventOn(state) then os.clock() + Config.RACE_HOLD_SECONDS else nil,
+		}
 	end
 end
 
@@ -661,15 +723,17 @@ end
 
 -- The course exists only on the client, so the server checks the time taken and that the player is at the finish.
 local function handleFinishPlaytest(player: Player): Types.PlaytestResult
-	local state = hostingByUserId[player.UserId]
-	local startedAt = if state then state.playtestStartedAt else nil
-	if not state or not startedAt then
+	local studio = studioByUserId[player.UserId]
+	local run = if studio then studio.playtest else nil
+	if not studio or not run or not isStillLive(player, run.game) then
 		return { ok = false, error = "Start your obby first." }
 	end
-	state.playtestStartedAt = nil
+	studio.playtest = nil
+	-- The reward goes to the game that was played, whichever one is open on the PC.
+	local state = run.game
 	local now = os.clock()
-	local raceStartsAt = state.raceStartsAt
-	if now - (raceStartsAt or startedAt) < Config.PLAYTEST_MIN_SECONDS or not isAtFinish(player, state.playtestPicks, state.layout) then
+	local raceStartsAt = run.raceStartsAt
+	if now - (raceStartsAt or run.startedAt) < Config.PLAYTEST_MIN_SECONDS or not isAtFinish(player, run.picks, state.layout) then
 		return { ok = false, error = "That run didn't count. Try again." }
 	end
 
@@ -688,12 +752,8 @@ local function handleFinishPlaytest(player: Player): Types.PlaytestResult
 	return { ok = true, finishedUpdate = endsAt ~= nil, raceSeconds = raceSeconds, raceBest = state.raceBest }
 end
 
-local function stepPlayer(player: Player, now: number)
-	local state = hostingByUserId[player.UserId]
-	if not state or not state.hasPublishedGame then
-		return
-	end
-
+-- Moves the number of players who want one game toward its demand. They still need slots; see shareServers.
+local function stepDemand(state: GameState, pcDemand: number, now: number)
 	local updateBonus = GameTypes.GetBonuses(state.picks)
 	local toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
@@ -710,7 +770,7 @@ local function stepPlayer(player: Player, now: number)
 
 	local isRush = now < state.rushEndsAt
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
-		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + BuildService.GetPcStats(player).demand
+		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + pcDemand
 	local targetDemand = math.round(
 		math.max(1, baseDemand)
 			* (if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1)
@@ -730,17 +790,22 @@ local function stepPlayer(player: Player, now: number)
 			state.activePlayers = math.max(0, state.activePlayers - 1)
 		end
 	end
+end
 
-	-- Admit queued NPCs into any free slots
-	local freeSlots = state.totalCapacity - state.activePlayers
-	if freeSlots > 0 and state.queuedPlayers > 0 then
-		local admitted = math.min(freeSlots, state.queuedPlayers)
-		state.activePlayers += admitted
-		state.queuedPlayers -= admitted
+local function stepPlayer(player: Player, now: number)
+	local studio = studioByUserId[player.UserId]
+	if not studio or #studio.games == 0 then
+		return
 	end
-
-	local payout = getPayout(state)
-	state.lastCashPerTick = payout
+	local pcDemand = BuildService.GetPcStats(player).demand
+	for _, state in studio.games do
+		stepDemand(state, pcDemand, now)
+	end
+	shareServers(studio)
+	local payout = 0
+	for _, state in studio.games do
+		payout += state.lastCashPerTick
+	end
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)
 	else
@@ -749,13 +814,11 @@ local function stepPlayer(player: Player, now: number)
 end
 
 function HostingService.GetSnapshot(player: Player): Types.HostingSnapshot
-	local state = hostingByUserId[player.UserId] or newState()
-	return buildSnapshot(player, state)
+	return buildSnapshot(player, studioByUserId[player.UserId] or newStudio())
 end
 
 -- An update that is still building is already paid for, so it saves as finished.
-function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
-	local state = hostingByUserId[player.UserId] or newState()
+local function getSavedGame(state: GameState): SaveData.SavedGame
 	local picks, layout = table.clone(state.picks), table.clone(state.layout)
 	local held, heldLayout = table.clone(state.held), table.clone(state.heldLayout)
 	local version = state.version
@@ -769,6 +832,7 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 		version += 1
 	end
 	return {
+		id = state.id,
 		title = state.gameTitle,
 		gameType = state.gameType,
 		theme = state.theme,
@@ -786,43 +850,56 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 	}
 end
 
-function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgress)
-	local state = newState()
-	state.gameTitle = progress.title
-	state.gameType = progress.gameType
-	state.theme = progress.theme
-	state.version = progress.version
-	state.picks = table.clone(progress.picks)
-	state.layout = table.clone(progress.layout)
-	state.held = table.clone(progress.held)
-	state.heldLayout = table.clone(progress.heldLayout)
-	state.isHolding = progress.isHolding
-	state.eventEndsAt = progress.eventEndsAt
-	state.eventReadyAt = progress.eventReadyAt
-	state.toggles = table.clone(progress.toggles)
-	state.cover = progress.cover
-	state.upgradeLevel = progress.upgradeLevel
-	state.hasPublishedGame = progress.version > 0
-	if state.hasPublishedGame then
-		state.queuedPlayers = Config.BASE_DEMAND_MIN
-		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
+function HostingService.GetSavePortfolio(player: Player): SaveData.Portfolio
+	local studio = studioByUserId[player.UserId] or newStudio()
+	local games: { SaveData.SavedGame } = {}
+	for _, state in studio.games do
+		table.insert(games, getSavedGame(state))
 	end
-	hostingByUserId[player.UserId] = state
-	local wiring = WiringService.GetSnapshot(player)
-	if wiring then
-		rebalanceCapacity(player, wiring)
-	else
-		broadcast(player)
+	return {
+		games = games,
+		selectedId = if studio.selected then studio.selected.id else 0,
+		nextId = studio.nextId,
+	}
+end
+
+local function restoreGame(saved: SaveData.SavedGame): GameState
+	local state = newGame(saved.id)
+	state.gameTitle = saved.title
+	state.gameType = saved.gameType
+	state.theme = saved.theme
+	state.version = saved.version
+	state.picks = table.clone(saved.picks)
+	state.layout = table.clone(saved.layout)
+	state.held = table.clone(saved.held)
+	state.heldLayout = table.clone(saved.heldLayout)
+	state.isHolding = saved.isHolding
+	state.eventEndsAt = saved.eventEndsAt
+	state.eventReadyAt = saved.eventReadyAt
+	state.toggles = table.clone(saved.toggles)
+	state.cover = saved.cover
+	state.upgradeLevel = saved.upgradeLevel
+	return state
+end
+
+function HostingService.StartPlayer(player: Player, portfolio: SaveData.Portfolio)
+	local studio = newStudio()
+	studio.nextId = portfolio.nextId
+	for _, saved in portfolio.games do
+		table.insert(studio.games, restoreGame(saved))
 	end
+	studio.selected = findGame(studio, portfolio.selectedId)
+	studioByUserId[player.UserId] = studio
+	rebalance(player)
 end
 
 function HostingService.StopPlayer(player: Player)
-	hostingByUserId[player.UserId] = nil
+	studioByUserId[player.UserId] = nil
 	actionInFlight[player.UserId] = nil
 end
 
 function HostingService.ResetProgress(player: Player)
-	HostingService.StartPlayer(player, SaveData.New().gameProgress)
+	HostingService.StartPlayer(player, SaveData.New().portfolio)
 end
 
 function HostingService.Init()
@@ -833,6 +910,7 @@ function HostingService.Init()
 
 	local remotes = Remotes.Get()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
+	remotes.SelectGame.OnServerInvoke = handleSelectGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
 	remotes.FinishSprint.OnServerInvoke = handleFinishSprint
 	remotes.SetToggle.OnServerInvoke = handleSetToggle
@@ -848,7 +926,7 @@ function HostingService.Init()
 
 	WiringService.OnStateChanged(function(player, snapshot)
 		if WiringService.GetSnapshot(player) == snapshot then
-			rebalanceCapacity(player, snapshot)
+			rebalance(player)
 		end
 	end)
 

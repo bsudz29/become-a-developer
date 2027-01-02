@@ -216,7 +216,7 @@ function LaunchWindow.Build(
 	end
 
 	local function refreshCrowd(snapshot: Types.HostingSnapshot)
-		local free = math.max(0, snapshot.totalCapacity - snapshot.activePlayers)
+		local free = math.max(0, snapshot.totalCapacity - snapshot.studioPlayers)
 		local slots = if free == 1 then "1 free slot" else `{free} free slots`
 		if snapshot.launch then
 			crowd.Text = `Launching in {math.ceil(snapshot.launch.secondsLeft)}! {if free == 0 then "No free slots, so new players will wait." else `{slots} for the crowd.`}`

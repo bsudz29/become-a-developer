@@ -24,7 +24,8 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = {
+export type SavedGame = {
+	id: number, -- never reused within a save, so two games can share a name
 	title: string,
 	gameType: string,
 	version: number,
@@ -40,18 +41,23 @@ export type GameProgress = {
 	theme: string,
 	cover: Covers.Cover?,
 }
+export type Portfolio = {
+	games: { SavedGame }, -- published games, in slot order
+	selectedId: number, -- the one open on the PC; 0 if there are none
+	nextId: number,
+}
 export type Profile = {
 	version: number,
 	cash: number,
 	rebirthLevel: number,
-	gameProgress: GameProgress,
+	portfolio: Portfolio,
 	items: { Item },
 	layout: { [string]: Placement },
 	cables: { Cable }?,
 }
 
 local SaveData = {}
-local VERSION = 2
+local VERSION = 3
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
@@ -59,21 +65,7 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = {
-			title = "",
-			gameType = GameTypes.DEFAULT,
-			version = 0,
-			upgradeLevel = 1,
-			picks = {},
-			layout = {},
-			held = {},
-			heldLayout = {},
-			isHolding = false,
-			eventEndsAt = 0,
-			eventReadyAt = 0,
-			toggles = {},
-			theme = Themes.DEFAULT,
-		},
+		portfolio = { games = {}, selectedId = 0, nextId = 1 },
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -145,30 +137,16 @@ local function readHeld(raw: any): { any }
 	return if typeof(raw) == "table" and #raw <= Launches.MOST_UPDATES then raw else {}
 end
 
-function SaveData.Read(raw: any): Profile?
-	if typeof(raw) ~= "table" or not isInteger(raw.version, OLDEST_READABLE_VERSION)
-		or raw.version > VERSION or not isInteger(raw.cash, 0)
-	then
-		return nil
-	end
-	if raw.rebirthLevel ~= 0 and raw.rebirthLevel ~= 1 then
-		return nil
-	end
-	local progress = raw.gameProgress
+local function readGame(progress: any, id: number): SavedGame?
 	if typeof(progress) ~= "table" or typeof(progress.title) ~= "string" or #progress.title > 128 or not utf8.len(progress.title)
-		or not isInteger(progress.version, 0) or not isInteger(progress.upgradeLevel, 1)
-	then
-		return nil
-	end
-	if typeof(raw.items) ~= "table" or typeof(raw.layout) ~= "table"
-		or (raw.cables ~= nil and typeof(raw.cables) ~= "table")
+		or not isInteger(progress.version, 1) or not isInteger(progress.upgradeLevel, 1)
 	then
 		return nil
 	end
 
 	local gameType = GameTypes.Get(progress.gameType)
 	-- Held updates are checked together with the live ones they build on.
-	local rawHeld = if progress.version > 0 then readHeld(progress.held) else {}
+	local rawHeld = readHeld(progress.held)
 	local rawPicks, rawLayout = progress.picks, progress.layout
 	if #rawHeld > 0 and typeof(rawPicks) == "table" then
 		rawPicks, rawLayout = Launches.Combine(
@@ -181,10 +159,8 @@ function SaveData.Read(raw: any): Profile?
 	local allPicks = GameTypes.ReadPicks(gameType.id, rawPicks, progress.version + #rawHeld)
 	local allLayout = Placements.Read(allPicks, rawLayout) -- older saves get the original spots
 	local picks, layout, held, heldLayout = Launches.Split(allPicks, allLayout, #rawHeld)
-	local profile = SaveData.New()
-	profile.cash = raw.cash
-	profile.rebirthLevel = raw.rebirthLevel
-	profile.gameProgress = {
+	return {
+		id = id,
 		title = if progress.title ~= "" then progress.title else gameType.defaultTitle,
 		gameType = gameType.id,
 		version = progress.version,
@@ -193,13 +169,69 @@ function SaveData.Read(raw: any): Profile?
 		layout = layout,
 		held = held,
 		heldLayout = heldLayout,
-		isHolding = progress.version > 0 and (progress.isHolding == true or #held > 0),
+		isHolding = progress.isHolding == true or #held > 0,
 		eventEndsAt = readTime(progress.eventEndsAt, Config.EVENT_SECONDS),
 		eventReadyAt = readTime(progress.eventReadyAt, Config.EVENT_SECONDS + Config.EVENT_COOLDOWN_SECONDS),
 		toggles = GameToggles.Read(gameType.id, progress.toggles),
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 		cover = Covers.Read(gameType.id, progress.cover, progress.version),
 	}
+end
+
+-- Before version 3 there was one game, in gameProgress. Version 0 meant it wasn't published yet.
+local function readOnlyGame(progress: any): Portfolio?
+	if typeof(progress) == "table" and progress.version == 0 then
+		return SaveData.New().portfolio
+	end
+	local only = readGame(progress, 1)
+	return if only then { games = { only }, selectedId = 1, nextId = 2 } else nil
+end
+
+-- One damaged game fails the whole read, so the save is never written back without it.
+local function readPortfolio(raw: any): Portfolio?
+	if typeof(raw) ~= "table" or typeof(raw.games) ~= "table" or not isInteger(raw.nextId, 1) then
+		return nil
+	end
+	local portfolio: Portfolio = { games = {}, selectedId = 0, nextId = raw.nextId }
+	local seen: { [number]: boolean } = {}
+	for _, rawGame in raw.games do
+		local id = if typeof(rawGame) == "table" then rawGame.id else nil
+		local saved = if isInteger(id, 1) and not seen[id] then readGame(rawGame, id) else nil
+		if not saved then
+			return nil
+		end
+		seen[id] = true
+		table.insert(portfolio.games, saved)
+		portfolio.nextId = math.max(portfolio.nextId, id + 1)
+	end
+	if #portfolio.games > 0 then
+		portfolio.selectedId = if seen[raw.selectedId] then raw.selectedId else portfolio.games[1].id
+	end
+	return portfolio
+end
+
+function SaveData.Read(raw: any): Profile?
+	if typeof(raw) ~= "table" or not isInteger(raw.version, OLDEST_READABLE_VERSION)
+		or raw.version > VERSION or not isInteger(raw.cash, 0)
+	then
+		return nil
+	end
+	if raw.rebirthLevel ~= 0 and raw.rebirthLevel ~= 1 then
+		return nil
+	end
+	if typeof(raw.items) ~= "table" or typeof(raw.layout) ~= "table"
+		or (raw.cables ~= nil and typeof(raw.cables) ~= "table")
+	then
+		return nil
+	end
+	local portfolio = if raw.version < 3 then readOnlyGame(raw.gameProgress) else readPortfolio(raw.portfolio)
+	if not portfolio then
+		return nil
+	end
+	local profile = SaveData.New()
+	profile.cash = raw.cash
+	profile.rebirthLevel = raw.rebirthLevel
+	profile.portfolio = portfolio
 
 	local seenItems: { [string]: boolean } = {}
 	for _, item in raw.items do

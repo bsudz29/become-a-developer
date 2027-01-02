@@ -16,6 +16,7 @@ local CoverWindow = require(script.Parent.CoverWindow)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local LaunchWindow = require(script.Parent.LaunchWindow)
+local MyGamesWindow = require(script.Parent.MyGamesWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
@@ -120,7 +121,8 @@ local titleInput: TextBox
 local newGameStatus: TextLabel
 local publishButton: TextButton
 local cancelButton: TextButton
-local newGameButton: TextButton
+local gamesButton: TextButton
+local gamesWindow: MyGamesWindow.Window
 local skinButton: TextButton
 local extrasButton: TextButton
 local extrasWindow: ExtrasWindow.Window
@@ -133,7 +135,8 @@ local picker: ThemePicker.Picker
 local chosenTheme = Themes.DEFAULT -- for the game being published
 local typeChoices: { TypeChoice } = {}
 local chosenType = GameTypes.DEFAULT
-local replacing = false -- choosing a new game while one is already published
+local isMakingGame = false -- choosing a new game while another is already published
+local replaceId: number? = nil -- the live game it goes over, if any
 local replaceConfirmed = false
 local latestState: StudioBoard.State? = nil
 local isCompact = false
@@ -141,7 +144,8 @@ local activePanel: PanelName = "Toolbox"
 local shownPicks = "?"
 local logCount = 0
 local lastFullLog = -math.huge
-local lastSeen: { version: number, online: number, full: boolean, viral: boolean, hyped: boolean, rush: boolean, event: boolean, buildingId: string? }? = nil
+local lastVersions: { [number]: number } = {} -- by game ID
+local lastSeen: { gameId: number, online: number, full: boolean, viral: boolean, hyped: boolean, rush: boolean, event: boolean, buildingId: string? }? = nil
 
 local function makeFrame(parent: Instance, name: string, color: Color3): Frame
 	local frame = Instance.new("Frame")
@@ -223,7 +227,7 @@ local function applyLayout()
 	playButton.Size = if isCompact then UDim2.fromOffset(74, 34) else UDim2.fromOffset(112, 44)
 	playButton.Position = UDim2.new(0, if isCompact then 6 else 12, 0.5, 0)
 	tabs.Position = UDim2.fromOffset(88, 5)
-	tabs.Size = UDim2.new(1, -358, 0, 34)
+	tabs.Size = UDim2.new(1, -360, 0, 34)
 	cashLabel.Size = UDim2.new(0, if isCompact then 90 else 200, 0, if isCompact then 44 else 34)
 	cashLabel.TextSize = if isCompact then 18 else 26
 
@@ -273,13 +277,13 @@ local function applyLayout()
 	titleInput.Position = UDim2.fromOffset(18, below)
 	newGameSkinButton.Position = UDim2.new(1, -18, 0, below)
 	newGameStatus.Position = UDim2.fromOffset(18, below + 36)
-	newGameButton.Size = if isCompact then UDim2.fromOffset(46, 34) else UDim2.fromOffset(104, 44)
-	newGameButton.Text = if isCompact then "New" else "New game"
-	newGameButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
+	gamesButton.Size = if isCompact then UDim2.fromOffset(54, 34) else UDim2.fromOffset(104, 44)
+	gamesButton.Text = if isCompact then "Games" else "My games"
+	gamesButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
 	skinButton.Size = if isCompact then UDim2.fromOffset(52, 34) else UDim2.fromOffset(84, 44)
-	skinButton.Position = UDim2.new(1, if isCompact then -154 else -332, 0.5, 0)
+	skinButton.Position = UDim2.new(1, if isCompact then -160 else -332, 0.5, 0)
 	extrasButton.Size = if isCompact then UDim2.fromOffset(54, 34) else UDim2.fromOffset(84, 44)
-	extrasButton.Position = UDim2.new(1, if isCompact then -210 else -424, 0.5, 0)
+	extrasButton.Position = UDim2.new(1, if isCompact then -214 else -424, 0.5, 0)
 	launchButton.Parent = if isCompact then toolbox else ribbon
 	launchButton.Size = if isCompact then UDim2.fromOffset(104, 34) else UDim2.fromOffset(104, 44)
 	taskLabel.Size = UDim2.new(1, -900, 1, 0)
@@ -456,8 +460,10 @@ local function chooseTheme(theme: string)
 	end
 end
 
-local function setReplacing(open: boolean)
-	replacing = open
+-- Opens or closes the New game window. `overId` is the live game it would replace.
+local function setMakingGame(open: boolean, overId: number?)
+	isMakingGame = open
+	replaceId = overId
 	if open and latestState and latestState.snapshot then
 		chooseTheme(latestState.snapshot.theme)
 	end
@@ -467,7 +473,7 @@ local function setReplacing(open: boolean)
 	end
 end
 
-local function buildNewGame(onPublish: (string, string, boolean, string) -> boolean)
+local function buildNewGame(onPublish: (string, string, number?, string) -> boolean)
 	newGame = makeFrame(root, "NewGame", PANEL)
 	newGame.Active = true
 	newGame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -510,13 +516,13 @@ local function buildNewGame(onPublish: (string, string, boolean, string) -> bool
 	publishButton.Position = UDim2.new(1, -18, 1, -12)
 	publishButton.Size = UDim2.fromOffset(150, 36)
 	publishButton.Activated:Connect(function()
-		if replacing and not replaceConfirmed then
+		if replaceId and not replaceConfirmed then
 			replaceConfirmed = true
 			if latestState then
 				StudioSoftware.Render(latestState)
 			end
-		elseif onPublish(titleInput.Text, chosenType, replacing, chosenTheme) then
-			setReplacing(false)
+		elseif onPublish(titleInput.Text, chosenType, replaceId, chosenTheme) then
+			setMakingGame(false)
 		end
 	end)
 	cancelButton = makeButton(newGame, "CancelButton", "Cancel", 15, HEADER, INK)
@@ -524,7 +530,7 @@ local function buildNewGame(onPublish: (string, string, boolean, string) -> bool
 	cancelButton.Position = UDim2.new(1, -178, 1, -12)
 	cancelButton.Size = UDim2.fromOffset(100, 36)
 	cancelButton.Activated:Connect(function()
-		setReplacing(false)
+		setMakingGame(false)
 	end)
 	buildTypeChoices()
 	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(buildTypeChoices)
@@ -591,10 +597,12 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	playButton = makeButton(ribbon, "PlayGameButton", "▶  Play", 17, GREEN, Color3.new(1, 1, 1))
 	playButton.AnchorPoint = Vector2.new(0, 0.5)
 	playButton.Activated:Connect(handlers.play)
-	newGameButton = makeButton(ribbon, "NewGameButton", "New game", 15, HEADER, INK)
-	newGameButton.AnchorPoint = Vector2.new(1, 0.5)
-	newGameButton.Activated:Connect(function()
-		setReplacing(true)
+	gamesButton = makeButton(ribbon, "MyGamesButton", "My games", 15, HEADER, INK)
+	gamesButton.AnchorPoint = Vector2.new(1, 0.5)
+	gamesButton.Activated:Connect(function()
+		if gamesButton.Active then
+			gamesWindow.open()
+		end
 	end)
 	skinButton = makeButton(ribbon, "SkinButton", "Skins", 15, HEADER, INK)
 	skinButton.AnchorPoint = Vector2.new(1, 0.5)
@@ -731,6 +739,29 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		dims = true,
 	})
 
+	gamesWindow = MyGamesWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		chosen = SELECTED,
+		go = GREEN,
+		good = GREEN,
+		warn = ORANGE,
+		off = Color3.fromRGB(128, 134, 142),
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+	}, {
+		select = handlers.selectGame,
+		make = function()
+			setMakingGame(true)
+		end,
+		replace = function(gameId: number)
+			setMakingGame(true, gameId)
+		end,
+	})
 	extrasWindow = ExtrasWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -804,7 +835,8 @@ function StudioSoftware.SetOpen(open: boolean)
 		extrasWindow.close()
 		launchWindow.close()
 		coverWindow.close()
-		setReplacing(false)
+		gamesWindow.close()
+		setMakingGame(false)
 	end
 	if gui then
 		gui.Enabled = open
@@ -861,10 +893,10 @@ end
 function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 	local before = lastSeen
 	local isFull = snapshot.onlineServers > 0
-		and snapshot.queuedPlayers > 0
-		and snapshot.activePlayers >= snapshot.totalCapacity
+		and snapshot.studioQueued > 0
+		and snapshot.studioPlayers >= snapshot.totalCapacity
 	lastSeen = {
-		version = snapshot.version,
+		gameId = snapshot.gameId,
 		online = snapshot.onlineServers,
 		full = isFull,
 		viral = snapshot.isViral,
@@ -873,13 +905,19 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 		event = snapshot.eventSecondsLeft ~= nil,
 		buildingId = snapshot.buildingId,
 	}
+	local versionsBefore = lastVersions
+	lastVersions = {}
+	for _, each in snapshot.games do
+		lastVersions[each.id] = each.version
+		if before and each.version > (versionsBefore[each.id] or 0) then
+			addLog(`{each.title} {GameTypes.FormatVersion(each.version)} published`, INK)
+		end
+	end
 	if not before then
 		return
 	end
-	if snapshot.version > before.version then
-		addLog(`{snapshot.gameTitle} {GameTypes.FormatVersion(snapshot.version)} published`, INK)
-	end
-	if snapshot.buildingId and snapshot.buildingId ~= before.buildingId then
+	local isSameGame = snapshot.gameId == before.gameId
+	if isSameGame and snapshot.buildingId and snapshot.buildingId ~= before.buildingId then
 		local feature = GameTypes.GetFeature(snapshot.buildingId)
 		if feature then
 			addLog(`Building {feature.name}...`, INK)
@@ -893,6 +931,10 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 	if isFull and not before.full and os.clock() - lastFullLog > FULL_LOG_SECONDS then
 		lastFullLog = os.clock()
 		addLog("Servers are full and players are waiting. Add another server.", ORANGE)
+	end
+	-- The rest is about the game on the PC, so switching to another one isn't news.
+	if not isSameGame then
+		return
 	end
 	if snapshot.eventSecondsLeft and not before.event then
 		addLog(`{Launches.GetEvent(snapshot.gameType).name} started`, BLUE)
@@ -917,7 +959,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	latestState = state
 	local snapshot = state.snapshot
 	local isPublished = snapshot ~= nil and snapshot.hasPublishedGame
-	newGame.Visible = not isPublished or replacing
+	newGame.Visible = not isPublished or isMakingGame
 	cancelButton.Visible = isPublished
 	trend.Visible = not newGame.Visible and (not isCompact or activePanel == "Game") -- the window would half cover it
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
@@ -926,23 +968,31 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	extrasWindow.render(snapshot, state.busy)
 	launchWindow.render(snapshot, state.busy)
 	coverWindow.render(snapshot, state.busy)
+	gamesWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
 	toolboxNote.Size = UDim2.new(1, if not isCompact then -20 elseif sprintButton.Visible then -252 else -132, 0, 36)
-	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.cashPerTick)} / sec` else ""
+	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.studioCashPerTick)} / sec` else ""
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
-	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
 	setEnabled(skinButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(coverButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
-	local isLaunching = snapshot ~= nil and snapshot.launch ~= nil
 	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
 	launchButton.Text = if snapshot and isPublished then LaunchWindow.GetButtonText(snapshot) else "Launch"
-	setEnabled(newGameButton, isPublished and powered and not isBuilding and not isLaunching, HEADER, INK)
+	setEnabled(gamesButton, isPublished and powered, HEADER, INK)
 
-	local warning = if snapshot and isPublished
-		then `This replaces {snapshot.gameTitle}{if #snapshot.builtPicks > 0 then " and its updates" else ""} for good.`
+	local replaced: Types.GameSummary? = nil
+	if snapshot and replaceId then
+		for _, each in snapshot.games do
+			if each.id == replaceId then
+				replaced = each
+			end
+		end
+	end
+	local isReplacedBusy = replaced ~= nil and (replaced.updateSecondsLeft ~= nil or replaced.isLaunching)
+	local warning = if replaced
+		then `This replaces {replaced.title} ({GameTypes.Get(replaced.gameType).name} {GameTypes.FormatVersion(replaced.version)}) and its cover for good.`
 		else nil
 	newGameStatus.Text = if state.message ~= "" then state.message
 		elseif not powered then "The PC has no power. Plug it in first."
@@ -954,7 +1004,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 		elseif not warning then "Publish"
 		elseif replaceConfirmed then "Yes, replace it"
 		else "Replace game"
-	setEnabled(publishButton, powered and not state.busy and not isBuilding and not isLaunching, if warning then RED else GREEN, Color3.new(1, 1, 1))
+	setEnabled(publishButton, powered and not state.busy and not isReplacedBusy, if warning then RED else GREEN, Color3.new(1, 1, 1))
 
 	if not snapshot or not isPublished then
 		titleText.Text = "Blok Studio"
@@ -1007,7 +1057,9 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	end
 
 	renderExplorer(snapshot)
-	propertyValues.Playing.Text = `{snapshot.activePlayers} / {snapshot.totalCapacity}`
+	propertyValues.Playing.Text = if #snapshot.games > 1
+		then `{snapshot.activePlayers} here, {snapshot.studioPlayers} / {snapshot.totalCapacity} total`
+		else `{snapshot.activePlayers} / {snapshot.totalCapacity}`
 	propertyValues.Waiting.Text = tostring(snapshot.queuedPlayers)
 	propertyValues.CashPerSecond.Text = Paper.Money(snapshot.cashPerTick)
 	propertyValues.ServersOnline.Text = tostring(snapshot.onlineServers)
