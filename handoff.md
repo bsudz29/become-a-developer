@@ -33,6 +33,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Questions to Decide
 
+- **Building progression:** Brian wants each building finished before the next unlocks, and office floors bought with cash instead of more rebirths. The order and costs are being agreed. The starter guide and balancing wait for it.
 - **Leaderboard and donation boards:** Waiting for reference pictures. Don't build any before then.
 - **Furniture store:** Keep or remove the "some assembly required" and arrow stickers?
 

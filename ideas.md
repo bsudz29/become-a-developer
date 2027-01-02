@@ -6,12 +6,8 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Core Loop
 
-- [ ] **Balancing pass:** Do this alongside the tutorial, after most features are done. Tune part prices, `Config.UPDATE_COSTS`, hosting income, viral spikes, and the 10,000-coin rebirth together. Starting data is in the [building plan](references/pc-server-building.md).
-- [ ] **Starter wiring onboarding:** Revisit after the core systems are working and the overall progression, unlock order, and early milestones are clear. Guide players from an unplugged server to their first active players. Highlight power and Ethernet connections, use live connection state to complete steps, and point players to the PC to publish and its sticky note to diagnose an offline server.
-- [ ] **First-upgrade onboarding:** Revisit after the core systems and overall upgrade progression are established. Confirm which purchase should come first, then guide players through buying, carrying, placing, and wiring it. If that purchase is a second server, explain any extra power or Ethernet ports it needs and show the added capacity and queued players it admits.
 - [ ] **More rebirth-unlocked game types:** Obby, Simulator, and Tycoon are built. Next are `Horror` → `FPS`, each needing another rebirth level.
 - [ ] **Playtest bonuses & update bugs (on hold):** Playing your own obby is built (see `testing.md`), with no reward. Bugs, ratings, and fixes are on hold because they could get tedious. If they come back, keep them light: an occasional quick fix and a small bonus, never a chore after every update.
-- [ ] **Daily return hook:** Give players one new decision each day, not just a daily reward. For example, the PC could offer a choice of three "trending today" themes, and the pick boosts the matching update or game type until the next reset. Show a "Tomorrow" teaser on the PC before players leave. Could pair with offline earnings, dev events, and the junkyard's rotating stock. From [The Return Hook](references/README.md#the-return-hook-a-reason-to-come-back-tomorrow).
 - [ ] **Junkyard / used parts bargain bin:** (The yard is built in town; it needs stock and buying.) Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 - [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
 
@@ -19,7 +15,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 - [ ] **Analytics history, studio dashboard & visit plaques:** Extend the PC Analytics app with per-game visits, concurrent player and revenue trends, ratings, and update history. Add a doorway-visible TV with live player count and earnings per second, plus wall plaques for `100`, `1K`, `100K`, and `1M` visits.
 - [ ] **NPC reviews & comment feed:** Short funny player reviews inside the PC OS (*"plz add checkpoint"*, *"laggy server 2/5"*, *"goated obby 5/5"*) that subtly hint at what to upgrade or fix next.
-- [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
 - [ ] **Cable management rating & clips:** Reward tidy cable runs with snap-on clips and trays after obstacle-aware routing is ready.
 - [ ] **Tie the hardware store to game making:** Climbable obby from the plaza up the cooling fins to the roof fan, checkpoint pads and studded blocks in the plaza, screens showing a game being built, and signs about making games.
 - [ ] **Leaderboards outside hardware store:** (Waiting for the user's reference pictures; the first board models were rejected.) Display server/global leaderboards for Top CCU & Revenue in a high-traffic spot outside the hardware store (paired beside the Top 10 Donation Board).
@@ -46,7 +41,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
 - [ ] **Walk-in furniture & decor store:** Build the interior of the closed town store with four signed sections: **Chairs**, **Tables**, **Decor**, and **Lighting**. Let players click or tap each section's display to open a menu filtered to that category. Stock chairs and stools, desks and tables, shelves and decorations, and lamps and LED strips. Let players buy items from the menu and place them in their studio using Layout Edit Mode. Pair the catalog with studio themes and the Studio Decor Pack pass.
 - [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
-- [ ] **Game of the Day trophies:** Award a trophy for the studio wall, next to the visit plaques. Needs a decision first on how a game wins it.
 
 ## Backlog / Ideas
 
