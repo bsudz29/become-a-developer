@@ -12,6 +12,7 @@ export type Event = { name: string, summary: string }
 local EVENTS: { [string]: Event } = {
 	obby = { name = "Obby Race", summary = "Three, two, one, go! Race your own course for the best time." },
 	simulator = { name = "2x Coins", summary = "Every coin is worth double. Piles in a 2x Coin Zone stay at double." },
+	tycoon = { name = "Brick Rush", summary = "Every dropper works twice as fast, so factories fill up quickly." },
 }
 
 local Launches = {

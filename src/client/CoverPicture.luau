@@ -10,10 +10,12 @@ local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local TycoonWorld = require(ReplicatedStorage.Shared.TycoonWorld)
 local GameGraphics = require(script.Parent.GameGraphics)
 local Paper = require(script.Parent.Paper)
 local RunnerRig = require(script.Parent.RunnerRig)
 local StagePictures = require(script.Parent.StagePictures)
+local TycoonBelt = require(script.Parent.TycoonBelt)
 
 export type Picture = {
 	viewport: ViewportFrame,
@@ -28,6 +30,9 @@ local function buildWorld(world: WorldModel, gameType: string, cover: Covers.Cov
 	if gameType == "obby" then
 		ObbyCourse.Build(world, everything, cover.layout, theme)
 		spot = ObbyCourse.STAGE_SPOTS[2]
+	elseif gameType == "tycoon" then
+		TycoonBelt.Fill(world, TycoonWorld.Build(world, everything, cover.layout, theme))
+		spot = TycoonWorld.SPAWN_SPOT
 	else
 		SimulatorWorld.Build(world, everything, cover.layout, theme)
 		spot = SimulatorWorld.SPAWN_SPOT

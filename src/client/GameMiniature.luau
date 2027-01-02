@@ -8,9 +8,11 @@ local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local TycoonWorld = require(ReplicatedStorage.Shared.TycoonWorld)
 local FriendAvatars = require(script.Parent.FriendAvatars)
 local GameCrowd = require(script.Parent.GameCrowd)
 local RunnerRig = require(script.Parent.RunnerRig)
+local TycoonBelt = require(script.Parent.TycoonBelt)
 
 export type Miniature = {
 	position: Vector3,
@@ -32,9 +34,9 @@ local MIN_FIGURE_SCALE = 0.5 -- people stay easy to see in a big game
 local MAX_FIGURES = 6
 local BOTTOM = 17.5 -- clears the shack's roof, the taller of the two
 local FORWARD = 2 -- toward the street
--- Leaned toward the street, so people on the ground see the top. The simulator is flat and needs more.
+-- Leaned toward the street, so people on the ground see the top. Simulators and tycoons are flat and need more.
 local OBBY_LEAN = math.rad(24)
-local SIMULATOR_LEAN = math.rad(38)
+local FLAT_LEAN = math.rad(38)
 local PLATFORM_DRIFT = 2.5
 local REFILL_SECONDS = 1
 
@@ -48,8 +50,11 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 	model.Name = "Miniature"
 	local course: ObbyCourse.Course? = nil
 	local piles: { [string]: Pile } = {}
+	local factory: TycoonWorld.World? = nil
 	if isObby then
 		course = ObbyCourse.Build(model, shown.picks, shown.layout, theme)
+	elseif shown.gameType == "tycoon" then
+		factory = TycoonWorld.Build(model, shown.picks, shown.layout, theme)
 	else
 		local world = SimulatorWorld.Build(model, shown.picks, shown.layout, theme)
 		local counts: { [number]: number } = {}
@@ -77,7 +82,7 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 	local isTurned = size.Z > size.X
 	local width, depth = if isTurned then size.Z else size.X, if isTurned then size.X else size.Z
 	local scale = math.min(MAX_SCALE, MAX_SIZE.X / width, MAX_SIZE.Y / size.Y, MAX_SIZE.Z / depth)
-	local lean = if isObby then OBBY_LEAN else SIMULATOR_LEAN
+	local lean = if isObby then OBBY_LEAN else FLAT_LEAN
 	local height = (size.Y * math.cos(lean) + depth * math.sin(lean)) * scale
 	local center = plotFrame
 		* CFrame.new(0, BOTTOM + height / 2, -FORWARD)
@@ -92,8 +97,9 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 	model:PivotTo(origin)
 	model.Parent = parent
 
+	local belt = if factory then TycoonBelt.New(model, factory, toWorld, scale) else nil
 	local figureScale = math.max(scale, MIN_FIGURE_SCALE)
-	local makeWalker = GameCrowd.MakeWalkers(shown.gameType, shown.picks, shown.layout)
+	local makeWalker = GameCrowd.MakeWalkers(shown.gameType, shown.picks, shown.layout, true)
 	local figures: { Figure } = {}
 	local clock = 0
 
@@ -165,6 +171,11 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 				local coins = #pile.pile.coins
 				left[pile] = math.min(left[pile] or coins, coins - math.floor(place.collected * (coins + 0.99)))
 			end
+		end
+		if belt then
+			belt.step(math.min(dt, 0.1), function()
+				return true
+			end, 1)
 		end
 		for _, pile in piles do
 			local count = left[pile]

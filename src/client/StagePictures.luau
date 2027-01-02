@@ -10,6 +10,8 @@ local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local TycoonWorld = require(ReplicatedStorage.Shared.TycoonWorld)
+local TycoonBelt = require(script.Parent.TycoonBelt)
 
 -- Where to stand to photograph each update, in the game's own space.
 local SHOTS: { [string]: { Vector3 } } = {
@@ -32,20 +34,36 @@ local SHOTS: { [string]: { Vector3 } } = {
 	skip_stage = { Vector3.new(7.5, 4.2, 5), Vector3.new(3.8, 1.6, -2.9) },
 	coin_zone = { Vector3.new(7, 7, 4), Vector3.new(14, 2.4, -6) },
 	starter_pet = { Vector3.new(13.5, 4, 6.5), Vector3.new(9, 1.4, 2) },
+	second_dropper = { Vector3.new(24, 8, 4), Vector3.new(29, 3, -11) },
+	brick_upgrader = { Vector3.new(21, 7, 2), Vector3.new(14.5, 2.4, -8) },
+	fast_belt = { Vector3.new(20, 8, 1), Vector3.new(28, 1, -8) },
+	factory_walls = { Vector3.new(14, 15, 25), Vector3.new(24, 2, -4) },
+	gem_dropper = { Vector3.new(17, 8, 3), Vector3.new(22, 3.6, -11) },
+	auto_collector = { Vector3.new(19, 9, -1), Vector3.new(8.5, 3, -12) },
+	laser_door = { Vector3.new(19, 6, 17), Vector3.new(24, 3.4, 4) },
+	second_floor = { Vector3.new(36, 17, 22), Vector3.new(48, 5, -4) },
+	golden_statue = { Vector3.new(31, 6, 24), Vector3.new(36, 4, 12.5) },
+	starter_cash = { Vector3.new(12, 4.5, 14), Vector3.new(8.5, 1.3, 6.5) },
+	double_cash = { Vector3.new(16, 6, 21), Vector3.new(21, 0.4, 12.5) },
 	coin_golem = { Vector3.new(130, 7, 4), Vector3.new(143, 4.8, -5) },
 }
 local GAME_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(4, 12, 34), Vector3.new(24, 0, 0) },
 	simulator = { Vector3.new(7, 15, 26), Vector3.new(17, 0, -1) },
+	tycoon = { Vector3.new(14, 15, 25), Vector3.new(24, 1, -3) },
 }
 -- Close up, so a skin's colors and edging show in a small picture.
 local SKIN_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(14, 10, 16), Vector3.new(22, -0.5, 0) },
 	simulator = { Vector3.new(5, 12, 24), Vector3.new(17, 0, 1) },
+	tycoon = { Vector3.new(14, 13, 23), Vector3.new(24, 0, -1) },
 }
 local BUILDERS: { [string]: (Instance, GameTypes.Picks, Placements.Layout, Themes.Theme) -> any } = {
 	obby = ObbyCourse.Build,
 	simulator = SimulatorWorld.Build,
+	tycoon = function(world, picks, layout, theme)
+		TycoonBelt.Fill(world, TycoonWorld.Build(world, picks, layout, theme))
+	end,
 }
 
 local StagePictures = {}

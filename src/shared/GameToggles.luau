@@ -42,6 +42,22 @@ local TOGGLES: { Toggle } = {
 		cash = -1,
 		replacedBy = "pet_pup",
 	},
+	{
+		id = "starter_cash",
+		gameType = "tycoon",
+		name = "Starter Cash",
+		summary = "Every player starts with $100 to spend.",
+		players = 4,
+		cash = -2,
+	},
+	{
+		id = "double_cash",
+		gameType = "tycoon",
+		name = "2x Cash Pad",
+		summary = "A gold pad that doubles a player's cash for 20 seconds.",
+		players = -3,
+		cash = 2,
+	},
 }
 
 local GameToggles = {}

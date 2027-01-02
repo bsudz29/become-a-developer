@@ -25,6 +25,7 @@ local SpotPicker = require(script.Parent.SpotPicker)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
 local StudioSoftware = require(script.Parent.StudioSoftware)
+local TycoonPreview = require(script.Parent.TycoonPreview)
 local WiringController = require(script.Parent.WiringController)
 
 local ComputerScreenController = {}
@@ -66,6 +67,7 @@ local getPreviewStep = PcEffects.MakeStepper(0) -- moves the preview at the CPU'
 local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Placements.Layout, Themes.Theme, number) -> ((number, Camera, number) -> (string?, string?)) } = {
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
+	tycoon = TycoonPreview,
 }
 
 local SUCCESS_TEXT: { [string]: string } = {

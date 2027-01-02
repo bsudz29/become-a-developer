@@ -2,7 +2,7 @@
 
 -- Lets players try their own game, or visit someone else's from its kiosk. The world exists only on their screen,
 -- high above the owner's plot, while hosting keeps running. Finishing your own obby asks the server for Launch Hype,
--- which also finishes the update being built. Simulators and visits give no reward.
+-- which also finishes the update being built. Other game types and visits give no reward.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Launches = require(ReplicatedStorage.Shared.Launches)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -24,6 +25,7 @@ local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
 local SimulatorRun = require(script.Parent.SimulatorRun)
 local ThemeSky = require(script.Parent.ThemeSky)
+local TycoonRun = require(script.Parent.TycoonRun)
 
 export type Game = {
 	id: number,
@@ -44,6 +46,7 @@ export type Visit = {
 }
 
 type Session = {
+	gameType: string,
 	gameId: number, -- the reward goes to this game
 	visit: Visit?,
 	playtest: PlaytestTools.Playtest,
@@ -66,6 +69,7 @@ type Session = {
 local RUNS: { [string]: (PlaytestTools.Playtest) -> PlaytestTools.Run } = {
 	obby = ObbyRun,
 	simulator = SimulatorRun,
+	tycoon = TycoonRun,
 }
 
 local INK_TEXT = Paper.INK
@@ -149,10 +153,11 @@ end
 
 local function getRewardText(current: Session): (string, Color3)
 	local visit = current.visit
+	local eventName = Launches.GetEvent(current.gameType).name
 	if visit then
 		local left = visit.eventEndsAt - os.clock()
 		if left > 0 and current.playtest.isEventOn() then
-			return `2x Coins! {Paper.Clock(left)} left`, Paper.GREEN
+			return `{eventName}! {Paper.Clock(left)} left`, Paper.GREEN
 		end
 		return `Made by {visit.ownerName}`, INK_TEXT
 	end
@@ -162,7 +167,7 @@ local function getRewardText(current: Session): (string, Color3)
 	end
 	local eventLeft = snapshot.eventSecondsLeft
 	if not current.givesReward then
-		return if eventLeft then `2x Coins! {Paper.Clock(eventLeft)} left` else "", Paper.GREEN
+		return if eventLeft then `{eventName}! {Paper.Clock(eventLeft)} left` else "", Paper.GREEN
 	elseif current.raceText then
 		return current.raceText, Paper.GREEN
 	elseif current.isRace and not current.hasClaimed then
@@ -293,12 +298,13 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 		walkSpeed = humanoid.WalkSpeed,
 		isEventOn = if visit
 			then function()
-				return gameType == "simulator" and os.clock() < visit.eventEndsAt
+				return gameType ~= "obby" and os.clock() < visit.eventEndsAt
 			end
 			else isEventOn,
 	}
 	local run = RUNS[gameType](playtest)
 	local current: Session = {
+		gameType = gameType,
 		gameId = playable.id,
 		visit = visit,
 		playtest = playtest,

@@ -86,6 +86,15 @@ local ICONS: { [string]: Color3 } = {
 	pet_dragon = Color3.fromRGB(196, 58, 50),
 	lava_zone = Color3.fromRGB(255, 104, 28),
 	coin_golem = Color3.fromRGB(196, 140, 28),
+	second_dropper = Color3.fromRGB(64, 118, 190),
+	brick_upgrader = Color3.fromRGB(64, 200, 240),
+	fast_belt = Color3.fromRGB(52, 56, 64),
+	factory_walls = Color3.fromRGB(196, 128, 76),
+	gem_dropper = Color3.fromRGB(104, 60, 156),
+	auto_collector = Color3.fromRGB(82, 196, 104),
+	laser_door = Color3.fromRGB(232, 48, 48),
+	second_floor = Color3.fromRGB(226, 84, 76),
+	golden_statue = Color3.fromRGB(245, 196, 48),
 }
 local PROPERTIES = { "Playing", "Waiting", "CashPerSecond", "ServersOnline", "Memory", "Status" }
 
@@ -272,9 +281,10 @@ local function applyLayout()
 	trendPanel.setCompact(isCompact)
 	-- The New game window: one picture for each kind of game.
 	local pictureHeight = if isCompact then 60 else 116
-	newGame.Size = UDim2.fromOffset(500, pictureHeight + 236)
+	local newGameWidth = if #typeChoices > 2 then math.min(690, width - 24) else 500
+	newGame.Size = UDim2.fromOffset(newGameWidth, pictureHeight + 236)
 	newGame.Position = UDim2.fromScale(0.5, if isCompact then 0.5 else 0.54)
-	local choiceWidth = (500 - 36 - 12 * (#typeChoices - 1)) / math.max(1, #typeChoices)
+	local choiceWidth = (newGameWidth - 36 - 12 * (#typeChoices - 1)) / math.max(1, #typeChoices)
 	for index, choice in typeChoices do
 		setBox(choice.frame, 18 + (index - 1) * (choiceWidth + 12), 40, choiceWidth, pictureHeight + 66)
 		choice.picture.Size = UDim2.new(1, 0, 0, pictureHeight)

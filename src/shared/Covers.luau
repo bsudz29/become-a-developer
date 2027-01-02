@@ -27,11 +27,13 @@ local BADGES: { Badge } = { -- IDs are saved, so never rename one
 	{ id = "update", text = "UPDATE", color = Color3.fromRGB(28, 98, 190) },
 	{ id = "race", text = "RACE!", color = Color3.fromRGB(190, 84, 10), gameType = "obby" },
 	{ id = "coins", text = "2x COINS", color = Color3.fromRGB(160, 104, 0), gameType = "simulator" },
+	{ id = "rush", text = "RUSH!", color = Color3.fromRGB(176, 66, 30), gameType = "tycoon" },
 	{ id = "mega", text = "MEGA", color = Color3.fromRGB(122, 52, 176) },
 }
 local DEFAULTS: { [string]: Framing } = {
 	obby = { x = 24, y = 0, z = 0, yaw = -0.53, pitch = 0.3, distance = 41 },
 	simulator = { x = 17, y = 0, z = -1, yaw = -0.36, pitch = 0.48, distance = 33 },
+	tycoon = { x = 25, y = 1, z = -2, yaw = -0.3, pitch = 0.46, distance = 38 },
 }
 -- Lowest and highest for each number. Yaw turns all the way around instead.
 local LIMITS: { [string]: { number } } = {

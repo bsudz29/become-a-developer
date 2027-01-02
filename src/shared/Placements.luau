@@ -37,6 +37,16 @@ local SPOTS: { [string]: { Spot } } = {
 		{ id = "front", name = "Front corner", space = "sell_front", position = Vector3.new(6, 0, 8.5) },
 		{ id = "center", name = "Center", space = "sell_center", position = Vector3.new(23.5, 0, 0) },
 	},
+	brick_upgrader = {
+		{ id = "collector", name = "By the collector", space = "belt_end", position = Vector3.new(14, 0, -8) },
+		{ id = "middle", name = "Middle of the belt", space = "belt_middle", position = Vector3.new(25.2, 0, -8) },
+		{ id = "start", name = "Start of the belt", space = "belt_start", position = Vector3.new(31.8, 0, -8) },
+	},
+	golden_statue = {
+		{ id = "lawn", name = "Front lawn", space = "statue_lawn", position = Vector3.new(36, 0, 12.6) },
+		{ id = "gate", name = "By the entrance", space = "statue_gate", position = Vector3.new(14.5, 0, 13) },
+		{ id = "deck", name = "Second floor", space = "statue_deck", needs = "second_floor", position = Vector3.new(48.5, 8, -12.5) },
+	},
 	-- SimulatorWorld turns these into bridges and islands.
 	beach_zone = {
 		{ id = "ahead", name = "Straight ahead", space = "ahead", position = Vector3.zero },

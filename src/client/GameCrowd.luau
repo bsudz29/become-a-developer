@@ -38,6 +38,11 @@ local FADE_DISTANCE = 11
 local FADED = 0.65
 local COLLECT_SECONDS = 1.6
 local PILE_SIDES = { Vector3.new(3, 0, 1.5), Vector3.new(-2, 0, -3), Vector3.new(3, 0, -1.5), Vector3.new(-2, 0, 2.6) }
+local TYCOON_LOOPS: { [string]: { Vector3 } } = {
+	factory = { Vector3.new(37, 0, 0), Vector3.new(30, 0, -4.5), Vector3.new(21, 0, -4.5), Vector3.new(11, 0, -3), Vector3.new(18, 0, 1.5) },
+	lawn = { Vector3.new(13, 0, 9), Vector3.new(26, 0, 13.5), Vector3.new(41, 0, 12), Vector3.new(29, 0, 7) },
+	deck = { Vector3.new(50.5, 8, -2), Vector3.new(51, 8, -12), Vector3.new(45.5, 8, -12), Vector3.new(50, 8, -7) },
+}
 
 local GameCrowd = {}
 
@@ -66,31 +71,8 @@ local function makeObbyRunner(path: ObbyPath.Path, index: number): Walker
 	end
 end
 
--- Each collector walks between the coin piles of one island, and the first island's also visit the sell pad.
-local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, index: number): Walker
-	local zones = { 1 }
-	if GameTypes.HasFeature(picks, "beach_zone") then
-		table.insert(zones, 2)
-	end
-	if GameTypes.HasFeature(picks, "lava_zone") then
-		table.insert(zones, 3)
-	end
-	local zone = zones[(index - 1) % #zones + 1]
-	local side = PILE_SIDES[(index - 1) % #PILE_SIDES + 1]
-	local frame = SimulatorWorld.GetZoneFrame(layout, zone)
-	local stops: { Vector3 } = {}
-	local pileCount = 0
-	for pile, spot in SimulatorWorld.PILE_SPOTS do
-		-- The boss has the far end of the last island.
-		if zone < 3 or pile <= 2 then
-			table.insert(stops, frame * spot + side)
-			pileCount += 1
-		end
-	end
-	if zone == 1 then
-		table.insert(stops, Placements.Get(layout, "golden_sell_pad").position + side * 0.5)
-	end
-
+-- Walks around the stops forever, waiting a moment at each. The first `pileCount` stops are coin piles.
+local function makeLoop(stops: { Vector3 }, pileCount: number, zone: number?, index: number): Walker
 	local steps: { Step } = {}
 	local total = 0
 	for stop, to in stops do
@@ -132,6 +114,43 @@ local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, 
 	end
 end
 
+-- Each collector walks between the coin piles of one island, and the first island's also visit the sell pad.
+local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, index: number): Walker
+	local zones = { 1 }
+	if GameTypes.HasFeature(picks, "beach_zone") then
+		table.insert(zones, 2)
+	end
+	if GameTypes.HasFeature(picks, "lava_zone") then
+		table.insert(zones, 3)
+	end
+	local zone = zones[(index - 1) % #zones + 1]
+	local side = PILE_SIDES[(index - 1) % #PILE_SIDES + 1]
+	local frame = SimulatorWorld.GetZoneFrame(layout, zone)
+	local stops: { Vector3 } = {}
+	local pileCount = 0
+	for pile, spot in SimulatorWorld.PILE_SPOTS do
+		-- The boss has the far end of the last island.
+		if zone < 3 or pile <= 2 then
+			table.insert(stops, frame * spot + side)
+			pileCount += 1
+		end
+	end
+	if zone == 1 then
+		table.insert(stops, Placements.Get(layout, "golden_sell_pad").position + side * 0.5)
+	end
+
+	return makeLoop(stops, pileCount, zone, index)
+end
+
+-- People in a tycoon walk past the machines or around the lawn, and along the second floor if it's there to stand on.
+local function makeTycoonist(picks: GameTypes.Picks, index: number, isComplete: boolean): Walker
+	local loops = { TYCOON_LOOPS.factory, TYCOON_LOOPS.lawn }
+	if isComplete and GameTypes.HasFeature(picks, "second_floor") then
+		table.insert(loops, TYCOON_LOOPS.deck)
+	end
+	return makeLoop(loops[(index - 1) % #loops + 1], 0, nil, index)
+end
+
 function GameCrowd.GetLook(index: number): RunnerRig.Look
 	return {
 		skin = SKINS[(index - 1) % #SKINS + 1],
@@ -140,11 +159,14 @@ function GameCrowd.GetLook(index: number): RunnerRig.Look
 	}
 end
 
--- Returns a function that gives each member of a crowd their own way around the game.
-function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout: Placements.Layout): (index: number) -> Walker
+-- Returns a function that gives each member of a crowd their own way around the game. `isComplete` is for a tycoon
+-- shown with everything bought.
+function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout: Placements.Layout, isComplete: boolean?): (index: number) -> Walker
 	local path = ObbyPath.New(picks, layout)
 	return function(index: number): Walker
-		return if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, layout, index)
+		return if gameType == "obby" then makeObbyRunner(path, index)
+			elseif gameType == "tycoon" then makeTycoonist(picks, index, isComplete == true)
+			else makeCollector(picks, layout, index)
 	end
 end
 

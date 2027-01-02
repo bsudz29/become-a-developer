@@ -38,6 +38,18 @@ local SCRIPTS: { [string]: Script } = {
 	coin_golem = { goal = "Take 1 health, then shake the golem.", blocks = { "When golem clicked", "Take 1 health", "Shake the golem" } },
 	new_season = { goal = "Reset the goals, then tell everyone.", blocks = { "When season starts", "Reset the goals", "Tell everyone" } },
 	juicy_effects = { goal = "Make the coin pop, then add sparkles.", blocks = { "When coin collected", "Pop the coin", "Add sparkles" } },
+
+	second_dropper = { goal = "Keep dropping a brick, then waiting.", blocks = { "Forever", "Drop a brick", "Wait 1 second" } },
+	brick_upgrader = { goal = "Double the brick, then turn it blue.", blocks = { "When brick passes", "Double its value", "Turn it blue" } },
+	fast_belt = { goal = "The belt starts out faster.", blocks = { "When game starts", "Set belt speed to fast" } },
+	factory_walls = { goal = "Take the cash, then put up the walls.", blocks = { "When button touched", "Take the cash", "Put up the walls" } },
+	gem_dropper = { goal = "Keep dropping a gem, then waiting.", blocks = { "Forever", "Drop a gem", "Wait 2 seconds" } },
+	auto_collector = { goal = "Pay the owner, then remove the brick.", blocks = { "When brick arrives", "Pay the owner", "Remove the brick" } },
+	laser_door = { goal = "Check who it is, then send strangers back.", blocks = { "When laser touched", "If not the owner", "Send them back" } },
+	second_floor = { goal = "Take the cash, then build the stairs.", blocks = { "When button touched", "Take the cash", "Build the stairs" } },
+	golden_statue = { goal = "Copy the owner, then paint it gold.", blocks = { "When button touched", "Copy the owner", "Paint it gold" } },
+	new_wing = { goal = "Build the wing, then tell everyone.", blocks = { "When wing bought", "Build the wing", "Tell everyone" } },
+	shiny_bricks = { goal = "Make the brick shine, then add value.", blocks = { "When brick drops", "Make it shine", "Add 1 to its value" } },
 }
 
 local DevSprints = { Keys = KEYS }

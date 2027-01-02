@@ -3,11 +3,9 @@
 -- The rules of a playable simulator: click piles for coins, sell them, open the next zone, beat the boss.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
-local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
 
 type PileState = { pile: SimulatorWorld.Pile, left: number, refillsAt: number }
@@ -29,27 +27,6 @@ local GOLEM_HEALTH = 30
 local GOLEM_COINS = 500
 local FLAT = Vector3.new(1, 0, 1)
 
-local function makeSign(parent: BasePart, height: number, width: number): TextLabel
-	local sign = Instance.new("BillboardGui")
-	sign.LightInfluence = 0
-	sign.MaxDistance = 90
-	sign.Size = UDim2.fromScale(width, 2.4)
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Paper.MARKER
-	label.Size = UDim2.fromScale(1, 1)
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.TextStrokeTransparency = 0.2
-	label.Parent = sign
-	-- Straight up from the part's middle, however the part is turned.
-	local spot = Instance.new("Attachment")
-	spot.Parent = parent
-	spot.WorldPosition = parent.Position + Vector3.new(0, height, 0)
-	sign.Parent = spot
-	return label
-end
-
 return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local picks, layout, origin = playtest.picks, playtest.layout, playtest.origin
 	local world = SimulatorWorld.Build(playtest.folder, picks, layout, playtest.theme, origin)
@@ -68,26 +45,6 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local lastZone = 1 -- the island the player was on last, to send them back to
 	local golemPlace = SimulatorWorld.GetZoneFrame(layout, 3) * CFrame.new(SimulatorWorld.GOLEM_SPOT)
 	local hint, hintEndsAt = "", 0
-
-	local function popup(text: string, position: Vector3, color: Color3)
-		local anchor = Instance.new("Part")
-		anchor.Anchored = true
-		anchor.CanCollide = false
-		anchor.CanQuery = false
-		anchor.Size = Vector3.one * 0.2
-		anchor.Transparency = 1
-		anchor.CFrame = origin * CFrame.new(position)
-		anchor.Parent = playtest.folder
-		local label = makeSign(anchor, 0, 5)
-		label.Text = text
-		label.TextColor3 = color
-		local info = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(anchor, info, { CFrame = anchor.CFrame * CFrame.new(0, 3.5, 0) }):Play()
-		TweenService:Create(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-		task.delay(0.9, function()
-			anchor:Destroy()
-		end)
-	end
 
 	local function showHint(text: string, seconds: number)
 		hint = text
@@ -114,7 +71,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		-- A 2x Coin Zone and a 2x Coins event don't stack.
 		local value = state.pile.value * (if playtest.isEventOn() and not state.pile.isDouble then 2 else 1)
 		bagValue += value
-		popup(`+{value}`, state.pile.position + Vector3.new(0, 3, 0), Color3.fromRGB(255, 220, 92))
+		PlaytestTools.Popup(playtest, `+{value}`, state.pile.position + Vector3.new(0, 3, 0), Color3.fromRGB(255, 220, 92))
 	end
 
 	local function hitGolem()
@@ -126,7 +83,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		if golemHealth <= 0 then
 			isBeaten = true
 			coins += GOLEM_COINS
-			popup(`+{GOLEM_COINS}`, golemPlace.Position + Vector3.new(0, 7, 0), Color3.fromRGB(255, 220, 92))
+			PlaytestTools.Popup(playtest, `+{GOLEM_COINS}`, golemPlace.Position + Vector3.new(0, 7, 0), Color3.fromRGB(255, 220, 92))
 			PlaytestTools.Celebrate(playtest, playtest.root.Position)
 		end
 	end
@@ -145,14 +102,14 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 			takeCoin(state, false)
 		end)
 	end
-	makeSign(world.sellPad, 8, 6).Text = "SELL"
+	PlaytestTools.MakeSign(world.sellPad, 8, 6).Text = "SELL"
 	for zone, gate in world.gates do
-		gateSigns[zone] = makeSign(gate, 1, 8)
+		gateSigns[zone] = PlaytestTools.MakeSign(gate, 1, 8)
 	end
 	local golemSign: TextLabel? = nil
 	if world.golemHitbox then
 		onClick(world.golemHitbox, CLICK_DISTANCE + 4, hitGolem)
-		golemSign = makeSign(world.golemHitbox, 6.5, 13)
+		golemSign = PlaytestTools.MakeSign(world.golemHitbox, 6.5, 13)
 	end
 	local function addPet(model: Model?, interval: number, side: number)
 		if model then
@@ -266,7 +223,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 			local earned = bagValue * sellMultiplier
 			coins += earned
 			bagCount, bagValue = 0, 0
-			popup(`Sold for {earned}`, world.sellSpot + Vector3.new(0, 5, 0), Color3.fromRGB(120, 236, 140))
+			PlaytestTools.Popup(playtest, `Sold for {earned}`, world.sellSpot + Vector3.new(0, 5, 0), Color3.fromRGB(120, 236, 140))
 		end
 
 		for zone, gate in world.gates do
@@ -281,7 +238,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 					gate.CanCollide = false
 					gate.Transparency = 1
 					gateSigns[zone].Text = ""
-					popup("Unlocked!", place + Vector3.new(0, 4, 0), Color3.new(1, 1, 1))
+					PlaytestTools.Popup(playtest, "Unlocked!", place + Vector3.new(0, 4, 0), Color3.new(1, 1, 1))
 				else
 					showHint(`{price - coins} more coins to open this`, 2)
 				end

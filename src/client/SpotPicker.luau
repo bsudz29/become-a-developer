@@ -17,6 +17,7 @@ local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local TycoonWorld = require(ReplicatedStorage.Shared.TycoonWorld)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GameGraphics = require(script.Parent.GameGraphics)
 local Paper = require(script.Parent.Paper)
@@ -57,6 +58,8 @@ local SPOT_SIZES: { [string]: Vector3 } = {
 	spinner_hazard = Vector3.new(6, 0.3, 6.4),
 	speed_pad = Vector3.new(3.2, 0.3, 5),
 	golden_sell_pad = Vector3.new(7.5, 0.3, 7.5),
+	brick_upgrader = Vector3.new(2, 4.6, 5.6),
+	golden_statue = Vector3.new(4, 0.3, 3.6),
 }
 
 local SpotPicker = {}
@@ -108,6 +111,8 @@ local function showWorld(current: Session)
 	local course: ObbyCourse.Course? = nil
 	if snapshot.gameType == "obby" then
 		course = ObbyCourse.Build(current.world, picks, layout, theme, current.origin)
+	elseif snapshot.gameType == "tycoon" then
+		TycoonWorld.Build(current.world, picks, layout, theme, current.origin)
 	else
 		SimulatorWorld.Build(current.world, picks, layout, theme, current.origin)
 	end
@@ -160,7 +165,7 @@ local function addMarker(current: Session, spot: Placements.Spot)
 		add(Vector3.new(length, 1.6, SimulatorWorld.HALF_DEPTH * 2), frame * CFrame.new(length / 2, -0.8, 0))
 		add(Vector3.new(bridge, 0.6, 7), frame * CFrame.new(-bridge / 2, -0.32, 0))
 	else
-		add(SPOT_SIZES[current.featureId], CFrame.new(spot.position + Vector3.new(0, 0.3, 0)))
+		add(SPOT_SIZES[current.featureId], CFrame.new(spot.position + Vector3.new(0, SPOT_SIZES[current.featureId].Y / 2 + 0.15, 0)))
 	end
 
 	local label = Instance.new("TextLabel")
@@ -249,6 +254,13 @@ local function getViewPoints(current: Session): { Vector3 }
 			table.insert(points, Vector3.new(0, -2, z))
 			table.insert(points, Vector3.new(ObbyCourse.FINISH_X1, -2, z))
 			table.insert(points, Vector3.new(finishX + 4, finishY + 6, z))
+		end
+		return points
+	end
+	if current.snapshot.gameType == "tycoon" then
+		for _, x in { 2, TycoonWorld.LENGTH - 2 } do
+			table.insert(points, Vector3.new(x, 0, TycoonWorld.HALF_DEPTH))
+			table.insert(points, Vector3.new(x, 7, -TycoonWorld.HALF_DEPTH))
 		end
 		return points
 	end
