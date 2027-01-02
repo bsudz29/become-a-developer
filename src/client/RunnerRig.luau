@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local makePart = require(ReplicatedStorage.Shared.MakePart)
+local Moves = require(ReplicatedStorage.Shared.Moves)
 
 export type Rig = {
 	head: Part,
@@ -73,6 +74,22 @@ function RunnerRig.Pose(rig: Rig, feet: CFrame, legSwing: number, celebrate: boo
 	rig.leftArm.CFrame = armPivotL * offset(0, -0.8, 0)
 	local armPivotR = feet * offset(0, 3.85, 1.42) * CFrame.Angles(0, 0, armAngleR)
 	rig.rightArm.CFrame = armPivotR * offset(0, -0.8, 0)
+end
+
+-- `feet` is where the runner stands, facing its +X.
+function RunnerRig.PoseMove(rig: Rig, feet: CFrame, pose: Moves.Pose)
+	local scale = rig.scale
+	local function offset(x: number, y: number, z: number): CFrame
+		return CFrame.new(x * scale, y * scale, z * scale)
+	end
+	local base = feet * offset(0, pose.lift, 0) * CFrame.Angles(0, pose.turn, 0)
+	local body = base * offset(0, 2, pose.side) * CFrame.Angles(pose.tilt, 0, -pose.lean)
+	rig.torso.CFrame = body * offset(0, 1, 0)
+	rig.head.CFrame = body * offset(0, 2.6, 0)
+	rig.leftArm.CFrame = body * offset(0, 1.85, -1.42) * CFrame.Angles(pose.leftOut, 0, 0) * CFrame.Angles(0, 0, pose.leftArm) * offset(0, -0.8, 0)
+	rig.rightArm.CFrame = body * offset(0, 1.85, 1.42) * CFrame.Angles(-pose.rightOut, 0, 0) * CFrame.Angles(0, 0, pose.rightArm) * offset(0, -0.8, 0)
+	rig.leftLeg.CFrame = base * offset(0, 2, pose.side * 0.5 - 0.5) * CFrame.Angles(0, 0, pose.leftLeg) * offset(0, -1, 0)
+	rig.rightLeg.CFrame = base * offset(0, 2, pose.side * 0.5 + 0.5) * CFrame.Angles(0, 0, pose.rightLeg) * offset(0, -1, 0)
 end
 
 -- `seat` is the top of a chair. The runner faces its +X. Arm angles are 0 hanging down and 90 degrees straight ahead.

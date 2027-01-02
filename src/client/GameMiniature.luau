@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
 local HorrorWorld = require(ReplicatedStorage.Shared.HorrorWorld)
+local Moves = require(ReplicatedStorage.Shared.Moves)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
@@ -25,6 +26,7 @@ export type Miniature = {
 type Figure = {
 	getPlace: GameCrowd.Walker,
 	pose: (feet: CFrame, swing: number, celebrate: boolean) -> (),
+	poseMove: (feet: CFrame, pose: Moves.Pose) -> (),
 	model: Instance,
 	isFriend: boolean, -- or meant to be, so a copy that fails isn't tried again
 }
@@ -104,7 +106,7 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 
 	local belt = if factory then TycoonBelt.New(model, factory, toWorld, scale) else nil
 	local figureScale = math.max(scale, MIN_FIGURE_SCALE)
-	local makeWalker = GameCrowd.MakeWalkers(shown.gameType, shown.picks, shown.layout, true)
+	local makeWalker = GameCrowd.MakeWalkers(shown.gameType, shown.picks, shown.layout, true, shown.move)
 	local figures: { Figure } = {}
 	local clock = 0
 
@@ -124,6 +126,9 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 				pose = function(feet, swing, celebrate)
 					FriendAvatars.Pose(avatar, feet, swing, celebrate)
 				end,
+				poseMove = function(feet, pose)
+					FriendAvatars.PoseMove(avatar, feet, pose)
+				end,
 				model = avatar.model,
 				isFriend = true,
 			}
@@ -134,6 +139,9 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 			getPlace = makeWalker(index),
 			pose = function(feet, swing, celebrate)
 				RunnerRig.Pose(rig, feet, swing, celebrate)
+			end,
+			poseMove = function(feet, pose)
+				RunnerRig.PoseMove(rig, feet, pose)
 			end,
 			model = rig.torso.Parent :: Instance,
 			isFriend = friend ~= nil,
@@ -170,7 +178,11 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 		local left: { [Pile]: number } = {} -- coins in each pile someone is collecting
 		for _, figure in figures do
 			local place = figure.getPlace(clock, platformZ)
-			figure.pose(toWorld(place.feet), place.swing, place.celebrate)
+			if shown.move and place.dance then
+				figure.poseMove(toWorld(place.feet), Moves.GetPose(shown.move, place.dance))
+			else
+				figure.pose(toWorld(place.feet), place.swing, place.celebrate)
+			end
 			local pile = if place.zone then piles[`{place.zone} {place.pile}`] else nil
 			if pile and place.collected then
 				local coins = #pile.pile.coins

@@ -374,6 +374,7 @@ local function buildScreens()
 				picks = snapshot.picks,
 				layout = snapshot.layout,
 				toggles = snapshot.toggles,
+				move = snapshot.move,
 				cover = snapshot.cover,
 			}, snapshot.pcTiers, nil, function()
 				setOSOpen(false)

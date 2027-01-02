@@ -38,6 +38,7 @@ export type Game = {
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
 	toggles: GameToggles.Toggles,
+	move: string?,
 	cover: Covers.Cover?,
 }
 -- Someone else's game.
@@ -378,7 +379,7 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 		updateCount = #picks,
 		run = run,
 		stepGraphics = GameGraphics.Dress(folder, playtest.theme, pcTiers.gpu, origin),
-		stepCrowd = GameCrowd.New(folder, gameType, everything, layout, origin, root),
+		stepCrowd = GameCrowd.New(folder, gameType, everything, layout, origin, root, playable.move),
 		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
 		returnView = if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame else character:GetPivot(),

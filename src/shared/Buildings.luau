@@ -98,6 +98,19 @@ local BUILDINGS: { [number]: Building } = {
 		title = "a glass office",
 		reward = "You can make Horror games and hire four more people.",
 		fame = 1.5,
+		goals = {
+			{ id = "horror_updates", text = "Horror updates", hint = "Start one from My games, then add to it.", need = 6, metric = "updates", gameType = "horror" },
+			{ id = "whole_team", text = "Hire all eight people", hint = "Press Team on your PC.", need = 8, metric = "team" },
+			{ id = "glass_visits", text = "Total visits", hint = "These add up while people play.", need = 125000, metric = "visits" },
+		},
+	},
+	[6] = {
+		template = Config.PRODUCTION_PLOT_TEMPLATE_NAME,
+		name = "Production Studio",
+		cost = 10000000,
+		title = "a production studio",
+		reward = "You can run a fifth game, and record moves for the people in your games.",
+		fame = 1.5,
 		goals = {},
 	},
 }
@@ -108,6 +121,7 @@ local Buildings = {
 	OFFICE = 2, -- hiring and hardware orders start here
 	WAREHOUSE = 4, -- server racks start here
 	GLASS_OFFICE = 5, -- the bigger team starts here
+	PRODUCTION_STUDIO = 6, -- the motion capture stage starts here
 }
 
 function Buildings.Get(level: number): Building

@@ -10,6 +10,7 @@ local EconomyService = require(script.EconomyService)
 local GoalService = require(script.GoalService)
 local HostingService = require(script.HostingService)
 local KioskService = require(script.KioskService)
+local MocapService = require(script.MocapService)
 local OrderService = require(script.OrderService)
 local PlaqueService = require(script.PlaqueService)
 local PlayerDataService = require(script.PlayerDataService)
@@ -27,6 +28,7 @@ OrderService.Init()
 KioskService.Init()
 PlaqueService.Init()
 GoalService.Init()
+MocapService.Init()
 
 -- Everything comes along except cables, because the new building's sockets are in different places.
 Remotes.Get().MoveUp.OnServerInvoke = function(player: Player): Types.ActionResult

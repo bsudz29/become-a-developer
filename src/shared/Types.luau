@@ -66,6 +66,7 @@ export type GameSummary = {
 	activePlayers: number,
 	queuedPlayers: number,
 	cashPerTick: number,
+	move: string?, -- recorded for its players; see Moves
 	visits: number,
 	updateSecondsLeft: number?,
 	isLaunching: boolean,
@@ -89,6 +90,7 @@ export type HostingSnapshot = {
 	picks: { string }, -- chosen update IDs, oldest first (see GameTypes)
 	layout: { [string]: string }, -- where they were put (see Placements)
 	toggles: { [string]: boolean }, -- the extras switched on (see GameToggles)
+	move: string?, -- recorded for its players; see Moves
 	upgradeLevel: number,
 	cover: Covers.Cover?, -- the saved cover shot
 	builtPicks: { string }, -- the live updates plus any held for a launch; the next one is added to these
@@ -170,6 +172,7 @@ export type KioskGame = {
 	layout: { [string]: string },
 	toggles: { [string]: boolean },
 	cover: Covers.Cover?,
+	move: string?, -- recorded for its players; see Moves
 	gpuTier: number,
 	likes: number,
 	isLiked: boolean, -- by the player asking

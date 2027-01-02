@@ -4,7 +4,7 @@
 
 local Portfolio = {}
 
-local SLOTS: { [number]: number } = { [0] = 1, [1] = 2, [2] = 3, [3] = 4, [4] = 4, [5] = 4 } -- by building level
+local SLOTS: { [number]: number } = { [0] = 1, [1] = 2, [2] = 3, [3] = 4, [4] = 4, [5] = 4, [6] = 5 } -- by building level
 
 -- How many games a studio can have live at once.
 function Portfolio.GetSlots(buildingLevel: number): number

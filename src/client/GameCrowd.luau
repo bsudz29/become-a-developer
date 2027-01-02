@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
+local Moves = require(ReplicatedStorage.Shared.Moves)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local ObbyPath = require(script.Parent.ObbyPath)
@@ -16,6 +17,7 @@ export type Place = {
 	feet: CFrame,
 	swing: number,
 	celebrate: boolean,
+	dance: number?, -- how long they have been doing the game's recorded move, in seconds
 	zone: number?, -- the island and coin pile being collected, by its place in SimulatorWorld.PILE_SPOTS
 	pile: number?,
 	collected: number?, -- how much of it, 0 to 1
@@ -45,7 +47,32 @@ local TYCOON_LOOPS: { [string]: { Vector3 } } = {
 	deck = { Vector3.new(50.5, 8, -2), Vector3.new(51, 8, -12), Vector3.new(45.5, 8, -12), Vector3.new(50, 8, -7) },
 }
 
+local DANCE_EVERY = 11 -- seconds
+local DANCE_SECONDS = 3.5
+
 local GameCrowd = {}
+
+-- Everyone stops now and then to do the game's recorded move. In an obby they do it at the finish instead,
+-- because they could be in the middle of a jump.
+local function addDance(walk: Walker, isObby: boolean, index: number): Walker
+	local startedAt: number? = nil
+	return function(clock: number, platformZ: number): Place
+		if isObby then
+			local place = walk(clock, platformZ)
+			startedAt = if place.celebrate then startedAt or clock else nil
+			place.dance = if startedAt then clock - startedAt else nil
+			return place
+		end
+		local shifted = clock + index * GOLDEN_RATIO * DANCE_EVERY
+		local round, part = shifted // DANCE_EVERY, shifted % DANCE_EVERY
+		local walking = DANCE_EVERY - DANCE_SECONDS
+		local place = walk(round * walking + math.min(part, walking), platformZ)
+		if part > walking then
+			place.dance = part - walking
+		end
+		return place
+	end
+end
 
 -- How much of the sliding platform's drift a runner shares: all of it while riding.
 local function getRideShare(moment: ObbyPath.Moment): number
@@ -176,13 +203,14 @@ end
 
 -- Returns a function that gives each member of a crowd their own way around the game. `isComplete` is for a tycoon
 -- shown with everything bought.
-function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout: Placements.Layout, isComplete: boolean?): (index: number) -> Walker
+function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout: Placements.Layout, isComplete: boolean?, move: string?): (index: number) -> Walker
 	local path = ObbyPath.New(picks, layout)
 	return function(index: number): Walker
-		return if gameType == "obby" then makeObbyRunner(path, index)
+		local walker = if gameType == "obby" then makeObbyRunner(path, index)
 			elseif gameType == "tycoon" then makeTycoonist(picks, index, isComplete == true)
 			elseif gameType == "horror" then makeVisitor(picks, index)
 			else makeCollector(picks, layout, index)
+		return if move then addDance(walker, gameType == "obby", index) else walker
 	end
 end
 
@@ -195,13 +223,14 @@ function GameCrowd.New(
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
 	origin: CFrame?,
-	viewer: BasePart?
+	viewer: BasePart?,
+	move: string?
 ): (number, number, number) -> ()
 	local base = origin or CFrame.identity
 	local folder = Instance.new("Folder")
 	folder.Name = "Crowd"
 	folder.Parent = parent
-	local makeWalker = GameCrowd.MakeWalkers(gameType, picks, layout)
+	local makeWalker = GameCrowd.MakeWalkers(gameType, picks, layout, false, move)
 	local members: { { rig: RunnerRig.Rig, getPlace: Walker } } = {}
 	local clock = 0
 
@@ -221,7 +250,11 @@ function GameCrowd.New(
 		for _, member in members do
 			local place = member.getPlace(clock, platformZ)
 			local feet = base * place.feet
-			RunnerRig.Pose(member.rig, feet, place.swing, place.celebrate)
+			if move and place.dance then
+				RunnerRig.PoseMove(member.rig, feet, Moves.GetPose(move, place.dance))
+			else
+				RunnerRig.Pose(member.rig, feet, place.swing, place.celebrate)
+			end
 			if viewer then
 				local isNear = (feet.Position - viewer.Position).Magnitude < FADE_DISTANCE
 				RunnerRig.SetTransparency(member.rig, if isNear then FADED else 0)

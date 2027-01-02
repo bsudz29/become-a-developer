@@ -7,6 +7,7 @@ local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
+local Moves = require(ReplicatedStorage.Shared.Moves)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Team = require(ReplicatedStorage.Shared.Team)
@@ -43,6 +44,7 @@ export type SavedGame = {
 	theme: string,
 	cover: Covers.Cover?,
 	visits: number,
+	move: string?, -- recorded on the motion capture stage
 	likes: { number }, -- the user IDs of everyone who gave it a thumbs-up
 }
 export type Portfolio = {
@@ -210,6 +212,7 @@ local function readGame(progress: any, id: number): SavedGame?
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 		cover = Covers.Read(gameType.id, progress.cover, progress.version),
 		visits = readCount(progress.visits),
+		move = if Moves.Get(progress.move) then progress.move else nil,
 		likes = readLikes(progress.likes),
 	}
 end

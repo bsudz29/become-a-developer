@@ -4,6 +4,9 @@
 -- own. Anything that can't be loaded is left out, and plain runners fill in.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Moves = require(ReplicatedStorage.Shared.Moves)
 
 local MAX_FRIENDS = 3
 
@@ -113,6 +116,24 @@ function FriendAvatars.Pose(avatar: Avatar, feet: CFrame, legSwing: number, cele
 	turn("Left Shoulder", if celebrate then -math.rad(155) else legSwing)
 	turn("Right Hip", -legSwing)
 	turn("Left Hip", -legSwing)
+end
+
+-- Matches RunnerRig.PoseMove.
+function FriendAvatars.PoseMove(avatar: Avatar, feet: CFrame, pose: Moves.Pose)
+	avatar.root.CFrame = feet
+		* CFrame.new(0, (3 + pose.lift) * avatar.scale, pose.side * avatar.scale)
+		* CFrame.Angles(0, pose.turn - math.pi / 2, 0)
+		* CFrame.Angles(-pose.lean, 0, -pose.tilt)
+	local function turn(name: string, forward: number, out: number)
+		local joint = avatar.joints[name]
+		if joint then
+			joint.Transform = CFrame.Angles(-out, 0, 0) * CFrame.Angles(0, 0, forward)
+		end
+	end
+	turn("Right Shoulder", pose.rightArm, pose.rightOut)
+	turn("Left Shoulder", -pose.leftArm, pose.leftOut)
+	turn("Right Hip", pose.rightLeg, 0)
+	turn("Left Hip", -pose.leftLeg, 0)
 end
 
 return FriendAvatars

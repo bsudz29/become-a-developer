@@ -47,6 +47,7 @@ type GameState = {
 	rushAdmitted: number,
 	eventEndsAt: number, -- os.time(), because events carry on through a rejoin
 	eventReadyAt: number,
+	move: string?, -- see Moves
 	toggles: GameToggles.Toggles,
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
@@ -171,7 +172,7 @@ local function getCashPerPlayer(state: GameState, team: Team.Roster): number
 	local _, updateBonus = GameTypes.GetBonuses(state.picks)
 	local _, toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
-	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus + Team.GetCash(team))
+	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus + Team.GetCash(team) + (if state.move then Config.MOCAP_CASH else 0))
 end
 
 local function isHyped(state: GameState): boolean
@@ -248,6 +249,7 @@ local function summarize(state: GameState): Types.GameSummary
 		queuedPlayers = state.queuedPlayers,
 		cashPerTick = state.lastCashPerTick,
 		visits = math.floor(state.visits),
+		move = state.move,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		isLaunching = state.launchKind ~= nil,
 	}
@@ -292,6 +294,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		picks = state.picks,
 		layout = state.layout,
 		toggles = state.toggles,
+		move = state.move,
 		cover = state.cover,
 		builtPicks = builtPicks,
 		builtLayout = builtLayout,
@@ -898,8 +901,27 @@ local function describeForVisitor(owner: Player, state: GameState, visitorId: nu
 		cover = state.cover,
 		gpuTier = BuildService.GetPcStats(owner).tiers.gpu,
 		likes = state.likeCount,
+		move = state.move,
 		isLiked = state.likes[visitorId] == true,
 	}
+end
+
+-- Puts a recorded move in one game and returns why not if it can't. MocapService checks the stage.
+function HostingService.SetMove(player: Player, gameId: any, moveId: string): string?
+	local studio = studioByUserId[player.UserId]
+	local state = if studio then findGame(studio, gameId) else nil
+	if not state then
+		return "That game isn't live anymore."
+	end
+	state.move = moveId
+	state.lastCashPerTick = getPayout(player, state)
+	broadcast(player)
+	return nil
+end
+
+function HostingService.HasGame(player: Player, gameId: any): boolean
+	local studio = studioByUserId[player.UserId]
+	return studio ~= nil and findGame(studio, gameId) ~= nil
 end
 
 -- The studio's published games as another player sees them, and the one selected on the PC.
@@ -998,6 +1020,7 @@ local function getSavedGame(state: GameState): SaveData.SavedGame
 		version = version,
 		upgradeLevel = state.upgradeLevel,
 		visits = math.floor(state.visits),
+		move = state.move,
 		likes = likes,
 	}
 end
@@ -1037,6 +1060,7 @@ local function restoreGame(saved: SaveData.SavedGame): GameState
 	end
 	state.likeCount = #saved.likes
 	state.visits = saved.visits
+	state.move = saved.move
 	return state
 end
 

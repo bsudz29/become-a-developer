@@ -7,17 +7,17 @@ local GameTypes = require(script.Parent.GameTypes)
 local Placements = require(script.Parent.Placements)
 local Themes = require(script.Parent.Themes)
 
-export type ShownGame = { gameType: string, theme: string, picks: GameTypes.Picks, layout: Placements.Layout }
+export type ShownGame = { gameType: string, theme: string, picks: GameTypes.Picks, layout: Placements.Layout, move: string? }
 
 local ShownGame = {}
 
-function ShownGame.Write(from: { gameType: string, theme: string, picks: GameTypes.Picks, layout: Placements.Layout }): string
-	return `{from.gameType};{Themes.Get(from.theme).id};{Placements.GetKey(from.picks, from.layout)}`
+function ShownGame.Write(from: { gameType: string, theme: string, picks: GameTypes.Picks, layout: Placements.Layout, move: string? }): string
+	return `{from.gameType};{Themes.Get(from.theme).id};{from.move or ""};{Placements.GetKey(from.picks, from.layout)}`
 end
 
 function ShownGame.Read(text: string): ShownGame?
-	local gameType, theme, updates = string.match(text, "^([%w_]+);([%w_]+);(.*)$")
-	if not gameType or not theme or not updates then
+	local gameType, theme, move, updates = string.match(text, "^([%w_]+);([%w_]+);([%w_]*);(.*)$")
+	if not gameType or not theme or not move or not updates then
 		return nil
 	end
 	local picks: GameTypes.Picks = {}
@@ -28,7 +28,7 @@ function ShownGame.Read(text: string): ShownGame?
 			layout[id] = spotId
 		end
 	end
-	return { gameType = gameType, theme = theme, picks = picks, layout = layout }
+	return { gameType = gameType, theme = theme, picks = picks, layout = layout, move = if move ~= "" then move else nil }
 end
 
 return ShownGame

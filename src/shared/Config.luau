@@ -10,6 +10,7 @@ local Config = {
 	STUDIO_PLOT_TEMPLATE_NAME = "StudioPlot",
 	WAREHOUSE_PLOT_TEMPLATE_NAME = "WarehousePlot",
 	GLASS_PLOT_TEMPLATE_NAME = "GlassPlot",
+	PRODUCTION_PLOT_TEMPLATE_NAME = "ProductionPlot",
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
 	FRONT_FENCE_NAME = "FrontFence", -- in each Workspace.Town.Lots model
 	ATTR_OPEN_FRONT = "OpenFront", -- optional on a studio template; hides that fence
@@ -90,6 +91,11 @@ local Config = {
 	ATTR_GAME_VISITS = "GameVisits", -- on the plot's Model: each game's visits as written, separated by semicolons
 
 	-- Hired developers (placeholder numbers; prices are in Team)
+	MOCAP_STAGE_TAG = "MocapStage", -- the stage's Model, with parts named Spot and Screen, and any CameraRing and Beacon
+	ATTR_MOCAP_MOVE = "MocapMove", -- on the plot's Model while a move is being recorded
+	MOCAP_SECONDS = 6,
+	MOCAP_CASH = 5, -- extra cash per player in a game with a recorded move
+	MOCAP_DISTANCE = 20, -- from the middle of the stage
 	TEAM_DESK_TAG = "TeamDesk", -- on each desk's Model in the office template
 	ATTR_ROLE_ID = "RoleId", -- whose desk it is
 	ATTR_TEAM = "Team", -- on the plot's Model: who is hired, separated by commas
