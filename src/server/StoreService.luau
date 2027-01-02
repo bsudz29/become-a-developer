@@ -343,14 +343,16 @@ local function readRackTarget(
 	rackId: any,
 	slotNumber: any,
 	deviceType: any,
+	item: Catalog.CatalogItem?,
 	moving: Model?
 ): (Model?, Attachment?, string?)
+	local rackOnly = item ~= nil and item.rackOnly == true
 	if rackId == nil then
-		return nil, nil, nil
+		return nil, nil, if rackOnly then "This server goes in a server rack." else nil
 	end
 	local rack = Racks.Find(plot.model, rackId)
-	if not rack or deviceType ~= "Server" then
-		return nil, nil, "Only servers go in a rack."
+	if not rack or not Racks.Accepts(rack, deviceType, rackOnly) then
+		return nil, nil, if rackOnly then "This server goes in a server rack." else "That doesn't go there."
 	end
 	local slot = findSlot(plot, rack, slotNumber, moving)
 	return rack, slot, if slot then nil else "That slot is taken."
@@ -385,15 +387,11 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 		return { ok = false, error = "Move closer to your plot to place that." }
 	end
 
-	if not isPositionInsidePlot(plot, targetPosition) then
-		return { ok = false, error = "Place hardware inside your own plot." }
-	end
-
-	local rack, slot, problem = readRackTarget(plot, rackId, slotNumber, catalogItem.deviceType)
+	local rack, slot, problem = readRackTarget(plot, rackId, slotNumber, catalogItem.deviceType, catalogItem)
 	if problem then
 		return { ok = false, error = problem }
-	elseif catalogItem.rackOnly and not rack then
-		return { ok = false, error = "This server goes in a rack." }
+	elseif not rack and not isPositionInsidePlot(plot, targetPosition) then
+		return { ok = false, error = "Place hardware inside your own plot." }
 	end
 
 	local placedModel = if rack and slot
@@ -417,6 +415,7 @@ local MOVABLE_DEVICE_TYPES: { [string]: boolean } = {
 	Switch = true,
 	Outlet = true,
 	Rack = true,
+	Shelf = true,
 }
 
 local function isWallMounted(model: Model, plotModel: Model): boolean
@@ -484,20 +483,21 @@ local function handleMoveDeviceRequest(
 		return { ok = false, error = "Move closer to your plot to reposition that." }
 	end
 
-	if not isPositionInsidePlot(plot, targetPosition) then
-		return { ok = false, error = "Move hardware inside your own plot bounds." }
-	end
-
-	local rack, slot, problem = readRackTarget(plot, rackId, slotNumber, deviceModel:GetAttribute(Config.ATTR_DEVICE_TYPE), deviceModel)
 	local item = Catalog[deviceModel:GetAttribute(Config.ATTR_ITEM_ID) :: any]
+	local rack, slot, problem =
+		readRackTarget(plot, rackId, slotNumber, deviceModel:GetAttribute(Config.ATTR_DEVICE_TYPE), item, deviceModel)
 	if problem then
 		return { ok = false, error = problem }
-	elseif item and item.rackOnly and not rack then
-		return { ok = false, error = "This server goes in a rack." }
+	elseif not rack and not isPositionInsidePlot(plot, targetPosition) then
+		return { ok = false, error = "Move hardware inside your own plot bounds." }
 	end
 
 	-- The player reconnects cables after moving the device.
 	local disconnected = WiringService.DisconnectDeviceCables(player, deviceId)
+	local contents = if Racks.IsRack(deviceModel) then Racks.GetContents(plot.model, deviceId) else {}
+	for _, model in contents do
+		disconnected += WiringService.DisconnectDeviceCables(player, model:GetAttribute(Config.ATTR_DEVICE_ID) :: string)
+	end
 	local oldFrame, oldSize = deviceModel:GetBoundingBox()
 	local wasRacked = deviceModel:GetAttribute(Config.ATTR_RACK_ID) ~= nil
 	if rack and slot then
@@ -510,18 +510,16 @@ local function handleMoveDeviceRequest(
 	if rack or wasRacked then
 		WiringService.RefreshRacked(player, deviceModel)
 	end
-	if Racks.IsRack(deviceModel) then
-		for _, server in Racks.GetContents(plot.model, deviceId) do
-			for _, each in Racks.GetSlots(deviceModel) do
-				if each:GetAttribute(Config.ATTR_RACK_SLOT) == server:GetAttribute(Config.ATTR_RACK_SLOT) then
-					placeInRack(deviceModel, each, server)
-				end
+	for _, model in contents do
+		for _, each in Racks.GetSlots(deviceModel) do
+			if each:GetAttribute(Config.ATTR_RACK_SLOT) == model:GetAttribute(Config.ATTR_RACK_SLOT) then
+				placeInRack(deviceModel, each, model)
 			end
 		end
 	end
 	WiringService.RefreshCables(player, oldFrame, oldSize)
 
-	if disconnected > 0 and not rack then
+	if disconnected > 0 and not (rack and not Racks.IsShelf(rack)) then
 		return { ok = true, error = `Disconnected {disconnected} cable(s). Reconnect to bring it online.` }
 	end
 	return { ok = true }
@@ -550,6 +548,11 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 	for deviceId, placement in profile.layout do
 		local model = findOwnedMovableDevice(plot, deviceId)
 		local position, yaw = resolvePlacement(plot, placement)
+		-- Studio templates start with a server on a shelf. Free its slot if this player has moved it.
+		if model and (position or placement.rackId) then
+			model:SetAttribute(Config.ATTR_RACK_ID, nil)
+			model:SetAttribute(Config.ATTR_RACK_SLOT, nil)
+		end
 		if model and position and not placement.rackId then
 			placeOnFloor(plot, model, position, yaw)
 		end
@@ -589,7 +592,7 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 	local rackIds: { [string]: boolean } = {}
 	for _, owned in ownedList do
 		local catalogItem = Catalog[owned.itemId]
-		if catalogItem and catalogItem.deviceType == "Rack" then
+		if catalogItem and catalogItem.category == "Rack" then
 			rackIds[owned.ownedItemId] = true
 		end
 	end
@@ -673,7 +676,7 @@ function StoreService.GetSaveLayout(player: Player, plot: PlotService.PlotRecord
 			local deviceType = child:GetAttribute(Config.ATTR_DEVICE_TYPE)
 			if typeof(deviceId) == "string" and not ownedIds[deviceId]
 				and typeof(deviceType) == "string" and MOVABLE_DEVICE_TYPES[deviceType]
-				and not isWallMounted(child, plot.model) and isPositionInsidePlot(plot, child:GetPivot().Position)
+				and not isWallMounted(child, plot.model) and (child:GetAttribute(Config.ATTR_RACK_ID) or isPositionInsidePlot(plot, child:GetPivot().Position))
 			then
 				layout[deviceId] = savePlacement(plot, child)
 			end
@@ -697,12 +700,18 @@ end
 -- Packs the placed hardware for a move. It waits in the new building as boxes, with any parts still inside.
 -- Call after the old building, and every model in it, is gone.
 function StoreService.BoxUp(player: Player)
+	local ownedRacks: { [any]: boolean } = {}
+	for _, owned in ownedItemsByUserId[player.UserId] or {} do
+		local catalogItem = Catalog[owned.itemId]
+		ownedRacks[owned.ownedItemId] = catalogItem ~= nil and catalogItem.category == "Rack"
+	end
 	for _, owned in ownedItemsByUserId[player.UserId] or {} do
 		local model = owned.model
 		if model then
 			local rackId = model:GetAttribute(Config.ATTR_RACK_ID) :: any
 			owned.model = nil
-			if rackId then
+			-- A shelf that comes with the building stays behind.
+			if ownedRacks[rackId] then
 				owned.unavailablePlacement = { x = 0, z = 0, yaw = 0, rackId = rackId, rackSlot = model:GetAttribute(Config.ATTR_RACK_SLOT) :: any }
 			else
 				owned.location = "Delivery"

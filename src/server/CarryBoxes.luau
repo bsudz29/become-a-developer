@@ -20,6 +20,9 @@ local FALLBACK_SIZES: { [BoxKind]: Vector3 } = {
 }
 
 function CarryBoxes.GetKind(deviceType: string): BoxKind
+	if deviceType == "Shelf" then
+		return "Rack"
+	end
 	return if deviceType == "Server" or deviceType == "Switch" or deviceType == "Rack" then deviceType else "Outlet"
 end
 

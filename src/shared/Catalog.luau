@@ -69,6 +69,17 @@ local Catalog: { [string]: CatalogItem } = {
 		slotCapacity = 0,
 		unlockRequirement = nil,
 	},
+	equipment_shelf = {
+		id = "equipment_shelf",
+		name = "Equipment Shelf",
+		category = "Rack",
+		deviceType = "Shelf",
+		templateName = "EquipmentShelf",
+		price = 200,
+		benefit = "Keeps 3 servers, switches, or power strips off the floor.",
+		compatibility = "Equipment on it still needs its own cables.",
+		slotCapacity = 0,
+	},
 	server_rack = {
 		id = "server_rack",
 		name = "Server Rack",

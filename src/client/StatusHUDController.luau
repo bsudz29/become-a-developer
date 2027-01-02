@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GoalPanel = require(script.Parent.GoalPanel)
 local OfficeHud = require(script.Parent.OfficeHud)
@@ -586,7 +587,12 @@ local function updateDeviceIndicator(model: Model)
 		return
 	end
 
-	gui.Enabled = model:GetAttribute(Config.ATTR_RACK_ID) == nil -- a rack's label speaks for its servers
+	gui.Enabled = not Racks.SharesCables(model) -- a rack's label speaks for its servers
+	-- On a shelf, labels go beside the equipment so they don't cover each other.
+	local isOnShelf = gui.Enabled and model:GetAttribute(Config.ATTR_RACK_ID) ~= nil
+	gui.StudsOffsetWorldSpace = if isOnShelf then model:GetPivot().RightVector * 3 + Vector3.yAxis * 0.4 else Vector3.zero
+	gui.StudsOffset = Vector3.yAxis
+		* (if isOnShelf then 0 elseif model:GetAttribute(Config.ATTR_DEVICE_TYPE) == "Rack" then 5.4 else 3.2)
 	local hasPower = model:GetAttribute(Config.ATTR_HAS_POWER) == true
 	local hasNetwork = model:GetAttribute(Config.ATTR_HAS_NETWORK) == true
 	local isOnline = model:GetAttribute(Config.ATTR_IS_ONLINE) == true
@@ -637,7 +643,6 @@ local function attachDeviceIndicator(model: Model)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "DeviceStatusBillboard"
 	gui.Size = UDim2.fromOffset(130, 44)
-	gui.StudsOffset = Vector3.new(0, if deviceType == "Rack" then 5.4 else 3.2, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = Config.STATUS_INDICATOR_MAX_DISTANCE
 	gui.Adornee = adornee

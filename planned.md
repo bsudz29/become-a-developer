@@ -8,7 +8,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 - [ ] **Ten buildings, stage 3:** The warehouse is built. Next: glass office, production studio, high-rise, and downtown tower, each with its new feature.
 - [ ] **Ten buildings, stage 4:** Campus buildings and skyscraper floors.
-- [ ] **Building organization:** Get servers off the floor. Add shelves and racks that servers and other equipment snap onto, starting in the shack, plus tidy spots for cables and spare parts. Do this after buildings 5 to 9, using the warehouse racks' placement system.
+- [ ] **Building organization, the rest:** Shelves and racks are built. Still to do: tidy spots for cables, and somewhere to see spare parts.
 - [ ] **Final price tuning:** After all ten buildings are in, tune them together using how long real players take.
 - [ ] **"While You Were Gone" offline earnings:** Clean rejoin summary on the PC showing offline hosting revenue and events to pull players back daily.
 - [ ] **Daily return hook:** Give players one new decision each day, not just a daily reward. For example, the PC could offer a choice of three "trending today" themes, and the pick boosts the matching update or game type until the next reset. Show a "Tomorrow" teaser on the PC before players leave. Could pair with offline earnings, dev events, and the junkyard's rotating stock. From [The Return Hook](references/README.md#the-return-hook-a-reason-to-come-back-tomorrow).

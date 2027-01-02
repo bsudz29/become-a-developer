@@ -9,6 +9,7 @@ local CablePlugs = require(ReplicatedStorage.Shared.CablePlugs)
 local CableRope = require(ReplicatedStorage.Shared.CableRope)
 local CableRoute = require(ReplicatedStorage.Shared.CableRoute)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local PlotService = require(script.Parent.PlotService)
@@ -68,6 +69,7 @@ local function isValidDeviceType(value: any): boolean
 		or value == "Switch"
 		or value == "Outlet"
 		or value == "Rack"
+		or value == "Shelf"
 end
 
 local CABLE_MOVE_MARGIN = 0.6 -- cables this close to equipment are laid again when it moves away
@@ -261,7 +263,8 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 	-- A server in a rack shares the rack's power and network without cables.
 	for deviceId, device in state.devices do
 		local rackId = device.model:GetAttribute(Config.ATTR_RACK_ID)
-		if typeof(rackId) == "string" and state.devices[rackId] then
+		local rack = if typeof(rackId) == "string" then state.devices[rackId] else nil
+		if rack and rack.deviceType == "Rack" then
 			for _, adjacency in { powerAdj, ethAdj } do
 				table.insert(adjacency[deviceId], rackId)
 				table.insert(adjacency[rackId], deviceId)
@@ -683,9 +686,9 @@ function WiringService.RegisterDevice(player: Player, model: Model)
 	recomputeAndBroadcast(state)
 end
 
--- Call after a server goes into a rack or comes out. Its cables must already be disconnected.
+-- Call after equipment goes into a rack or onto a shelf, or comes out. Its cables must already be disconnected.
 function WiringService.RefreshRacked(player: Player, model: Model)
-	local isRacked = model:GetAttribute(Config.ATTR_RACK_ID) ~= nil
+	local isRacked = Racks.SharesCables(model)
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("Attachment") and descendant:GetAttribute(Config.ATTR_PORT_TYPE) then
 			if isRacked then

@@ -1,14 +1,30 @@
 --!strict
 
--- Racks hold servers off the floor. A rack's model has an Attachment for each slot, with a RackSlot number, at the
--- middle of the shelf the server stands on. A server in a rack uses the rack's power and network, so it has no cables.
+-- Racks and shelves hold equipment off the floor. Each model has an Attachment for each slot, with a RackSlot number, at
+-- the middle of the board the equipment stands on. A rack takes servers, which use its power and network and have no
+-- cables of their own. A shelf takes servers, switches, and power strips, which keep their cables.
 
 local Config = require(script.Parent.Config)
 
 local Racks = {}
 
+local SHELF_TAKES: { [any]: boolean } = { Server = true, Switch = true, Outlet = true }
+
 function Racks.IsRack(model: Instance): boolean
-	return model:IsA("Model") and model:GetAttribute(Config.ATTR_DEVICE_TYPE) == "Rack"
+	local deviceType = model:GetAttribute(Config.ATTR_DEVICE_TYPE)
+	return model:IsA("Model") and (deviceType == "Rack" or deviceType == "Shelf")
+end
+
+function Racks.IsShelf(model: Instance): boolean
+	return Racks.IsRack(model) and model:GetAttribute(Config.ATTR_DEVICE_TYPE) == "Shelf"
+end
+
+-- `rackOnly` is from the catalog: a server with no case of its own, which needs a real rack.
+function Racks.Accepts(rack: Model, deviceType: any, rackOnly: boolean?): boolean
+	if Racks.IsShelf(rack) then
+		return SHELF_TAKES[deviceType] == true and not rackOnly
+	end
+	return deviceType == "Server"
 end
 
 -- From the bottom up.
@@ -32,6 +48,13 @@ function Racks.Find(plot: Model, rackId: any): Model?
 		end
 	end
 	return nil
+end
+
+-- True for a server in a rack, which needs no cables. False on a shelf or the floor.
+function Racks.SharesCables(model: Model): boolean
+	local plot = model.Parent
+	local rack = if plot and plot:IsA("Model") then Racks.Find(plot, model:GetAttribute(Config.ATTR_RACK_ID)) else nil
+	return rack ~= nil and not Racks.IsShelf(rack)
 end
 
 function Racks.GetContents(plot: Model, rackId: string): { Model }

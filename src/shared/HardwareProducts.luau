@@ -31,7 +31,7 @@ local HardwareProducts = {}
 
 -- What the office PC can order, in the order it's listed. IDs come from Catalog, PartsKits, or PartsCatalog.
 HardwareProducts.SECTIONS = {
-	{ title = "Racks", ids = { "server_rack", "rack_server" } },
+	{ title = "Shelves and racks", ids = { "equipment_shelf", "server_rack", "rack_server" } },
 	{ title = "Servers", ids = { "starter_server", "server_chassis_basic", "server_basic" } },
 	{ title = "Power and network", ids = { "network_switch", "power_outlet" } },
 	{
@@ -50,6 +50,7 @@ local DEVICE_DETAILS: { [string]: string } = {
 	server_chassis_basic = "Empty case for a server you build yourself",
 	network_switch = "More Ethernet ports for more servers",
 	power_outlet = "More power sockets",
+	equipment_shelf = "Keeps 3 things off the floor",
 	server_rack = "Holds 6 servers on one pair of cables",
 	rack_server = "Holds 40 players. Goes in a rack",
 }

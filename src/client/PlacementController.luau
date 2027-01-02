@@ -149,7 +149,9 @@ local function openInspectModal(item: Catalog.CatalogItem)
 end
 
 local function getGhostSize(itemId: string, deviceType: Types.DeviceType): Vector3
-	if deviceType == "Rack" then
+	if deviceType == "Shelf" then
+		return Vector3.new(3.3, 3.6, 3)
+	elseif deviceType == "Rack" then
 		return Vector3.new(3.5, 7.9, 3.5)
 	elseif itemId == "server_chassis_basic" or itemId == "rack_server" then
 		return Vector3.new(2.64, 0.96, 2.9) -- 4U
@@ -216,7 +218,7 @@ local function refreshEditHighlights()
 		local devType = descendant:GetAttribute(Config.ATTR_DEVICE_TYPE)
 		if
 			typeof(devId) == "string"
-			and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack")
+			and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack" or devType == "Shelf")
 		then
 			local hl = Instance.new("Highlight")
 			hl.Name = "EditModeHighlight"
@@ -314,11 +316,11 @@ local function findRackFrom(instance: Instance?, plotModel: Model): Model?
 	return if Racks.IsRack(current) then current else Racks.Find(plotModel, current:GetAttribute(Config.ATTR_RACK_ID))
 end
 
-local function findRackNear(position: Vector3, plotModel: Model): Model?
+local function findRackNear(position: Vector3, plotModel: Model, deviceType: string, rackOnly: boolean?): Model?
 	local best: Model? = nil
 	local bestDistance = Config.RACK_SNAP_DISTANCE
 	for _, child in plotModel:GetChildren() do
-		if Racks.IsRack(child) then
+		if Racks.IsRack(child) and Racks.Accepts(child :: Model, deviceType, rackOnly) then
 			local offset = (child :: Model):GetPivot().Position - position
 			local distance = Vector2.new(offset.X, offset.Z).Magnitude
 			if distance < bestDistance then
@@ -477,12 +479,14 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 			* CFrame.Angles(0, yaw, 0)
 		lastPreviewPos = Vector3.new(targetPos.X, floorY, targetPos.Z)
 
-		-- Servers snap into a rack.
+		-- Equipment snaps into a rack or onto a shelf.
+		local catalogItem = Catalog[item.itemId]
+		local rackOnly = catalogItem ~= nil and catalogItem.rackOnly
 		local slot: Attachment? = nil
-		local rack = if item.deviceType ~= "Server" or not plotModel then nil
-			elseif isTouch then findRackNear(targetPos, plotModel)
+		local rack = if not plotModel then nil
+			elseif isTouch then findRackNear(targetPos, plotModel, item.deviceType, rackOnly)
 			else findRackFrom(hitInstance, plotModel)
-		if rack and plotModel then
+		if rack and plotModel and Racks.Accepts(rack, item.deviceType, rackOnly) then
 			local moving: Model? = nil
 			for _, child in plotModel:GetChildren() do
 				if selectedMoveDeviceId and child:IsA("Model") and child:GetAttribute(Config.ATTR_DEVICE_ID) == selectedMoveDeviceId then
@@ -497,7 +501,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 			else
 				valid = false
 			end
-		elseif Catalog[item.itemId] and Catalog[item.itemId].rackOnly then
+		elseif rackOnly then
 			valid = false
 		end
 		lastPreviewSlot = slot
@@ -518,13 +522,14 @@ local function submitPlace()
 	end
 	local slot = lastPreviewSlot
 	local rack = if slot then slot:FindFirstAncestorWhichIsA("Model") else nil
+	local isShelf = rack ~= nil and Racks.IsShelf(rack)
 	local rackId = if rack then rack:GetAttribute(Config.ATTR_DEVICE_ID) else nil
 	local slotNumber = if slot then slot:GetAttribute(Config.ATTR_RACK_SLOT) else nil
 
 	if carriedItem then
 		local result = Remotes.Get().RequestPlaceItem:InvokeServer(lastPreviewPos, rotationSteps, rackId, slotNumber) :: Types.ActionResult
 		if result.ok then
-			showFeedback(if rackId then "In the rack! It shares the rack's power and network." else "Placed! Wire Power & Ethernet to bring it online.", false)
+			showFeedback(if isShelf then "On the shelf! Wire Power & Ethernet to bring it online." elseif rackId then "In the rack! It shares the rack's power and network." else "Placed! Wire Power & Ethernet to bring it online.", false)
 		else
 			showFeedback(result.error or "Could not place item.", true)
 		end
@@ -599,7 +604,7 @@ local function trySelectMovableDevice(screenPos: Vector2)
 			local devType = current:GetAttribute(Config.ATTR_DEVICE_TYPE)
 			if
 				typeof(devId) == "string"
-				and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack")
+				and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack" or devType == "Shelf")
 			then
 				selectedMoveDeviceId = devId
 				selectedMoveDeviceType = devType :: Types.DeviceType

@@ -5,7 +5,7 @@ local DevSprints = require(script.Parent.DevSprints)
 
 export type PortType = "Power" | "Ethernet"
 
-export type DeviceType = "Computer" | "Battery" | "Potato" | "Server" | "Switch" | "Outlet" | "Rack"
+export type DeviceType = "Computer" | "Battery" | "Potato" | "Server" | "Switch" | "Outlet" | "Rack" | "Shelf"
 
 export type PortRef = {
 	deviceId: string,
