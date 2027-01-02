@@ -9,6 +9,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Dev PC upgrade effects](#dev-pc-upgrade-effects)
 - [Placement choice](#placement-choice)
 - [Optional Dev Sprint plan](#optional-dev-sprint-plan)
+- [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -103,6 +104,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Suggested starting balance is one successful sprint per update that removes **30% of the time remaining**. Use the countdown already adjusted by the installed CPU and broadcast the new time immediately on success.
 - Associate the challenge and reward with the player's active update on the server. Validate the submitted sequence and claim the sprint atomically. Reschedule `HostingService.finishUpdate` for the new deadline and preserve its stale-timer check so the update releases once if a sprint, obby finish, or countdown completion overlaps.
 - Playtest both inputs on desktop and touch, plus skipping, closing the PC mid-sprint, and completing the update before a sprint submission arrives.
+
+## In-Game Loop Toggles Plan
+
+- Add switches to both dev PC layouts so owners can enable or disable the features available for their published game type. Save the switches per published game, default them off for existing saves, and use the same settings in the animated preview and playable world.
+- **Skip Stage (Obby):** Place a Skip Stage prompt in the course. Send the player to the next safe platform using the published layout. A skip advances one stage and cannot trigger the finish or grant Launch Hype by itself. Suggested starting limit is one skip per run.
+- **2x Coin Zone (Simulator):** Mark a coin-collecting area in the world and double the value of coins collected there. Keep the simulator's existing sell flow and show the multiplier inside the zone.
+- **Starter Pet (Simulator):** Start the run with a basic pet and show it following the player. Reuse the existing pet system so a starter pet and the same unlocked pet count once, and stronger unlocked pets still work.
+- Verify that switches are independent, their effects reset appropriately on Restart, and settings survive a rejoin or clear when the owner replaces the published game. Keep any hosting cash and appeal tradeoffs tunable separately from in-run coin values and pet effects.
 
 ## PC Building and Models
 
