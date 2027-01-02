@@ -33,6 +33,12 @@ Paste TikTok, Instagram, YouTube, web links, screenshots, or descriptions here f
 
 <!-- Paste environment, lighting, VFX, character, prop, and art-style inspiration here. -->
 
+### Game Theme Color Palettes
+- **Source:** Drafted for the 12 game themes on January 1, 2027.
+- **Summary:** High-contrast RGB palettes (main platform, second platform, accent, ground, sky, fog, light, and `ClockTime`) for Space, Candy, Lava, Haunted, Retro, Classic, Rainbow, Gold, Evil, Chrome, Toy, and Neon, checked against the existing red laser, gold coin, cyan speed pad, and green finish colors.
+- **Details:** See [Theme Color Palettes](theme-palettes.md).
+- **Status:** Logged
+
 ---
 
 ## Gameplay Mechanics
