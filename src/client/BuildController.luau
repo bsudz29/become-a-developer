@@ -455,7 +455,7 @@ refresh = function()
 	local pcStats = machine.pcStats
 	titleLabel.Text = if pcStats then "Upgrade PC" else "Build Server"
 	statsLabel.Text = if pcStats
-		then `Updates up to {if pcStats.maxVersion == math.huge then "any version" else GameTypes.FormatVersion(pcStats.maxVersion)}\n{string.format("%.3g", pcStats.updateSeconds)}s per update, +{pcStats.demand} players`
+		then `Updates up to {if pcStats.maxVersion == math.huge then "any version" else GameTypes.FormatVersion(pcStats.maxVersion)}\nBuilds {string.format("%.3g", pcStats.updateSpeed)}x as fast, +{pcStats.demand} players`
 		else `{machine.playerSlots} player slots\n{machine.watts} W used of {machine.supplyWatts} W`
 	powerButton.Visible = pcStats == nil
 	powerButton.Text = if machine.poweredOn then "Turn off" else "Turn on"

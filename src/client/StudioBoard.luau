@@ -11,6 +11,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
+local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local ThemePicker = require(script.Parent.ThemePicker)
@@ -20,6 +21,7 @@ export type Handlers = {
 	close: () -> (),
 	publish: (title: string, gameType: string, replace: boolean, theme: string) -> boolean, -- true once it is live
 	setTheme: (theme: string) -> (),
+	setToggle: (id: string, isOn: boolean) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
 	finishSprint: (sprintId: number, answer: { string }) -> boolean, -- true if it sped up the update
@@ -60,6 +62,7 @@ type Layout = {
 	photo: Box,
 	play: Box,
 	skin: Box,
+	extras: Box,
 	trend: Box,
 	publishTrend: Box, -- where it sits while the publish sheet is up
 	note: Box,
@@ -79,6 +82,7 @@ local WIDE: Layout = {
 	photo = { 30, 34, 470, 306 },
 	play = { 386, 270, 140, 54 },
 	skin = { 14, 50, 104, 42 },
+	extras = { 14, 102, 104, 42 },
 	trend = { 536, 42, 180, 288 },
 	publishTrend = { 958, 176, 180, 288 },
 	note = { 744, 40, 256, 292 },
@@ -99,6 +103,7 @@ local COMPACT: Layout = {
 	photo = { 14, 14, 262, 162 },
 	play = { 190, 126, 100, 42 },
 	skin = { 6, 24, 72, 36 },
+	extras = { 82, 24, 72, 36 },
 	trend = { 14, 184, 274, 28 },
 	publishTrend = { 170, 336, 440, 30 },
 	note = { 304, 14, 226, 196 },
@@ -123,6 +128,8 @@ local canvasScale: UIScale
 local photo: Paper.Sheet
 local playButton: TextButton
 local skinButton: TextButton
+local extrasButton: TextButton
+local extrasWindow: ExtrasWindow.Window
 local picker: ThemePicker.Picker
 local titleLabel: TextLabel
 local note: Paper.Sheet
@@ -171,6 +178,7 @@ local function applyLayout()
 	place(photo.holder, layout.photo)
 	place(playButton, layout.play)
 	place(skinButton, layout.skin)
+	place(extrasButton, layout.extras)
 	place(note.holder, layout.note)
 	place(cash.holder, layout.cash)
 	place(list.holder, layout.list)
@@ -188,6 +196,7 @@ local function applyLayout()
 	titleLabel.TextSize = if compact then 18 else 26
 	playButton.TextSize = if compact then 20 else 27
 	skinButton.TextSize = if compact then 17 else 22
+	extrasButton.TextSize = skinButton.TextSize
 	noteLabel.TextSize = if compact then 21 else 28
 	noteLabel.Size = UDim2.new(1, -28, 0, if compact then 104 else 150)
 	noteLabel.Position = UDim2.fromOffset(16, if compact then 14 else 26)
@@ -417,6 +426,15 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		end
 	end)
 
+	extrasButton = Paper.Button(canvas, "ExtrasButton", "Extras", 22, Paper.BLUE)
+	extrasButton.Rotation = -2
+	extrasButton.ZIndex = 4
+	extrasButton.Activated:Connect(function()
+		if extrasButton.Active then
+			extrasWindow.open()
+		end
+	end)
+
 	-- Today's hot skin
 	trend = Paper.Sheet(canvas, "WhatsHot", Paper.CARD, 1)
 	Paper.Tape(trend.sheet, UDim2.fromScale(0.5, 0), -3, 70)
@@ -509,6 +527,19 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		dims = false,
 	})
 
+	extrasWindow = ExtrasWindow.Build(canvas, {
+		panel = Paper.TAPE,
+		tile = Paper.PHOTO,
+		ink = Paper.INK,
+		muted = Paper.MUTED,
+		edge = Paper.CARDBOARD,
+		on = Paper.GREEN_TAG,
+		off = Paper.OFF_TAG,
+		close = Paper.RED_TAG,
+		font = Paper.MARKER,
+		bodyFont = Paper.HAND,
+		dims = false,
+	}, handlers.setToggle)
 	sprintWindow = DevSprintWindow.Build(canvas, {
 		panel = Paper.CARD,
 		tile = Color3.fromRGB(236, 230, 210),
@@ -536,6 +567,7 @@ function StudioBoard.SetOpen(open: boolean)
 		titleInput:ReleaseFocus()
 		picker.close()
 		sprintWindow.close()
+		extrasWindow.close()
 	end
 	if gui then
 		gui.Enabled = open
@@ -584,6 +616,7 @@ function StudioBoard.Render(state: State)
 	shownSnapshot = snapshot
 	photo.holder.Visible = isPublished
 	skinButton.Visible = isPublished
+	extrasButton.Visible = isPublished
 	playButton.Visible = isPublished
 	note.holder.Visible = isPublished
 	list.holder.Visible = isPublished and not layout.isCompact
@@ -592,6 +625,7 @@ function StudioBoard.Render(state: State)
 	place(trend.holder, if isPublished then layout.trend else layout.publishTrend)
 	trendPanel.render(snapshot)
 	sprintWindow.render(snapshot)
+	extrasWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 
 	messageLabel.Text = state.message
@@ -617,6 +651,8 @@ function StudioBoard.Render(state: State)
 	titleLabel.Text = `{escape(snapshot.gameTitle)}  <font color="#B02A1C" size="{if layout.isCompact then 15 else 19}">{GameTypes.FormatVersion(snapshot.version)}</font>`
 	setEnabled(playButton, snapshot.hasPoweredComputer)
 	skinButton.Active = snapshot.hasPoweredComputer and not state.busy
+	extrasButton.Active = skinButton.Active
+	extrasButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	skinButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	local queue = if snapshot.queuedPlayers > 0
 		then `<font color="#B02A1C">{snapshot.queuedPlayers}</font>`
@@ -642,7 +678,7 @@ function StudioBoard.Render(state: State)
 	headingLabel.Text = if building
 		then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s{if snapshot.gameType == "obby" then ", or beat your game" else ""}`
 		elseif needsRam then `Your PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} to add more`
-		else `What do we add next? <font color="#B02A1C">({Paper.Money(snapshot.updateCost)}{if canAfford then ", pick one" else ", keep saving"})</font>`
+		else `What do we add next? <font color="#B02A1C">({Paper.Money(snapshot.updateCost)}, {math.ceil(snapshot.updateSeconds)}s{if canAfford then ", pick one" else ", keep saving"})</font>`
 	renderCards(snapshot, not building and not needsRam and canAfford and snapshot.hasPoweredComputer and not state.busy)
 end
 

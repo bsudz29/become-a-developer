@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -102,6 +103,7 @@ local function showWorld(current: Session)
 		table.insert(picks, current.featureId)
 		layout[current.featureId] = chosen.id
 	end
+	picks = GameToggles.AddTo(picks, snapshot.toggles)
 	local theme = Themes.Get(snapshot.theme)
 	local course: ObbyCourse.Course? = nil
 	if snapshot.gameType == "obby" then

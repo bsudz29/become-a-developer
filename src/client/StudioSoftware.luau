@@ -12,6 +12,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
+local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
@@ -118,6 +119,8 @@ local publishButton: TextButton
 local cancelButton: TextButton
 local newGameButton: TextButton
 local skinButton: TextButton
+local extrasButton: TextButton
+local extrasWindow: ExtrasWindow.Window
 local newGameSkinButton: TextButton
 local picker: ThemePicker.Picker
 local chosenTheme = Themes.DEFAULT -- for the game being published
@@ -213,7 +216,7 @@ local function applyLayout()
 	playButton.Size = if isCompact then UDim2.fromOffset(74, 34) else UDim2.fromOffset(112, 44)
 	playButton.Position = UDim2.new(0, if isCompact then 6 else 12, 0.5, 0)
 	tabs.Position = UDim2.fromOffset(88, 5)
-	tabs.Size = UDim2.new(1, -300, 0, 34)
+	tabs.Size = UDim2.new(1, -358, 0, 34)
 	cashLabel.Size = UDim2.new(0, if isCompact then 90 else 200, 0, if isCompact then 44 else 34)
 	cashLabel.TextSize = if isCompact then 18 else 26
 
@@ -268,7 +271,9 @@ local function applyLayout()
 	newGameButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
 	skinButton.Size = if isCompact then UDim2.fromOffset(52, 34) else UDim2.fromOffset(84, 44)
 	skinButton.Position = UDim2.new(1, if isCompact then -154 else -332, 0.5, 0)
-	taskLabel.Size = UDim2.new(1, -700, 1, 0)
+	extrasButton.Size = if isCompact then UDim2.fromOffset(54, 34) else UDim2.fromOffset(84, 44)
+	extrasButton.Position = UDim2.new(1, if isCompact then -210 else -424, 0.5, 0)
+	taskLabel.Size = UDim2.new(1, -780, 1, 0)
 	sprintButton.Parent = if isCompact then toolbox else ribbon
 	sprintButton.Size = if isCompact then UDim2.fromOffset(112, 34) else UDim2.fromOffset(112, 44)
 
@@ -589,6 +594,13 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 			picker.open(snapshot.gameType, snapshot.theme, handlers.setTheme)
 		end
 	end)
+	extrasButton = makeButton(ribbon, "ExtrasButton", "Extras", 15, HEADER, INK)
+	extrasButton.AnchorPoint = Vector2.new(1, 0.5)
+	extrasButton.Activated:Connect(function()
+		if extrasButton.Active then
+			extrasWindow.open()
+		end
+	end)
 	taskLabel = Paper.Label(ribbon, "", PLAIN, 16, INK)
 	taskLabel.Name = "Task"
 	taskLabel.Position = UDim2.fromOffset(142, 0)
@@ -692,6 +704,19 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		dims = true,
 	})
 
+	extrasWindow = ExtrasWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		on = GREEN,
+		off = Color3.fromRGB(128, 134, 142),
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+		dims = true,
+	}, handlers.setToggle)
 	sprintWindow = DevSprintWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -719,6 +744,7 @@ function StudioSoftware.SetOpen(open: boolean)
 		titleInput:ReleaseFocus()
 		picker.close()
 		sprintWindow.close()
+		extrasWindow.close()
 		setReplacing(false)
 	end
 	if gui then
@@ -828,6 +854,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
 	trendPanel.render(snapshot)
 	sprintWindow.render(snapshot)
+	extrasWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
 	toolboxNote.Size = UDim2.new(1, if isCompact and sprintButton.Visible then -140 else -20, 0, 36)
@@ -836,6 +863,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
 	setEnabled(skinButton, isPublished and powered and not state.busy, HEADER, INK)
+	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(newGameButton, isPublished and powered and not isBuilding, HEADER, INK)
 
 	local warning = if snapshot and isPublished
@@ -872,7 +900,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local needsRam = snapshot.version + 1 > snapshot.maxVersion
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	local cost = Paper.Money(snapshot.updateCost)
-	toolboxHeader.Text = `Toolbox: next update, {cost}`
+	toolboxHeader.Text = `Toolbox: next update, {cost}, {math.ceil(snapshot.updateSeconds)}s`
 	local task = if building then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s{if snapshot.gameType == "obby" then ", or beat your game" else ""}`
 		elseif needsRam then `This PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} for the next update.`
 		elseif not canAfford then `The next update costs {cost}.`

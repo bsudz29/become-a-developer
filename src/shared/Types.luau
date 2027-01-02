@@ -59,8 +59,10 @@ export type HostingSnapshot = {
 	version: number,
 	picks: { string }, -- chosen update IDs, oldest first (see GameTypes)
 	layout: { [string]: string }, -- where they were put (see Placements)
+	toggles: { [string]: boolean }, -- the extras switched on (see GameToggles)
 	upgradeLevel: number,
 	updateCost: number,
+	updateSeconds: number, -- how long the next update would take
 	activePlayers: number,
 	queuedPlayers: number,
 	totalCapacity: number,
@@ -95,7 +97,7 @@ export type PcTiers = { gpu: number, cpu: number, ram: number }
 export type PcStats = {
 	tiers: PcTiers,
 	maxVersion: number, -- highest game version the PC can build
-	updateSeconds: number,
+	updateSpeed: number, -- from the CPU; divides how long updates take
 	demand: number,
 	powerNote: string?, -- set when fitted parts are waiting for wall power
 }

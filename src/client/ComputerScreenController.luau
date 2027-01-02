@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -191,13 +192,14 @@ refreshUI = function()
 		return
 	end
 	local tiers = snapshot.pcTiers
-	local preview = `{snapshot.gameType}/{snapshot.theme}/{tiers.gpu}/{tiers.cpu}/{Placements.GetKey(snapshot.picks, snapshot.layout)}`
+	local everything = GameToggles.AddTo(snapshot.picks, snapshot.toggles)
+	local preview = `{snapshot.gameType}/{snapshot.theme}/{tiers.gpu}/{tiers.cpu}/{Placements.GetKey(everything, snapshot.layout)}`
 	if preview ~= shownPreview and previewWorld then
 		shownPreview = preview
 		previewWorld:ClearAllChildren()
 		local theme = Themes.Get(snapshot.theme)
 		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme)
-		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, snapshot.layout, theme, tiers.gpu)
+		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, everything, snapshot.layout, theme, tiers.gpu)
 		getPreviewStep = PcEffects.MakeStepper(tiers.cpu)
 	end
 	if not previewAnimConn then
@@ -233,7 +235,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult): 
 	if not ok then
 		setFeedback(`{label} failed. Try again.`, true)
 	elseif result.ok then
-		setFeedback(if label == "Update" then "On it!" elseif label == "Skin" then "New look!" elseif label == "Sprint" then "Nice work, that's faster!" else "It's live!", false)
+		setFeedback(if label == "Update" then "On it!" elseif label == "Extra" then "Game changed!" elseif label == "Skin" then "New look!" elseif label == "Sprint" then "Nice work, that's faster!" else "It's live!", false)
 	else
 		setFeedback(result.error or `{label} failed.`, true)
 	end
@@ -290,12 +292,17 @@ local function buildScreens()
 				return Remotes.Get().FinishSprint:InvokeServer(sprintId, answer) :: Types.ActionResult
 			end)
 		end,
+		setToggle = function(id: string, isOn: boolean)
+			invokeAction("Extra", function()
+				return Remotes.Get().SetToggle:InvokeServer(id, isOn) :: Types.ActionResult
+			end)
+		end,
 		play = function()
 			local snapshot = latestSnapshot
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
+			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.toggles, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
 			if started then
 				setOSOpen(false)
 			elseif problem then

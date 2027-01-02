@@ -16,6 +16,7 @@ export type Course = {
 	speedPad: Part?,
 	spinner: Part?,
 	crown: Part?,
+	skipSigns: { [number]: Part }, -- by the stage each one skips
 }
 
 local ObbyCourse = {
@@ -37,7 +38,17 @@ local ObbyCourse = {
 	CROWN_X1 = 89,
 	CROWN_Y = 9.5,
 	CROWN_X = 84,
+	-- Where a skip lands in each stage: on the platform, clear of its hazard wherever that was placed.
+	STAGE_SPOTS = {
+		Vector3.new(2.5, 0, 0),
+		Vector3.new(17, 0, 2.6),
+		Vector3.new(36.8, 0, 2.6),
+		Vector3.new(48, 2.5, 0),
+		Vector3.new(64.9, 7.5, 2.6),
+	},
 }
+-- At the back edge of each stage that can be skipped.
+local SKIP_SIGN_SPOTS = { Vector3.new(3.5, 0, -2.9), Vector3.new(17.2, 0, -2.9), Vector3.new(37.2, 0, -2.9), Vector3.new(48, 2.5, -2.5) }
 
 local PLATFORM_HEIGHT = 1.4
 local WHITE = Color3.fromRGB(230, 232, 236)
@@ -46,7 +57,7 @@ local WHITE = Color3.fromRGB(230, 232, 236)
 function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, layout: Placements.Layout, theme: Themes.Theme, origin: CFrame?): Course
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
-	local course: Course = {}
+	local course: Course = { skipSigns = {} }
 
 	local function has(id: string): boolean
 		return GameTypes.HasFeature(picks, id)
@@ -114,6 +125,21 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, layout: Plac
 		)
 	end
 
+	if has("skip_stage") then
+		for stage = 1, ObbyCourse.GetStageCount(picks) - 1 do
+			local foot = SKIP_SIGN_SPOTS[stage]
+			part("SkipPost", Vector3.new(0.3, 1.6, 0.3), foot + Vector3.new(0, 0.8, 0), WHITE)
+			course.skipSigns[stage] = part("SkipBoard", Vector3.new(2.4, 1.5, 0.25), foot + Vector3.new(0, 2.3, 0), Color3.fromRGB(46, 150, 74))
+			-- Two arrows pointing along the course.
+			for _, x in { -0.45, 0.35 } do
+				for _, side in { -1, 1 } do
+					local arm = part("SkipArrow", Vector3.new(0.7, 0.2, 0.1), foot, WHITE)
+					arm.CFrame = base * CFrame.new(foot + Vector3.new(x, 2.3 + side * 0.22, 0.16)) * CFrame.Angles(0, 0, -side * math.pi / 4)
+				end
+			end
+		end
+	end
+
 	-- The upper stages all sit on the Sky Stairs deck.
 	if not has("elevated_stairs") then
 		return course
@@ -149,6 +175,10 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, layout: Plac
 		)
 	end
 	return course
+end
+
+function ObbyCourse.GetStageCount(picks: GameTypes.Picks): number
+	return if GameTypes.HasFeature(picks, "elevated_stairs") then 5 else 3
 end
 
 -- Returns how far along the course the finish starts, and how high it is.

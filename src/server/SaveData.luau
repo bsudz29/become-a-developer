@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Themes = require(ReplicatedStorage.Shared.Themes)
@@ -21,7 +22,7 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks, layout: Placements.Layout, theme: string }
+export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks, layout: Placements.Layout, toggles: GameToggles.Toggles, theme: string }
 export type Profile = {
 	version: number,
 	cash: number,
@@ -41,7 +42,7 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {}, layout = {}, theme = Themes.DEFAULT },
+		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {}, layout = {}, toggles = {}, theme = Themes.DEFAULT },
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -136,6 +137,7 @@ function SaveData.Read(raw: any): Profile?
 		upgradeLevel = progress.upgradeLevel,
 		picks = picks,
 		layout = Placements.Read(picks, progress.layout), -- older saves get the original spots
+		toggles = GameToggles.Read(gameType.id, progress.toggles),
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 	}
 

@@ -36,6 +36,7 @@ local SIDE_BRIDGE_X = 24 -- where the side bridges leave the first island
 local GOLD = Color3.fromRGB(245, 196, 48)
 local WHITE = Color3.fromRGB(240, 242, 245)
 local BLACK = Color3.fromRGB(28, 30, 34)
+local COIN_ZONE = Color3.fromRGB(150, 74, 230)
 local GEM = Color3.fromRGB(206, 72, 214)
 
 -- Each skin colors the ground; see Themes.
@@ -225,7 +226,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: 
 		gates = {},
 	}
 
-	local function addPile(spot: Vector3, zone: number, isGem: boolean)
+	local function addPile(spot: Vector3, zone: number, isGem: boolean, isDouble: boolean)
 		local position = SimulatorWorld.GetZoneFrame(layout, zone) * spot
 		local pieces: { Part } = {}
 		for index, offset in COIN_OFFSETS do
@@ -253,8 +254,28 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: 
 			hitbox = hitbox,
 			position = position,
 			zone = zone,
-			value = ZONES[zone].value * (if isGem then SimulatorWorld.GEM_MULTIPLIER else 1),
+			value = ZONES[zone].value * (if isGem then SimulatorWorld.GEM_MULTIPLIER elseif isDouble then 2 else 1),
 		})
+	end
+
+	-- A ring around the pile with a "2x" board above it, turned to face the path and readable from both sides.
+	local function makeCoinZone(position: Vector3)
+		makeDisc(parent, "CoinZoneEdge", 8.4, 0.1, at(position.X, 0.05, position.Z), WHITE)
+		makeDisc(parent, "CoinZone", 7.8, 0.14, at(position.X, 0.07, position.Z), COIN_ZONE)
+		local sign = at(position.X, 5, position.Z) * CFrame.Angles(0, -math.pi / 4, 0)
+		block("CoinZoneSign", Vector3.new(4.6, 3.3, 0.3), sign, COIN_ZONE).CanQuery = false
+		for _, face in { sign, sign * CFrame.Angles(0, math.pi, 0) } do
+			local function stroke(x: number, y: number, width: number, height: number, turn: number)
+				block("CoinZoneText", Vector3.new(width, height, 0.1), face * CFrame.new(x, y, 0.18) * CFrame.Angles(0, 0, turn), WHITE).CanQuery = false
+			end
+			for _, y in { -1, 0, 1 } do
+				stroke(-0.95, y, 1.3, 0.35, 0)
+			end
+			stroke(-0.48, 0.5, 0.35, 1, 0)
+			stroke(-1.42, -0.5, 0.35, 1, 0)
+			stroke(1, -0.4, 1.8, 0.35, math.pi / 4)
+			stroke(1, -0.4, 1.8, 0.35, -math.pi / 4)
+		end
 	end
 
 	for index, zone in ZONES do
@@ -287,11 +308,15 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: 
 		for spotIndex, spot in PILE_SPOTS do
 			-- The boss needs the far end of the last island.
 			if index < 3 or spotIndex <= 2 then
-				addPile(spot, index, false)
+				local isDouble = spotIndex == 1 and has("coin_zone")
+				addPile(spot, index, false, isDouble)
+				if isDouble then
+					makeCoinZone(SimulatorWorld.GetZoneFrame(layout, index) * spot)
+				end
 			end
 		end
 		if has("lucky_gems") then
-			addPile(GEM_SPOT, index, true)
+			addPile(GEM_SPOT, index, true, false)
 		end
 	end
 
@@ -381,7 +406,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: 
 		hitbox.CanCollide = solid
 		world.golemHitbox = hitbox
 	end
-	if has("pet_pup") then
+	if has("pet_pup") or has("starter_pet") then
 		world.pup = makePup(parent, at(9, 0, 2) * CFrame.Angles(0, -2.4, 0))
 	end
 	if has("pet_dragon") then

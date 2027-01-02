@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -26,6 +27,7 @@ local ThemeSky = require(script.Parent.ThemeSky)
 
 type Session = {
 	playtest: PlaytestTools.Playtest,
+	updateCount: number, -- without the extras
 	run: PlaytestTools.Run,
 	stepGraphics: (number) -> (),
 	stepCrowd: (number, number, number) -> (),
@@ -91,7 +93,7 @@ local function startRun(current: Session)
 	current.hasClaimed = false
 	current.finishedUpdate = false
 	if current.givesReward then
-		Remotes.Get().StartPlaytest:FireServer(#current.playtest.picks)
+		Remotes.Get().StartPlaytest:FireServer(current.updateCount)
 	end
 	current.run.restart()
 end
@@ -194,6 +196,7 @@ function PlaytestController.Start(
 	gameType: string,
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
+	toggles: GameToggles.Toggles,
 	title: string,
 	themeId: string,
 	pcTiers: Types.PcTiers
@@ -215,12 +218,13 @@ function PlaytestController.Start(
 		return false, "Your character isn't ready yet."
 	end
 
+	local everything = GameToggles.AddTo(picks, toggles)
 	local folder = Instance.new("Folder")
 	folder.Name = "Playtest"
 	folder.Parent = Workspace
 	local playtest: PlaytestTools.Playtest = {
 		folder = folder,
-		picks = picks,
+		picks = everything,
 		layout = layout,
 		theme = Themes.Get(themeId),
 		pcTiers = pcTiers,
@@ -233,9 +237,10 @@ function PlaytestController.Start(
 	local run = RUNS[gameType](playtest)
 	local current: Session = {
 		playtest = playtest,
+		updateCount = #picks,
 		run = run,
 		stepGraphics = GameGraphics.Dress(folder, playtest.theme, pcTiers.gpu, origin),
-		stepCrowd = GameCrowd.New(folder, gameType, picks, layout, origin, root),
+		stepCrowd = GameCrowd.New(folder, gameType, everything, layout, origin, root),
 		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
 		connections = {},

@@ -91,7 +91,7 @@ local Config = {
 	SPRINT_TIME_CUT = 0.3, -- the share of the time left that it takes off
 
 	-- Dev PC upgrades
-	UPDATE_SECONDS = 10, -- with the original CPU
+	UPDATE_SECONDS = { 10, 15, 20, 30, 40, 50, 60 }, -- by update, with the original CPU; later ones use the last
 	PC_STARTING_MAX_VERSION = 2, -- with the original RAM
 	UPGRADE_TOWER_NAME = "UpgradeTower", -- Model inside the Computer that holds the part slots
 	ATTR_ORIGINAL_SLOT_ID = "OriginalSlotId", -- old parts that hide once their slot is upgraded

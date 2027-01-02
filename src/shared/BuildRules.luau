@@ -204,10 +204,16 @@ function BuildRules.EvaluatePc(installed: InstalledParts, onWallPower: boolean):
 	return {
 		tiers = { gpu = getTier(gpu, onWallPower), cpu = getTier(cpu, onWallPower), ram = getTier(ram, true) },
 		maxVersion = if ram then ram.maxVersion or math.huge else Config.PC_STARTING_MAX_VERSION,
-		updateSeconds = Config.UPDATE_SECONDS / speed,
+		updateSpeed = speed,
 		demand = if gpu and onWallPower then gpu.demand or 0 else 0,
 		powerNote = if (cpu or gpu) and not onWallPower then "Connect the PC to a wall outlet to use its CPU and GPU" else nil,
 	}
+end
+
+-- How long it takes to build the update after this version.
+function BuildRules.GetUpdateSeconds(version: number, updateSpeed: number): number
+	local times = Config.UPDATE_SECONDS
+	return times[math.clamp(version, 1, #times)] / updateSpeed
 end
 
 function BuildRules.GetTierNumber(tier: PartsCatalog.Tier): number

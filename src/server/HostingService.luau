@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DevSprints = require(ReplicatedStorage.Shared.DevSprints)
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -28,6 +29,7 @@ type PlayerHostingState = {
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
+	toggles: GameToggles.Toggles,
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
@@ -64,6 +66,7 @@ local function newState(): PlayerHostingState
 		version = 0,
 		picks = {},
 		layout = {},
+		toggles = {},
 		upgradeLevel = 1,
 		activePlayers = 0,
 		queuedPlayers = 0,
@@ -87,8 +90,9 @@ end
 
 local function getCashPerPlayer(state: PlayerHostingState): number
 	local _, updateBonus = GameTypes.GetBonuses(state.picks)
+	local _, toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
-	return GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + upgradeBonus
+	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus)
 end
 
 local function isHyped(state: PlayerHostingState): boolean
@@ -157,8 +161,10 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		version = state.version,
 		picks = state.picks,
 		layout = state.layout,
+		toggles = state.toggles,
 		upgradeLevel = state.upgradeLevel,
 		updateCost = getUpdateCost(state),
+		updateSeconds = BuildRules.GetUpdateSeconds(state.version, pc.updateSpeed),
 		activePlayers = state.activePlayers,
 		queuedPlayers = state.queuedPlayers,
 		totalCapacity = state.totalCapacity,
@@ -287,6 +293,7 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 		state.version = 1
 		state.picks = {}
 		state.layout = {}
+		state.toggles = {}
 		state.upgradeLevel = 1
 		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
 		-- Seed initial demand so players immediately see NPCs arriving/queueing
@@ -372,7 +379,7 @@ local function handleReleaseUpdate(player: Player, featureId: any, spotId: any):
 		state.buildingSpotId = chosenSpotId
 		nextSprintId += 1
 		state.sprint = DevSprints.New(nextSprintId, featureId, rng)
-		startCountdown(player, state, pc.updateSeconds)
+		startCountdown(player, state, BuildRules.GetUpdateSeconds(state.version, pc.updateSpeed))
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -405,6 +412,22 @@ local function handleSetTheme(player: Player, theme: any): Types.ActionResult
 			return { ok = false, error = "That skin doesn't exist." }
 		end
 		state.theme = theme
+		state.lastCashPerTick = getPayout(state)
+		broadcast(player)
+		return { ok = true }
+	end)
+end
+
+-- Extras are free to switch. Each one trades players against cash per player.
+local function handleSetToggle(player: Player, id: any, isOn: any): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if not state.hasPublishedGame then
+			return { ok = false, error = "Publish your game first." }
+		end
+		if typeof(isOn) ~= "boolean" or not GameToggles.Exists(state.gameType, id) then
+			return { ok = false, error = "Your game doesn't have that extra." }
+		end
+		state.toggles[id] = if isOn then true else nil
 		state.lastCashPerTick = getPayout(state)
 		broadcast(player)
 		return { ok = true }
@@ -469,6 +492,7 @@ local function stepPlayer(player: Player, now: number)
 	end
 
 	local updateBonus = GameTypes.GetBonuses(state.picks)
+	local toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
 
 	if state.isViral and now >= state.viralEndsAt then
@@ -482,9 +506,9 @@ local function stepPlayer(player: Player, now: number)
 	end
 
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
-		+ GameTypes.Get(state.gameType).demand + updateBonus + BuildService.GetPcStats(player).demand
+		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + BuildService.GetPcStats(player).demand
 	local targetDemand = math.round(
-		baseDemand
+		math.max(1, baseDemand)
 			* (if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1)
 			* (if isHyped(state) then Config.HYPE_DEMAND_MULTIPLIER else 1)
 	)
@@ -538,6 +562,7 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 		theme = state.theme,
 		picks = picks,
 		layout = layout,
+		toggles = table.clone(state.toggles),
 		version = if state.updateEndsAt then state.version + 1 else state.version,
 		upgradeLevel = state.upgradeLevel,
 	}
@@ -551,6 +576,7 @@ function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgr
 	state.version = progress.version
 	state.picks = table.clone(progress.picks)
 	state.layout = table.clone(progress.layout)
+	state.toggles = table.clone(progress.toggles)
 	state.upgradeLevel = progress.upgradeLevel
 	state.hasPublishedGame = progress.version > 0
 	if state.hasPublishedGame then
@@ -585,6 +611,7 @@ function HostingService.Init()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
 	remotes.FinishSprint.OnServerInvoke = handleFinishSprint
+	remotes.SetToggle.OnServerInvoke = handleSetToggle
 	remotes.SetTheme.OnServerInvoke = handleSetTheme
 	remotes.StartPlaytest.OnServerEvent:Connect(handleStartPlaytest)
 	remotes.FinishPlaytest.OnServerInvoke = handleFinishPlaytest

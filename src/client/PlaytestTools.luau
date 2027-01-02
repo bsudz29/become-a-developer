@@ -13,7 +13,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Playtest = {
 	folder: Folder, -- everything made for this playtest goes in here
-	picks: GameTypes.Picks,
+	picks: GameTypes.Picks, -- with the extras that are on
 	layout: Placements.Layout,
 	theme: Themes.Theme,
 	pcTiers: Types.PcTiers,

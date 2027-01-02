@@ -11,7 +11,9 @@ local PlaytestTools = require(script.Parent.PlaytestTools)
 
 local FLAG_REACHED = Color3.fromRGB(64, 178, 92)
 local FLAG_WAITING = Color3.fromRGB(72, 128, 198)
-local START_X = 2.5
+local SKIP_READY = Color3.fromRGB(46, 150, 74)
+local SKIP_USED = Color3.fromRGB(120, 124, 130)
+local START = ObbyCourse.STAGE_SPOTS[1]
 
 local bestTimes: { [string]: number } = {} -- by the updates in the course, for this visit
 
@@ -22,7 +24,7 @@ local function getCourseKey(picks: GameTypes.Picks, layout: Placements.Layout): 
 end
 
 local function getStage(picks: GameTypes.Picks, x: number): (number, number)
-	local total = if GameTypes.HasFeature(picks, "elevated_stairs") then 5 else 3
+	local total = ObbyCourse.GetStageCount(picks)
 	local stage = if x < ObbyCourse.MOVING_X then 1
 		elseif x < ObbyCourse.MID_X1 + 3 then 2
 		elseif x < ObbyCourse.FINISH_X1 + 1 then 3
@@ -39,21 +41,25 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local laser = Placements.Get(layout, "laser_bar")
 	local spinnerAt = Placements.Get(layout, "spinner_hazard").position
 	local padAt = Placements.Get(layout, "speed_pad").position
-	local respawnX = START_X
+	local respawn = START
+	local hasSkipped = false -- one skip per run
+	local skipPrompts: { [BasePart]: ProximityPrompt } = {}
 	local startedAt = 0
 	local finishedIn: number? = nil
 	local boostEndsAt = 0
 	local bumpReadyAt = 0
 
-	local function sendTo(x: number)
-		PlaytestTools.SendTo(playtest, Vector3.new(x, 0, 0))
+	local function sendTo(spot: Vector3)
+		PlaytestTools.SendTo(playtest, spot)
 		playtest.humanoid.WalkSpeed = playtest.walkSpeed
 		boostEndsAt = 0
 	end
 
 	local function getStatus(x: number): string
 		if finishedIn then
-			return string.format("Finished in %.1fs  •  Best %.1fs", finishedIn, bestTimes[courseKey])
+			return if hasSkipped
+				then string.format("Finished in %.1fs, with a skip", finishedIn)
+				else string.format("Finished in %.1fs  •  Best %.1fs", finishedIn, bestTimes[courseKey])
 		end
 		local text = string.format("%.1fs", os.clock() - startedAt)
 		-- The stage counter is one of the updates players buy for their game.
@@ -64,14 +70,39 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		return text
 	end
 
+	local function setSkipped(isUsed: boolean)
+		hasSkipped = isUsed
+		for board, prompt in skipPrompts do
+			board.Color = if isUsed then SKIP_USED else SKIP_READY
+			prompt.Enabled = not isUsed
+		end
+	end
+	for stage, board in course.skipSigns do
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Skip stage"
+		prompt.ObjectText = "One per run"
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = board
+		skipPrompts[board] = prompt
+		prompt.Triggered:Connect(function()
+			if not hasSkipped and not finishedIn then
+				setSkipped(true)
+				respawn = ObbyCourse.STAGE_SPOTS[stage + 1]
+				sendTo(respawn)
+			end
+		end)
+	end
+
 	local function restart()
-		respawnX = START_X
+		respawn = START
+		setSkipped(false)
 		finishedIn = nil
 		startedAt = os.clock()
 		if course.checkpointFlag then
 			course.checkpointFlag.Color = FLAG_WAITING
 		end
-		sendTo(respawnX)
+		sendTo(respawn)
 	end
 
 	-- Moves the course and works out what the player touched, in the course's own space.
@@ -80,8 +111,8 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		local clock = now - startedAt
 		local position, footY = PlaytestTools.GetPosition(playtest)
 		if position.Y < -14 then
-			sendTo(respawnX)
-			return getStatus(respawnX), finishedIn ~= nil
+			sendTo(respawn)
+			return getStatus(respawn.X), finishedIn ~= nil
 		end
 
 		if course.moving then
@@ -95,14 +126,14 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 			local height = footY - laser.position.Y
 			course.laser.CFrame = origin * CFrame.new(laserX, laser.position.Y + ObbyCourse.LASER_HEIGHT, 0)
 			if math.abs(position.X - laserX) < 0.9 and math.abs(position.Z) < 4.2 and height < 1 and height > -2 then
-				sendTo(respawnX)
+				sendTo(respawn)
 				return getStatus(position.X), finishedIn ~= nil
 			end
 		end
-		if course.checkpointFlag and respawnX < ObbyCourse.CHECKPOINT_X
+		if course.checkpointFlag and respawn.X < ObbyCourse.CHECKPOINT_X
 			and position.X >= ObbyCourse.CHECKPOINT_X and footY > -1
 		then
-			respawnX = ObbyCourse.CHECKPOINT_X
+			respawn = Vector3.new(ObbyCourse.CHECKPOINT_X, 0, 0)
 			course.checkpointFlag.Color = FLAG_REACHED
 		end
 		if course.speedPad then
@@ -136,8 +167,10 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 			and playtest.humanoid.FloorMaterial ~= Enum.Material.Air
 		then
 			finishedIn = clock
-			local best = bestTimes[courseKey]
-			bestTimes[courseKey] = if best then math.min(best, clock) else clock
+			if not hasSkipped then
+				local best = bestTimes[courseKey]
+				bestTimes[courseKey] = if best then math.min(best, clock) else clock
+			end
 			PlaytestTools.Celebrate(playtest, playtest.root.Position)
 		end
 		return getStatus(position.X), finishedIn ~= nil

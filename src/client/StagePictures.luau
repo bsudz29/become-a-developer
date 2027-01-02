@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -28,6 +29,9 @@ local SHOTS: { [string]: { Vector3 } } = {
 	speed_shoes = { Vector3.new(14, 5, 3.5), Vector3.new(17.5, 1.6, 11) },
 	pet_dragon = { Vector3.new(14, 5.5, 12), Vector3.new(9, 3.1, 7) },
 	lava_zone = { Vector3.new(118, 13, 24), Vector3.new(131, 1, 0) },
+	skip_stage = { Vector3.new(7.5, 4.2, 5), Vector3.new(3.8, 1.6, -2.9) },
+	coin_zone = { Vector3.new(7, 7, 4), Vector3.new(14, 2.4, -6) },
+	starter_pet = { Vector3.new(13.5, 4, 6.5), Vector3.new(9, 1.4, 2) },
 	coin_golem = { Vector3.new(130, 7, 4), Vector3.new(143, 4.8, -5) },
 }
 local GAME_SHOTS: { [string]: { Vector3 } } = {
@@ -91,6 +95,10 @@ function StagePictures.Show(viewport: ViewportFrame, feature: GameTypes.Feature,
 	end
 	local gameType = GameTypes.GetTypeOfFeature(feature.id)
 	show(viewport, gameType, picks, SHOTS[feature.id] or GAME_SHOTS[gameType], themeId)
+end
+
+function StagePictures.ShowToggle(viewport: ViewportFrame, toggle: GameToggles.Toggle, themeId: string)
+	show(viewport, toggle.gameType, { toggle.id }, SHOTS[toggle.id], themeId)
 end
 
 -- A picture of a whole game before any updates.
