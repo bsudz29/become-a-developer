@@ -20,11 +20,13 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 - [ ] **Next after Dev Sprint: In-Game Loop Toggles.** Add Skip Stage, 2x Coin Zone, and Starter Pet as optional features in players' published games. [Full plan](references/how-it-works.md#in-game-loop-toggles-plan)
 - [ ] **Next after In-Game Loop Toggles: Launch Events.** Ship 2–3 updates together or run a timed 2× Coins event or Obby Race, with a countdown and an NPC traffic spike. [Full plan](references/how-it-works.md#launch-events-plan)
+- [ ] **Next after Launch Events: Custom Cover Snaps.** Frame a shot of your published game, stamp a badge, and display the cover in a PC app and on a studio sign or frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
 ## Builder To-Do
 
+- [ ] **Cover Snap displays:** Once the Coder and Builder agree on the display tag and sizing, add a sign or frame mount to each studio template where the cover is readable from the room.
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
 - [ ] **Try the PC upgrades:** Fit each GPU, CPU, and RAM, then look at the PC preview and play your game. Note any scenery or glow to change; it is all in `src/client/GameGraphics.luau`.
 - [ ] **Try the 12 skins:** Pick each one on the PC and play it. Compare with the [palette sheet](references/theme-palettes.md) and note anything to change; every color and sky is in `src/shared/Themes.luau`.

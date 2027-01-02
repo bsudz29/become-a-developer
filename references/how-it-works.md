@@ -11,6 +11,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Dev Sprint](#dev-sprint)
 - [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
 - [Launch Events plan](#launch-events-plan)
+- [Custom Cover Snaps plan](#custom-cover-snaps-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -120,6 +121,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Start with **2× Coins** for Simulator and **Obby Race** for Obby. Double coin pickups during the active Simulator event, with a total 2× multiplier inside an enabled 2× Coin Zone. Give the Obby Race a timed start and finish on the current playable course. Use server timestamps for eligibility and expiry.
 - On launch, send one burst of simulated players through `HostingService` and keep demand elevated briefly. Show available slots next to the countdown, then show how many NPCs got in and how many are waiting. Admit players through the existing server-capacity checks and use the existing queue cap.
 - Playtest two- and three-update launches, both timed events, rejoining with queued work, repeated launch clicks at the countdown boundary, and the same spike with enough available slots and with the server already full.
+
+## Custom Cover Snaps Plan
+
+- Add a Cover Snaps app to the dev PC. Let owners frame a shot of their published Obby or Simulator with orbit, pan, and zoom controls that work with mouse and touch. Preview a badge such as `NEW!`, `UPDATE`, `2× COINS`, or `MEGA` before saving the cover.
+- Save one cover per published game. Reuse the game world builders and the `StagePictures` viewport setup. Store the game version, layout, skin, camera framing, and badge as a shot that can be rendered again after rejoining. Keep the captured look until the owner retakes the shot.
+- Show the same cover in the PC app and on a sign or wall frame in the owner's studio. The Builder and Coder should agree on a display tag and size for the shack and office templates. The Coder should bind the cover to the owning plot so visitors see that studio's cover.
+- Verify that both game types can save and retake a cover, that the badge and framing stay legible in the PC app and physical display, and that the cover survives rejoining and stays scoped to its published game.
 
 ## PC Building and Models
 
