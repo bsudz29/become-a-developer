@@ -38,7 +38,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Visit neighbors & rate / tip:** Walk into other players' garages, inspect their setup/wiring, playtest their game, and leave a rating or tip.
 - [ ] **Co-Dev / friend helper mode:** Let a friend temporarily work in your studio (carry hardware, reset breakers, playtest) for a shared bonus.
 - [ ] **Friend avatars as NPC players:** Fetch the plot owner's Roblox friends (via `Players:GetFriendsAsync`, with fallback avatars) to populate the simulated players/preview runners in their games.
-- [ ] **Playable neighbor kiosks ("Play Now" sign):** Place a small arcade/preview sign outside each plot so other real players in the server can launch and play your customized Obby or Simulator and leave a quick thumbs-up or tip.
 
 ## Studio & Visuals
 
