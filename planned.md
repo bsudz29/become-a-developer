@@ -16,9 +16,8 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Systems & Mechanics
 
-- [ ] **PC hardware ordering / delivery (office tier):** Unlock bulk purchases from the office PC with quantity controls, mixed carts, and delivery to the owner's studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)
 
 ## Studio & Visuals
 
-- [ ] **Live NPCs playing your game (studio diorama / screen):** After Office PC Ordering, show miniature NPCs and friends' avatars jumping through the Obby or collecting Simulator coins on a live floating display above the plot. [Full plan](references/how-it-works.md#live-npc-diorama-plan)
+- [ ] **Live NPCs playing your game (studio diorama / screen):** Show miniature NPCs and friends' avatars jumping through the Obby or collecting Simulator coins on a live floating display above the plot. [Full plan](references/how-it-works.md#live-npc-diorama-plan)
 - [ ] **Playable neighbor kiosks ("Play Now" sign):** After Live NPC Diorama, let visitors launch the owner's customized Obby or Simulator and leave a thumbs-up or an in-game cash tip. [Full plan](references/how-it-works.md#neighbor-play-kiosks-plan)

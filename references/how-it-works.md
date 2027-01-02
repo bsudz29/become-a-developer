@@ -13,7 +13,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Launches](#launches)
 - [Cover Snaps](#cover-snaps)
 - [Multi-Game Portfolio](#multi-game-portfolio)
-- [Office PC Ordering plan](#office-pc-ordering-plan)
+- [Office PC Ordering](#office-pc-ordering)
 - [Live NPC Diorama plan](#live-npc-diorama-plan)
 - [Neighbor Play Kiosks plan](#neighbor-play-kiosks-plan)
 - [PC building and models](#pc-building-and-models)
@@ -143,12 +143,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Snapshot:** `HostingSnapshot` describes the selected game. `games` lists them all, and `studioPlayers`, `studioQueued`, and `studioCashPerTick` are totals. Use the totals for anything about the whole studio.
 - **Saving:** Save version 3 keeps the games in `portfolio`. Versions 1 and 2 load their `gameProgress` into the first slot. A save with a damaged game is refused, so it is never written back without that game. Servers still running older code can't load a version 3 save, so restart all servers when publishing this.
 
-## Office PC Ordering Plan
+## Office PC Ordering
 
-- Unlock a **Hardware Orders** app on the studio PC at the office tier. List available servers, chassis, parts, kits, switches, and outlets using the existing catalogs and prices. Let owners set quantities and check out a mixed cart with one displayed total.
-- Validate office access, catalog IDs, quantities, ownership limits, and cash on the server before accepting the entire order. Keep the existing in-store purchase flow available. A rejected cart leaves cash and inventory as they were.
-- Deliver completed orders to the owner's studio. Use an office pickup crate as the first delivery method. Put small parts into the existing parts inventory and let players collect bulky devices one at a time through the existing carry and placement flow. Save paid inventory, including unclaimed equipment, across rejoins. Use an owner-only pickup point away from entrances and placement space.
-- Verify bulk and mixed orders, insufficient cash, invalid quantities, repeated checkout requests, and rejoining before collecting a delivery. In a two-player test, confirm that one office cannot claim the other's hardware.
+- **Products:** `src/shared/HardwareProducts.luau` describes everything for sale, for both the store shelves and the order form, using the prices in `Catalog`, `PartsCatalog`, and `PartsKits`. A new product appears on the order form once its ID is in `SECTIONS`.
+- **Ordering:** `OrderHardware(orderId, cart)` takes product IDs and quantities. `OrderService.luau` checks the office, the PC, the limits, and the cash, then delivers the whole cart or none of it. Order numbers go up by one, so sending the same order again after a lost reply doesn't buy it twice.
+- **Delivery:** Small parts are saved as `Shelf`, the same as spares. Bulky hardware is saved as `Delivery` until `PickUpDelivery()` puts the next box in the owner's hands, then the usual carry and place steps take over. Both only look at the player's own plot and items.
+- **Where boxes appear:** `DeliveryPile.luau` stacks up to four boxes on a pallet in the back left corner (`Config.DELIVERY_OFFSET`). To move it, tag a flat part `DeliverySpot` in the office template and the boxes stand there instead. Keep it clear of the entrance and `PlacementBounds`.
+- **Saving:** Save version 4. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## Live NPC Diorama Plan
 
