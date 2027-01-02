@@ -43,9 +43,9 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 | Server part models | `ReplicatedStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
 | Part shelves | `HardwareStore.Shelves` | Each product's `ShelfSpot` is tagged `PartsShelf` with a `PartId` or `KitId`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
-| Team desks | Tag: `TeamDesk` on a `Model`; Attribute: `RoleId`; parts `Seat` and `Screen` | In `OfficePlot`. See [Hire Dev Roles](#hire-dev-roles). |
-| Cover frames | Tag: `CoverDisplay` on a part; Attribute: `Slot` (1 to 3) | In both studio templates, with the Front toward the room. See [Wall Covers and Plaques](#wall-covers-and-plaques). |
-| Visit plaques | Tag: `VisitPlaque` on a `Model`; Attribute: `Visits`; part `Plate` | In both studio templates. |
+| Team desks | Tag: `TeamDesk` on a `Model`; Attribute: `RoleId`; parts `Seat` and `Screen` | In `OfficePlot` and `StudioPlot`. See [Hire Dev Roles](#hire-dev-roles). |
+| Cover frames | Tag: `CoverDisplay` on a part; Attribute: `Slot` (1 to 4) | In every studio template, with the Front toward the room. See [Wall Covers and Plaques](#wall-covers-and-plaques). |
+| Visit plaques | Tag: `VisitPlaque` on a `Model`; Attribute: `Visits`; part `Plate` | In every studio template. |
 | Optional spots | Tags: `DeliverySpot`, `KioskSpot` on a part in a studio template | Move the delivery boxes or the Play Now sign. Without them, each uses its offset in `Config`. |
 
 ---
@@ -54,17 +54,17 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 
 Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 coins, and balancing waits until most features are done.
 
-- **Built:** Game types. `GameTypes.luau` lists each one with its earnings, extra demand, update prices, unlock level, and updates; Obby and Simulator so far. The shack only makes obbies. At the office, the New game window offers every unlocked type, and **My games** opens it again for more games or to replace one (see [Multi-Game Portfolio](#multi-game-portfolio)). The type is saved as `gameType` with each game; older saves without one are obbies.
-- **To add a game type:** List it in `GameTypes.luau` and build its world in `src/shared/` (like `ObbyCourse.luau` and `SimulatorWorld.luau`). Then add a PC preview to `PREVIEWS` in `ComputerScreenController.luau`, a playable run to `RUNS` in `PlaytestController.luau`, picture angles in `StagePictures.luau`, and Explorer colors in `StudioSoftware.luau`. Anything past the first rebirth also needs more rebirth levels, because `SaveData.luau` and the rebirth handler accept only 0 and 1.
+- **Built:** Game types. `GameTypes.luau` lists each one with its earnings, extra demand, update prices, unlock level, and updates; Obby, Simulator, and Tycoon so far. The shack only makes obbies. From the office on, the New game window offers every unlocked type, and **My games** opens it again for more games or to replace one (see [Multi-Game Portfolio](#multi-game-portfolio)). The type is saved as `gameType` with each game; older saves without one are obbies.
+- **To add a game type:** List it in `GameTypes.luau` and build its world in `src/shared/` (like `ObbyCourse.luau` and `SimulatorWorld.luau`). Then add a PC preview to `PREVIEWS` in `ComputerScreenController.luau`, a playable run to `RUNS` in `PlaytestController.luau`, picture angles in `StagePictures.luau`, and Explorer colors in `StudioSoftware.luau`. Also add it to `BUILDERS` there, `CoverPicture.luau`, `GameMiniature.luau`, `GameCrowd.luau`, and `SpotPicker.luau`, plus the lists in `Launches`, `Covers`, `GameToggles`, and `DevSprints`. A new rebirth level goes in `Rebirths.luau` and `Portfolio.luau`.
 - **Built:** Play your own game. **Play** on the PC runs the live version. `PlaytestController.luau` builds it only on that player's screen, `Config.PLAYTEST_HEIGHT` studs above their plot, and `ObbyRun.luau` or `SimulatorRun.luau` handles the rules. Beating it earns Launch Hype (next item).
 - **Built:** Launch Hype, the reward for finishing your own obby, using the Builder's rules: +30% demand for 5 minutes, refreshed by each finish, never stacked, no cash bonus, and nothing for simulators. The client sends `StartPlaytest` with the number of updates in the course, then calls `FinishPlaytest` once per run. `HostingService` checks the time taken and that the player is at that course's finish (`ObbyCourse.GetFinish`). A finish also completes any update being built. The boost belongs to the game that was played, ends if that game is replaced, and is not saved. Numbers are `HYPE_*` in `Config.luau`.
 - **On hold:** Bugs, ratings, and fixing them; the user felt they could get tedious.
 - **Built:** Choose your updates. The PC offers up to three at a time; each adds players or cash per player. The list, bonuses, order, and requirements are in `GameTypes.luau`. Chosen IDs are saved as `picks` with each game; older saves get the original fixed order. With all 9 built, an obby gets +9 players and +$4 per player, and a simulator gets +18 and +$8.
 - **Built:** The shack's corkboard UI, picked by the user from drafts. `Paper.luau` holds the colors, fonts, and pieces (sheets, tape, pins, buttons), and every screen uses it. `StudioBoard.luau` is the PC screen: one board, with a second layout for small screens. `ComputerScreenController.luau` animates the photo, runs the in-world monitor, and handles actions. `PromptController.luau` draws the interaction tags. The old Home, Games, and Analytics pages and the locked Shop tile are gone; hosting problems now show on the sticky note.
-- **Built:** The office UI, which replaces the corkboard when `RebirthLevel` becomes 1. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
+- **Built:** The office UI, which replaces the corkboard from `RebirthLevel` 1 on. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
 - **Built:** The town, following the Map Draft tab (`map.json`) with adjusted sizes. The furniture store (no brand name; the user removed it) and junkyard are outsides only, marked as opening soon. Lawns use `LeafyGrass` because `Grass` grows blades through the paving. **Do not add leaderboard or donation boards yet:** the user rejected the first models and will send references.
 - **Style warning:** The user rejected a dark dashboard with teal accents and a chunky cartoon look as AI-generated. Copy real things and avoid generic cards.
-- **Suggested later, not yet approved:** Player reviews, then more rebirths with Tycoon, Horror, and FPS games.
+- **Suggested later, not yet approved:** Player reviews, then more rebirths with Horror and FPS games.
 
 ---
 
@@ -201,12 +201,18 @@ Office only. Prices and bonuses are placeholders.
 
 ## Second Rebirth and Tycoon
 
-**Plan, approved by the user.** The numbers are placeholders.
+All numbers are placeholders.
 
-- **Price and building:** $100,000 at the office moves the player into a bigger studio. It is a new template, `StudioPlot`, so the shack and office don't change.
-- **Resets:** The same things as the first rebirth, except that the hired team comes along. The studio's visits and plaques already carry over.
-- **Reward:** A fourth game slot and Tycoon games.
-- **Tycoon:** Buy buttons, droppers make bricks, a conveyor carries them to a collector, and the cash buys the next button. It gets the same parts as the other game types: updates, spots, extras, skins, covers, an event, a crowd, a PC preview, a playable version, and a miniature.
+- **Price and building:** $100,000 at the office moves the player into `ServerStorage.StudioPlot`, a 38 x 36 stud brick loft. The button is on the leaderboard. Each level's template, price, and wording are in `src/shared/Rebirths.luau`.
+- **Resets:** Cash, hardware, and games. The studio name, team, total visits, and plaques carry over.
+- **Reward:** A fourth game slot (`Portfolio.luau`), Tycoon games, and about twice the equipment floor.
+- **Template:** `StudioPlot` has the same contract as `OfficePlot`, with four `CoverDisplay` frames and its own `DeliverySpot`. The building itself is the `Loft` model, which can be restyled freely.
+- **Tycoon rules:** Step on a button to buy it. Droppers make bricks, and the collector pays for them. Buying everything completes the game, in about two and a half minutes with every update. There's no Launch Hype, like the Simulator.
+- **Where things are:** `TycoonWorld.luau` builds the factory and lists every button, price, and spot. `TycoonBelt.luau` moves the bricks for the preview, miniature, pictures, and the playable game. `TycoonRun.luau` has the rules.
+- **Earnings:** $7 per player, +8 demand, and updates at 8 times the obby's prices. All nine updates add 24 players and $12 per player.
+- **Choices:** The Brick Upgrader and Golden Statue each have three spots. The extras are Starter Cash and a 2x Cash Pad. The event is Brick Rush.
+- **Visitors:** Someone already playing when an event starts has to leave and come back to get it. The Simulator works the same way.
+- **Saving:** Save version 8. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## PC Building and Models
 
