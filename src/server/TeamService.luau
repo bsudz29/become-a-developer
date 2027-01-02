@@ -4,7 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Types = require(ReplicatedStorage.Shared.Types)
 local EconomyService = require(script.Parent.EconomyService)
@@ -23,7 +23,7 @@ function TeamService.Hire(player: Player, roleId: any): Types.ActionResult
 	if not roster then
 		return { ok = false, error = "Wait for your plot to load." }
 	end
-	if Rebirths.GetLevel(player) < 1 then
+	if Buildings.GetLevel(player) < Buildings.OFFICE then
 		return { ok = false, error = "Hiring unlocks with the office." }
 	end
 	local role = Team.Get(roleId)

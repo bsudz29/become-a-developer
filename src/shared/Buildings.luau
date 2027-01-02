@@ -1,0 +1,110 @@
+--!strict
+
+-- The buildings a player moves up through, and the goals that unlock each move.
+-- Nothing resets on a move: games, team, and hardware all come along.
+
+local Config = require(script.Parent.Config)
+
+export type Goal = {
+	id: string, -- saved, so never rename one
+	text: string,
+	hint: string, -- shown while this is the next thing to do
+	need: number,
+	metric: string, -- what GoalService measures
+	gameType: string?, -- "updates" only
+}
+export type Building = {
+	template: string, -- its model in ServerStorage
+	name: string,
+	cost: number, -- to move in
+	title: string, -- "Move into ___?"
+	reward: string,
+	goals: { Goal }, -- to finish before moving on
+}
+
+-- By level, from 0. Costs and goals are placeholders until the balancing pass.
+local BUILDINGS: { [number]: Building } = {
+	[0] = {
+		template = Config.STARTER_PLOT_TEMPLATE_NAME,
+		name = "Shack",
+		cost = 0,
+		title = "a shack",
+		reward = "",
+		goals = {
+			{ id = "online", text = "Plug in your server", hint = "Connect it to the wall outlet, then to your PC with a network cable.", need = 1, metric = "servers" },
+			{ id = "publish", text = "Publish a game", hint = "Use your PC and pick a name.", need = 1, metric = "games" },
+			{ id = "upgrade_pc", text = "Upgrade your PC", hint = "Buy RAM at the store, then fit it in your PC.", need = 1, metric = "pcParts" },
+			{ id = "obby_updates", text = "Obby updates", hint = "Use your PC and choose what to add.", need = 5, metric = "updates", gameType = "obby" },
+		},
+	},
+	[1] = {
+		template = Config.GARAGE_PLOT_TEMPLATE_NAME,
+		name = "Garage",
+		cost = 10000,
+		title = "a garage",
+		reward = "You can run a second game, and there's more room for servers.",
+		goals = {
+			{ id = "two_games", text = "Run two games", hint = "Open My games on your PC.", need = 2, metric = "games" },
+			{ id = "players", text = "Players at once", hint = "More servers hold more players.", need = 12, metric = "players" },
+			{ id = "visits", text = "Total visits", hint = "These add up while people play.", need = 1000, metric = "visits" },
+		},
+	},
+	[2] = {
+		template = Config.OFFICE_PLOT_TEMPLATE_NAME,
+		name = "Office",
+		cost = 40000,
+		title = "an office",
+		reward = "You can make Simulators, hire a team, order hardware, and run a third game.",
+		goals = {
+			{ id = "simulator_updates", text = "Simulator updates", hint = "Start one from My games, then add to it.", need = 6, metric = "updates", gameType = "simulator" },
+			{ id = "team", text = "Hire your team", hint = "Press Team on your PC.", need = 4, metric = "team" },
+			{ id = "office_visits", text = "Total visits", hint = "These add up while people play.", need = 5000, metric = "visits" },
+		},
+	},
+	[3] = {
+		template = Config.STUDIO_PLOT_TEMPLATE_NAME,
+		name = "Loft",
+		cost = 150000,
+		title = "a loft",
+		reward = "You can make Tycoons, run a fourth game, and use twice the floor space.",
+		goals = {},
+	},
+}
+
+local Buildings = {
+	HIGHEST = #BUILDINGS,
+	GARAGE = 1, -- the PC gets real software here
+	OFFICE = 2, -- hiring and hardware orders start here
+}
+
+function Buildings.Get(level: number): Building
+	return BUILDINGS[level] or BUILDINGS[0]
+end
+
+-- Nil once there is nowhere left to move.
+function Buildings.GetNext(level: number): Building?
+	return BUILDINGS[level + 1]
+end
+
+function Buildings.GetLevel(player: Player): number
+	local level = player:GetAttribute(Config.ATTR_BUILDING_LEVEL)
+	return if typeof(level) == "number" then level else 0
+end
+
+-- The player's best so far toward a goal since moving in. Works on the server and the client.
+function Buildings.GetProgress(player: Player, goal: Goal): number
+	local value = player:GetAttribute(Config.ATTR_GOAL_PREFIX .. goal.id)
+	return if typeof(value) == "number" then math.min(value, goal.need) else 0
+end
+
+-- The first goal still to finish, or nil when the player is ready to move.
+function Buildings.GetNextGoal(player: Player): Goal?
+	for _, goal in Buildings.Get(Buildings.GetLevel(player)).goals do
+		if Buildings.GetProgress(player, goal) < goal.need then
+			return goal
+		end
+	end
+	return nil
+end
+
+return Buildings

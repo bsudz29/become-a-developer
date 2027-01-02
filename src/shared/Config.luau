@@ -5,6 +5,7 @@ local Types = require(script.Parent.Types)
 local Config = {
 	-- Studio instance paths expected from Team Create
 	STARTER_PLOT_TEMPLATE_NAME = "StarterPlot",
+	GARAGE_PLOT_TEMPLATE_NAME = "GaragePlot",
 	OFFICE_PLOT_TEMPLATE_NAME = "OfficePlot",
 	STUDIO_PLOT_TEMPLATE_NAME = "StudioPlot",
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
@@ -21,7 +22,8 @@ local Config = {
 	ATTR_PLOT_ID = "PlotId",
 	ATTR_OWNER_USER_ID = "OwnerUserId",
 	ATTR_STUDIO_NAME = "StudioName",
-	ATTR_REBIRTH_LEVEL = "RebirthLevel",
+	ATTR_BUILDING_LEVEL = "BuildingLevel",
+	ATTR_GOAL_PREFIX = "Goal_", -- then a goal's ID: the best the player has reached; see Buildings
 	ATTR_PLAYERS_HOSTED = "PlayersHosted", -- on Player, for the leaderboard
 	ATTR_TEMPORARY_SAVE = "TemporarySave",
 	ATTR_STUDIO_TEST_CASH = "StudioTestCash", -- number on Workspace; Studio only

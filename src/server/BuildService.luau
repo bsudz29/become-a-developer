@@ -170,6 +170,20 @@ local function install(machine: Machine, slotId: string, owned: StoreService.Own
 	showPart(machine, slotId, owned.itemId)
 end
 
+local function restoreParts(player: Player, machines: { [string]: Machine })
+	for _, slotId in RESTORE_ORDER do
+		for _, owned in StoreService.GetOwnedItems(player) or {} do
+			if owned.location == "Installed" and owned.slotId == slotId then
+				local machine = if owned.machineId then machines[owned.machineId] else nil
+				if machine and BuildRules.IsPcSlot(slotId) == machine.isPc
+					and BuildRules.CanInstall(getInstalled(machine), slotId, owned.itemId) then
+					install(machine, slotId, owned)
+				end
+			end
+		end
+	end
+end
+
 local function buildSnapshot(player: Player): Types.BuildSnapshot
 	local machines: { [string]: Types.MachineBuild } = {}
 	for machineId, machine in machinesByUserId[player.UserId] or {} do
@@ -456,20 +470,17 @@ function BuildService.StartPlayer(player: Player)
 		}
 	end
 
-	for _, slotId in RESTORE_ORDER do
-		for _, owned in ownedItems do
-			if owned.location == "Installed" and owned.slotId == slotId then
-				local machine = if owned.machineId then machines[owned.machineId] else nil
-				if machine and BuildRules.IsPcSlot(slotId) == machine.isPc
-					and BuildRules.CanInstall(getInstalled(machine), slotId, owned.itemId) then
-					install(machine, slotId, owned)
-				end
-			end
+	restoreParts(player, machines)
+	-- A server waiting in its box keeps its parts.
+	local boxed: { [string]: boolean } = {}
+	for _, owned in ownedItems do
+		if isChassis(owned) and not owned.model then
+			boxed[owned.ownedItemId] = true
 		end
 	end
 	-- Anything that couldn't go back in is kept as a spare.
 	for _, owned in ownedItems do
-		if owned.location == "Installed" then
+		if owned.location == "Installed" and not (owned.machineId and boxed[owned.machineId]) then
 			local machine = if owned.machineId then machines[owned.machineId] else nil
 			if not machine or not owned.slotId or machine.parts[owned.slotId] ~= owned then
 				putOnShelf(owned)
@@ -524,9 +535,12 @@ function BuildService.Init()
 		if not machines or not isChassis(owned) then
 			return
 		end
-		owned.poweredOff = true
 		local machine: Machine = { chassis = owned, parts = {}, visuals = {}, isPc = false }
 		machines[owned.ownedItemId] = machine
+		restoreParts(player, { [owned.ownedItemId] = machine })
+		if next(machine.parts) == nil then
+			owned.poweredOff = true -- a new one; one that was moved stays how it was
+		end
 		watchStatusLight(machine)
 		syncMachine(player, machine)
 		BuildService.Broadcast(player)

@@ -460,7 +460,7 @@ function WiringController.Init()
 		return
 	end
 	initialized = true
-	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(stopDragging)
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_BUILDING_LEVEL):Connect(stopDragging)
 	for _, attribute in { "InLayoutEditMode", "IsCarryingHardware" } do
 		localPlayer:GetAttributeChangedSignal(attribute):Connect(function()
 			if activeStartPort and isPlacementActive() then

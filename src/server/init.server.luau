@@ -3,10 +3,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.BuildService)
 local EconomyService = require(script.EconomyService)
+local GoalService = require(script.GoalService)
 local HostingService = require(script.HostingService)
 local KioskService = require(script.KioskService)
 local OrderService = require(script.OrderService)
@@ -25,31 +26,33 @@ BuildService.Init()
 OrderService.Init()
 KioskService.Init()
 PlaqueService.Init()
+GoalService.Init()
 
-Remotes.Get().RebirthStudio.OnServerInvoke = function(player: Player, confirmed: any): Types.ActionResult
-	if confirmed ~= true then
-		return { ok = false, error = "Confirm the reset to rebirth." }
-	end
+-- Everything comes along except cables, because the new building's sockets are in different places.
+Remotes.Get().MoveUp.OnServerInvoke = function(player: Player): Types.ActionResult
 	if not PlayerDataService.IsReady(player) then
 		return { ok = false, error = "Wait for your plot to load." }
 	end
-	local level = Rebirths.GetLevel(player)
-	local studio = Rebirths.GetNext(level)
-	if not studio then
-		return { ok = false, error = "You already have the biggest studio." }
+	local level = Buildings.GetLevel(player)
+	local building = Buildings.GetNext(level)
+	if not building then
+		return { ok = false, error = "You already have the biggest building." }
 	end
-	if not EconomyService.CanAfford(player, studio.cost) then
+	local goal = Buildings.GetNextGoal(player)
+	if goal then
+		return { ok = false, error = `Finish this first: {goal.text}.` }
+	end
+	if not EconomyService.CanAfford(player, building.cost) then
 		return { ok = false, error = "You don't have enough cash yet." }
 	end
 	local plot = PlotService.MoveTo(player, level + 1)
 	if not plot then
-		return { ok = false, error = "Your new studio isn't ready yet. No progress was lost." }
+		return { ok = false, error = "Your new building isn't ready yet. You weren't charged." }
 	end
-	StoreService.ResetProgress(player)
-	EconomyService.ResetCash(player)
+	EconomyService.TrySpend(player, building.cost)
+	StoreService.BoxUp(player)
 	WiringService.StartPlot(plot, nil)
 	BuildService.StartPlayer(player)
-	HostingService.ResetProgress(player)
 	OrderService.StartPlayer(player)
 	return { ok = true }
 end

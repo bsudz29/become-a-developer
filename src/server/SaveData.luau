@@ -8,7 +8,7 @@ local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Placements = require(ReplicatedStorage.Shared.Placements)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -54,8 +54,9 @@ export type Portfolio = {
 export type Profile = {
 	version: number,
 	cash: number,
-	rebirthLevel: number,
+	buildingLevel: number,
 	portfolio: Portfolio,
+	goals: { [string]: number }, -- goal ID -> best progress, for the current building
 	team: Team.Roster,
 	items: { Item },
 	layout: { [string]: Placement },
@@ -63,15 +64,16 @@ export type Profile = {
 }
 
 local SaveData = {}
-local VERSION = 8 -- 3 added the portfolio; 4 added deliveries; 5 added likes; 6 added the team; 7 added visits; 8 added a second rebirth and tycoons
+local VERSION = 9 -- 3 added the portfolio; 4 added deliveries; 5 added likes; 6 added the team; 7 added visits; 8 added a third building; 9 added the garage and goals
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
 	return {
 		version = VERSION,
 		cash = Config.STARTING_CASH,
-		rebirthLevel = 0,
+		buildingLevel = 0,
 		portfolio = { games = {}, selectedId = 0, nextId = 1, totalVisits = 0 },
+		goals = {},
 		team = {},
 		items = {},
 		layout = {},
@@ -239,13 +241,36 @@ local function readPortfolio(raw: any): Portfolio?
 	return portfolio
 end
 
+-- Before version 9 this was rebirthLevel, and the garage didn't exist, so the office and loft were one lower.
+local function readBuildingLevel(raw: any): number?
+	local level = if raw.version < 9 then raw.rebirthLevel else raw.buildingLevel
+	if not isInteger(level, 0) then
+		return nil
+	end
+	level += if raw.version < 9 and level > 0 then 1 else 0
+	return if level <= Buildings.HIGHEST then level else nil
+end
+
+local function readGoals(raw: any, buildingLevel: number): { [string]: number }
+	local goals: { [string]: number } = {}
+	if typeof(raw) == "table" then
+		for _, goal in Buildings.Get(buildingLevel).goals do
+			if isInteger(raw[goal.id], 0) then
+				goals[goal.id] = math.min(raw[goal.id], goal.need)
+			end
+		end
+	end
+	return goals
+end
+
 function SaveData.Read(raw: any): Profile?
 	if typeof(raw) ~= "table" or not isInteger(raw.version, OLDEST_READABLE_VERSION)
 		or raw.version > VERSION or not isInteger(raw.cash, 0)
 	then
 		return nil
 	end
-	if not isInteger(raw.rebirthLevel, 0) or raw.rebirthLevel > Rebirths.HIGHEST then
+	local buildingLevel = readBuildingLevel(raw)
+	if not buildingLevel then
 		return nil
 	end
 	if typeof(raw.items) ~= "table" or typeof(raw.layout) ~= "table"
@@ -259,7 +284,8 @@ function SaveData.Read(raw: any): Profile?
 	end
 	local profile = SaveData.New()
 	profile.cash = raw.cash
-	profile.rebirthLevel = raw.rebirthLevel
+	profile.buildingLevel = buildingLevel
+	profile.goals = readGoals(raw.goals, buildingLevel)
 	profile.portfolio = portfolio
 	profile.team = Team.Read(raw.team)
 

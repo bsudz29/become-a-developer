@@ -7,9 +7,10 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local GoalPanel = require(script.Parent.GoalPanel)
 local OfficeHud = require(script.Parent.OfficeHud)
 local Paper = require(script.Parent.Paper)
 
@@ -26,7 +27,7 @@ local queueLabel: TextLabel? = nil
 local viralBadge: TextLabel? = nil
 local computerPromptLabel: TextLabel? = nil
 local cashBalance = 0
-local refreshRebirth: (() -> ())? = nil
+local refreshMove: (() -> ())? = nil
 
 local deviceIndicators: { [Model]: BillboardGui } = {}
 local deviceConnections: { [Model]: { RBXScriptConnection } } = {}
@@ -333,7 +334,7 @@ local function buildHUD()
 	tip.BorderSizePixel = 0
 	tip.Parent = pencil
 	addCorner(tip, 1)
-	local officeRename, officeRebirth = OfficeHud.Build()
+	local officeBoard, officeRename = OfficeHud.Build()
 	buildRenameMenu(screenGui, { rename, officeRename }, title)
 
 	local viral = Instance.new("TextLabel")
@@ -374,20 +375,12 @@ local function buildHUD()
 	prompt.Parent = card
 	computerPromptLabel = prompt
 
-	local rebirth = Instance.new("TextButton")
-	rebirth.Name = "Rebirth"
-	rebirth.Size = UDim2.new(1, 0, 0, 34)
-	rebirth.LayoutOrder = 7
-	Paper.StyleButton(rebirth, Paper.BLUE)
-	rebirth.TextSize = 16
-	rebirth.Parent = card
-
 	local studioSaveWarning: TextLabel? = nil
 	if RunService:IsStudio() then
 		local warningLabel = Instance.new("TextLabel")
 		warningLabel.Name = "TemporarySaveWarning"
 		warningLabel.Size = UDim2.new(1, 0, 0, 32)
-		warningLabel.LayoutOrder = 8
+		warningLabel.LayoutOrder = 7
 		warningLabel.BackgroundColor3 = Color3.fromRGB(245, 223, 178)
 		warningLabel.TextColor3 = Color3.fromRGB(96, 59, 30)
 		warningLabel.Text = "Temporary save\nProgress resets when Play stops"
@@ -400,7 +393,7 @@ local function buildHUD()
 	end
 
 	local overlay = Instance.new("TextButton")
-	overlay.Name = "RebirthConfirmation"
+	overlay.Name = "MoveConfirmation"
 	overlay.Size = UDim2.fromScale(1, 1)
 	overlay.BackgroundColor3 = Color3.fromRGB(20, 26, 28)
 	overlay.BackgroundTransparency = 0.42
@@ -465,23 +458,22 @@ local function buildHUD()
 		return button
 	end
 	local cancel = action("Cancel", "Cancel", 74, 146, Paper.OFF_TAG)
-	local confirmColor = Paper.RED_TAG
-	local confirm = action("Confirm", "Yes, rebirth", 120, 16, confirmColor)
+	local confirmColor = Paper.GREEN_TAG
+	local confirm = action("Confirm", "Move in", 120, 16, confirmColor)
+	local moveButton = GoalPanel.Build(screenGui)
 	local pending = false
 	local function update()
-		local level = Rebirths.GetLevel(localPlayer)
+		local level = Buildings.GetLevel(localPlayer)
 		local isShack = level == 0
-		local nextStudio = Rebirths.GetNext(level)
-		local affordable = nextStudio ~= nil and cashBalance >= nextStudio.cost
-		if nextStudio then
-			rebirth.Text = `{nextStudio.button}: {Paper.Money(nextStudio.cost)}`
-			message.Text = `<b>Rebirth into {nextStudio.name}?</b>\n\n{nextStudio.reward}\n\nIt takes {Paper.Money(nextStudio.cost)}. Your cash, hardware, and games start over. {nextStudio.resets} This can’t be undone.`
+		local nextBuilding = Buildings.GetNext(level)
+		local isReady = nextBuilding ~= nil and cashBalance >= nextBuilding.cost and not Buildings.GetNextGoal(localPlayer)
+		if nextBuilding then
+			message.Text = `<b>Move into {nextBuilding.title}?</b>\n\n{nextBuilding.reward}\n\nIt costs {Paper.Money(nextBuilding.cost)}. Your games, team, and hardware come with you. Your hardware arrives in boxes, and your server needs plugging in again.`
 		end
 		card.Visible = isShack
 		cashSheet.holder.Visible = isShack
 		OfficeHud.SetVisible(not isShack)
-		OfficeHud.SetRebirth(if nextStudio then rebirth.Text else nil, affordable)
-		local height = 184
+		local height = 148
 		if studioSaveWarning then
 			local temporary = localPlayer:GetAttribute(Config.ATTR_TEMPORARY_SAVE) == true
 			studioSaveWarning.Visible = temporary
@@ -490,24 +482,28 @@ local function buildHUD()
 			end
 		end
 		card.Size = UDim2.fromOffset(224, height)
-		confirm.Interactable = affordable and not pending
-		confirm.BackgroundColor3 = if affordable then confirmColor else Paper.OFF_TAG
+		GoalPanel.SetCash(cashBalance)
+		GoalPanel.SetTop(if isShack then 18 + height else officeBoard.AbsoluteSize.Y)
+		confirm.Interactable = isReady and not pending
+		confirm.BackgroundColor3 = if isReady then confirmColor else Paper.OFF_TAG
 	end
-	refreshRebirth = update
+	refreshMove = update
+	officeBoard:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
 	update()
-	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(update)
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_BUILDING_LEVEL):Connect(update)
 	if studioSaveWarning then
 		localPlayer:GetAttributeChangedSignal(Config.ATTR_TEMPORARY_SAVE):Connect(update)
 	end
-	for _, button in { rebirth, officeRebirth } do
-		button.Activated:Connect(function()
-			local nextStudio = Rebirths.GetNext(Rebirths.GetLevel(localPlayer))
-			if nextStudio then
-				feedback.Text = if cashBalance >= nextStudio.cost then "" else `You need {Paper.Money(nextStudio.cost)}.`
-				overlay.Visible = true
-			end
-		end)
-	end
+	moveButton.Activated:Connect(function()
+		local nextBuilding, goal = Buildings.GetNext(Buildings.GetLevel(localPlayer)), Buildings.GetNextGoal(localPlayer)
+		if nextBuilding then
+			feedback.Text = if goal then `Finish this first: {goal.text}.`
+				elseif cashBalance < nextBuilding.cost then `You need {Paper.Money(nextBuilding.cost)}.`
+				else ""
+			update()
+			overlay.Visible = true
+		end
+	end)
 	local function close()
 		if not pending then
 			overlay.Visible = false
@@ -527,22 +523,22 @@ local function buildHUD()
 		feedback.Text = ""
 		update()
 		local ok, result = pcall(function(): Types.ActionResult
-			return Remotes.Get().RebirthStudio:InvokeServer(true)
+			return Remotes.Get().MoveUp:InvokeServer()
 		end)
 		pending = false
 		update()
 		if ok and result.ok then
 			close()
 		else
-			feedback.Text = if ok and result.error then result.error else "Couldn't rebirth. Try again."
+			feedback.Text = if ok and result.error then result.error else "Couldn't move. Try again."
 		end
 	end)
 end
 
 local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	cashBalance = snapshot.cash
-	if refreshRebirth then
-		refreshRebirth()
+	if refreshMove then
+		refreshMove()
 	end
 	if cashLabel then
 		cashLabel.Text = Paper.Money(snapshot.cash)

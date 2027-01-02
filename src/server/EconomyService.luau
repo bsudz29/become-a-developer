@@ -71,10 +71,6 @@ function EconomyService.CanAfford(player: Player, amount: number): boolean
 	return EconomyService.GetCash(player) >= amount
 end
 
-function EconomyService.ResetCash(player: Player)
-	setBalance(player, 0)
-end
-
 function EconomyService.AddCash(player: Player, amount: number)
 	if amount <= 0 then
 		return

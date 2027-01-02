@@ -252,12 +252,12 @@ end
 local function step(current: Session, dt: number)
 	local visit = current.visit
 	if visit and not visit.plot.Parent then
-		stop(true) -- the owner left or rebirthed
+		stop(true) -- the owner left or moved
 		return
 	end
 	local position = PlaytestTools.GetPosition(current.playtest)
 	if math.abs(position.X - 45) > 200 or math.abs(position.Z) > 200 or position.Y < -80 then
-		stop(false) -- Something else moved the player, such as a rebirth.
+		stop(false) -- Something else moved the player, such as a move.
 		return
 	end
 	local status, isBeaten = current.run.step(dt)

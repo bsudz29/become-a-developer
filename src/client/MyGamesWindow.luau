@@ -234,7 +234,8 @@ function MyGamesWindow.Build(parent: GuiObject, style: Style, actions: Actions):
 			panel.Size = UDim2.fromOffset(32 + count * CARD.X + (count - 1) * GAP, TOP + CARD.Y + 16)
 			fit()
 		end
-		total.Text = `All your games share {snapshot.totalCapacity} player slots. {snapshot.studioPlayers} in use, +{Paper.Money(snapshot.studioCashPerTick)} a second.`
+		total.Text = if count < 3 then `{snapshot.studioPlayers} of {snapshot.totalCapacity} player slots in use` -- a narrower window
+			else `All your games share {snapshot.totalCapacity} player slots. {snapshot.studioPlayers} in use, +{Paper.Money(snapshot.studioCashPerTick)} a second.`
 		for index, card in cards do
 			refreshCard(card, snapshot.games[index], snapshot)
 		end

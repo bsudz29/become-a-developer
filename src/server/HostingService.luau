@@ -13,7 +13,7 @@ local Launches = require(ReplicatedStorage.Shared.Launches)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Portfolio = require(ReplicatedStorage.Shared.Portfolio)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local Team = require(ReplicatedStorage.Shared.Team)
@@ -149,7 +149,7 @@ local function findGame(studio: Studio, id: any): GameState?
 	return nil
 end
 
--- False once the player has left or rebirthed, or the game was replaced. Timers check this before they finish.
+-- False once the player has left, or the game was replaced. Timers check this before they finish.
 local function isStillLive(player: Player, state: GameState): boolean
 	local studio = studioByUserId[player.UserId]
 	return studio ~= nil and table.find(studio.games, state) ~= nil
@@ -280,7 +280,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		hasPoweredComputer = studio.hasPoweredComputer,
 		gameId = state.id,
 		games = games,
-		gameSlots = Portfolio.GetSlots(Rebirths.GetLevel(player)),
+		gameSlots = Portfolio.GetSlots(Buildings.GetLevel(player)),
 		studioPlayers = studioPlayers,
 		studioQueued = studioQueued,
 		studioCashPerTick = studioCashPerTick,
@@ -435,14 +435,14 @@ end
 -- That game is lost, so the client asks first.
 local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replaceId: any, theme: any): Types.ActionResult
 	return runComputerAction(player, function(studio: Studio): Types.ActionResult
-		local level = Rebirths.GetLevel(player)
+		local level = Buildings.GetLevel(player)
 		local slots = Portfolio.GetSlots(level)
 		local replaced: GameState? = nil
 		if typeof(replaceId) == "number" then
 			replaced = findGame(studio, replaceId)
 			if not replaced then
 				return { ok = false, error = "That game isn't live anymore." }
-			elseif level < 1 then
+			elseif level < Buildings.GARAGE then
 				return { ok = false, error = "Your game is already published." }
 			elseif replaced.updateEndsAt then
 				return { ok = false, error = "Wait for its update to finish first." }
@@ -1055,12 +1055,6 @@ end
 function HostingService.StopPlayer(player: Player)
 	studioByUserId[player.UserId] = nil
 	actionInFlight[player.UserId] = nil
-end
-
-function HostingService.ResetProgress(player: Player)
-	local portfolio = SaveData.New().portfolio
-	portfolio.totalVisits = HostingService.GetTotalVisits(player) -- plaques are kept through a rebirth
-	HostingService.StartPlayer(player, portfolio)
 end
 
 function HostingService.Init()

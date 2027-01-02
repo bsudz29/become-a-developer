@@ -10,7 +10,7 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -439,7 +439,7 @@ local function buildTypeChoices()
 		choice.frame:Destroy()
 	end
 	table.clear(typeChoices)
-	for _, gameType in GameTypes.GetUnlocked(Rebirths.GetLevel(localPlayer)) do
+	for _, gameType in GameTypes.GetUnlocked(Buildings.GetLevel(localPlayer)) do
 		local frame = makeButton(newGame, `{gameType.name}Choice`, "", 14, PANEL, INK)
 		frame.AutoButtonColor = false
 		local picture = StagePictures.MakeViewport(frame)
@@ -554,7 +554,7 @@ local function buildNewGame(onPublish: (string, string, number?, string) -> bool
 		setMakingGame(false)
 	end)
 	buildTypeChoices()
-	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(buildTypeChoices)
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_BUILDING_LEVEL):Connect(buildTypeChoices)
 end
 
 function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
@@ -1052,6 +1052,9 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
 	launchButton.Text = if snapshot and isPublished then LaunchWindow.GetButtonText(snapshot) else "Launch"
+	local hasOffice = Buildings.GetLevel(localPlayer) >= Buildings.OFFICE
+	ordersButton.Visible = hasOffice
+	teamButton.Visible = hasOffice
 	setEnabled(ordersButton, powered, BLUE, Color3.new(1, 1, 1))
 	setEnabled(teamButton, snapshot ~= nil, BLUE, Color3.new(1, 1, 1))
 	setEnabled(gamesButton, isPublished and powered, HEADER, INK)

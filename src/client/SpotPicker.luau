@@ -325,7 +325,7 @@ function SpotPicker.IsOpen(): boolean
 	return session ~= nil
 end
 
--- Ends picking without going back to the PC, such as when the player rebirths.
+-- Ends picking without going back to the PC, such as when the player moves.
 function SpotPicker.Cancel()
 	close(nil, false)
 end

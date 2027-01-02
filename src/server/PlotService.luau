@@ -5,7 +5,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local TextFilter = require(script.Parent.TextFilter)
@@ -144,13 +144,13 @@ local function mountPlot(player: Player, plotId: string, marker: BasePart, clone
 	return record
 end
 
-local function assignPlot(player: Player, rebirthLevel: number): PlotRecord?
+local function assignPlot(player: Player, buildingLevel: number): PlotRecord?
 	local existing = plotsByUserId[player.UserId]
 	if existing then
 		return existing
 	end
 
-	local templateName = Rebirths.GetTemplate(rebirthLevel)
+	local templateName = Buildings.Get(buildingLevel).template
 	local template = ServerStorage:FindFirstChild(templateName)
 	if not template or not template:IsA("Model") or not template.Archivable then
 		if not warnedMissingTemplate then
@@ -187,12 +187,12 @@ local function releasePlot(player: Player)
 	end
 end
 
-function PlotService.StartPlayer(player: Player, rebirthLevel: number): PlotRecord?
-	local plot = assignPlot(player, rebirthLevel)
+function PlotService.StartPlayer(player: Player, buildingLevel: number): PlotRecord?
+	local plot = assignPlot(player, buildingLevel)
 	if not plot then
 		return nil
 	end
-	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, rebirthLevel)
+	player:SetAttribute(Config.ATTR_BUILDING_LEVEL, buildingLevel)
 	characterConnections[player] = player.CharacterAdded:Connect(function(character)
 		local plot = plotsByUserId[player.UserId]
 		if plot then
@@ -254,17 +254,17 @@ function PlotService.GetPlotByUserId(userId: number): PlotRecord?
 	return plotsByUserId[userId]
 end
 
--- Moves a player into the building for a rebirth level. Returns nil, with nothing changed, if it is missing.
-function PlotService.MoveTo(player: Player, rebirthLevel: number): PlotRecord?
+-- Moves a player into the building for a level. Returns nil, with nothing changed, if it is missing.
+function PlotService.MoveTo(player: Player, buildingLevel: number): PlotRecord?
 	local plot = plotsByUserId[player.UserId]
-	local template = ServerStorage:FindFirstChild(Rebirths.GetTemplate(rebirthLevel))
+	local template = ServerStorage:FindFirstChild(Buildings.Get(buildingLevel).template)
 	if not plot or not template or not template:IsA("Model") or not template.Archivable then
 		return nil
 	end
 	local building = template:Clone()
 	releasePlot(player)
 	local newPlot = mountPlot(player, plot.plotId, plot.marker, building)
-	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, rebirthLevel)
+	player:SetAttribute(Config.ATTR_BUILDING_LEVEL, buildingLevel)
 	return newPlot
 end
 

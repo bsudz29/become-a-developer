@@ -87,7 +87,7 @@ local function visit(sign: Model, kiosk: Types.Kiosk, gameId: number)
 		eventEndsAt = os.clock() + (result.eventSecondsLeft or 0),
 		onEnd = function(isClosed: boolean)
 			if isClosed then
-				notify(`{kiosk.ownerName}'s studio just closed.`)
+				notify(`{kiosk.ownerName}'s studio closed or moved.`)
 			else
 				showAfter(ownerUserId, kiosk.ownerName, played)
 			end

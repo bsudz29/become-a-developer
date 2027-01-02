@@ -539,12 +539,15 @@ function StoreService.StopPlayer(player: Player)
 	purchaseInFlight[player.UserId] = nil
 end
 
-function StoreService.ResetProgress(player: Player)
-	clearCarryVisual(player.UserId)
-	carriedItemByUserId[player.UserId] = nil
-	purchaseInFlight[player.UserId] = nil
-	ownedItemsByUserId[player.UserId] = {}
-	broadcastCarried(player)
+-- Packs the placed hardware for a move. It waits in the new building as boxes, with any parts still inside.
+-- Call after the old building, and every model in it, is gone.
+function StoreService.BoxUp(player: Player)
+	for _, owned in ownedItemsByUserId[player.UserId] or {} do
+		if owned.model then
+			owned.model = nil
+			owned.location = "Delivery"
+		end
+	end
 end
 
 function StoreService.Init()

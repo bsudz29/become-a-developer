@@ -1,6 +1,6 @@
 --!strict
 
--- Turns the shack's paper UI into the office's old game website look after the first rebirth.
+-- Turns the shack's paper UI into the old game website look once the player leaves the shack.
 -- The other controllers keep using Paper; this swaps their colors and fonts as they appear on screen.
 
 local Players = game:GetService("Players")
@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Paper = require(script.Parent.Paper)
 
 local OfficeSkin = {}
@@ -145,7 +145,7 @@ local function applySkin()
 	playerGui.ChildAdded:Connect(convertGui)
 end
 
--- A short "installing" window that covers the switch when the player rebirths.
+-- A short "installing" window that covers the switch when the player moves.
 local function showInstaller(message: string)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "StudioInstaller"
@@ -197,24 +197,24 @@ function OfficeSkin.Init()
 	end
 	initialized = true
 	local lastLevel: number? = nil -- nil until the save loads
-	if localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) ~= nil then
-		lastLevel = Rebirths.GetLevel(localPlayer)
+	if localPlayer:GetAttribute(Config.ATTR_BUILDING_LEVEL) ~= nil then
+		lastLevel = Buildings.GetLevel(localPlayer)
 	end
 	local function update()
-		local level = Rebirths.GetLevel(localPlayer)
-		if level >= 1 then
-			-- Going up means the player rebirthed just now, instead of loading into the building.
+		local level = Buildings.GetLevel(localPlayer)
+		if level >= Buildings.GARAGE then
+			-- Going up means the player moved just now, instead of loading into the building.
 			if lastLevel and lastLevel < level then
-				showInstaller(if level == 1 then "New office, new computers. Installing..." else "Bigger studio, new computers. Installing...")
+				showInstaller(`New {string.lower(Buildings.Get(level).name)}, new computer. Installing...`)
 			end
 			applySkin()
 		end
-		if localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) ~= nil then
+		if localPlayer:GetAttribute(Config.ATTR_BUILDING_LEVEL) ~= nil then
 			lastLevel = level
 		end
 	end
 	update()
-	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(update)
+	localPlayer:GetAttributeChangedSignal(Config.ATTR_BUILDING_LEVEL):Connect(update)
 end
 
 return OfficeSkin

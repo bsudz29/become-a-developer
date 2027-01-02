@@ -57,7 +57,7 @@ local function refresh(player: Player)
 			light(descendant, earned)
 		end
 	end
-	-- Not when they first join, or after a rebirth hangs the same plaques in the office.
+	-- Not when they first join, or after a move hangs the same plaques in a new building.
 	if last and earned > last.earned then
 		Remotes.Get().PlaqueEarned:FireClient(player, Visits.MILESTONES[earned])
 	end

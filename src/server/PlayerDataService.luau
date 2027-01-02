@@ -5,9 +5,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
+local GoalService = require(script.Parent.GoalService)
 local HostingService = require(script.Parent.HostingService)
 local KioskService = require(script.Parent.KioskService)
 local OrderService = require(script.Parent.OrderService)
@@ -48,9 +49,10 @@ local function capture(player: Player): SaveData.Profile?
 	local items, layout = StoreService.GetSaveLayout(player, plot)
 	local profile = SaveData.New()
 	profile.cash = EconomyService.GetCash(player)
-	profile.rebirthLevel = Rebirths.GetLevel(player)
+	profile.buildingLevel = Buildings.GetLevel(player)
 	profile.portfolio = HostingService.GetSavePortfolio(player)
 	profile.team = table.clone(TeamService.Get(player))
+	profile.goals = GoalService.GetSave(player)
 	profile.items = items
 	profile.layout = layout
 	profile.cables = WiringService.GetSaveCables(player)
@@ -61,6 +63,7 @@ local function teardown(player: Player)
 	KioskService.StopPlayer(player)
 	PlaqueService.StopPlayer(player)
 	OrderService.StopPlayer(player)
+	GoalService.StopPlayer(player)
 	HostingService.StopPlayer(player)
 	TeamService.StopPlayer(player)
 	BuildService.StopPlayer(player)
@@ -130,7 +133,7 @@ function PlayerDataService.StopPlayer(player: Player)
 end
 
 local function restore(player: Player, profile: SaveData.Profile): boolean
-	local plot = PlotService.StartPlayer(player, profile.rebirthLevel)
+	local plot = PlotService.StartPlayer(player, profile.buildingLevel)
 	if not plot then
 		return false
 	end
@@ -141,6 +144,7 @@ local function restore(player: Player, profile: SaveData.Profile): boolean
 	BuildService.StartPlayer(player)
 	KioskService.StartPlayer(player)
 	TeamService.StartPlayer(player, profile.team)
+	GoalService.StartPlayer(player, profile.goals)
 	HostingService.StartPlayer(player, profile.portfolio)
 	OrderService.StartPlayer(player)
 	return true

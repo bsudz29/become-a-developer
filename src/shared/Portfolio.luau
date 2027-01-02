@@ -4,11 +4,11 @@
 
 local Portfolio = {}
 
-local SLOTS: { [number]: number } = { [0] = 1, [1] = 3, [2] = 4 } -- by rebirth level
+local SLOTS: { [number]: number } = { [0] = 1, [1] = 2, [2] = 3, [3] = 4 } -- by building level
 
 -- How many games a studio can have live at once.
-function Portfolio.GetSlots(rebirthLevel: number): number
-	return SLOTS[rebirthLevel] or SLOTS[0]
+function Portfolio.GetSlots(buildingLevel: number): number
+	return SLOTS[buildingLevel] or SLOTS[0]
 end
 
 -- Splits the studio's player slots between its games. `wanted` is how many players want each one.

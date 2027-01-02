@@ -18,7 +18,7 @@ export type GameType = {
 	summary: string,
 	defaultTitle: string,
 	baseName: string, -- what the game has before any updates
-	unlockLevel: number, -- rebirth level needed to make one
+	unlockLevel: number, -- building level needed to make one
 	cashPerPlayer: number,
 	demand: number, -- players who want to join before any updates, on top of Config.BASE_DEMAND
 	costMultiplier: number, -- applied to Config.UPDATE_COSTS
@@ -133,7 +133,7 @@ local GAME_TYPES: { GameType } = {
 		summary = "Collect coins and sell them.",
 		defaultTitle = "Untitled Simulator",
 		baseName = "Meadow",
-		unlockLevel = 1,
+		unlockLevel = 2,
 		cashPerPlayer = 4,
 		demand = 4,
 		costMultiplier = 3,
@@ -228,7 +228,7 @@ local GAME_TYPES: { GameType } = {
 		summary = "Buy machines, earn cash, buy more.",
 		defaultTitle = "Untitled Tycoon",
 		baseName = "Starter Factory",
-		unlockLevel = 2,
+		unlockLevel = 3,
 		cashPerPlayer = 7,
 		demand = 8,
 		costMultiplier = 8,
@@ -343,15 +343,15 @@ function GameTypes.Get(id: any): GameType
 	return typesById[id] or typesById[DEFAULT_TYPE]
 end
 
-function GameTypes.IsUnlocked(id: any, rebirthLevel: number): boolean
+function GameTypes.IsUnlocked(id: any, buildingLevel: number): boolean
 	local gameType = typesById[id]
-	return gameType ~= nil and rebirthLevel >= gameType.unlockLevel
+	return gameType ~= nil and buildingLevel >= gameType.unlockLevel
 end
 
-function GameTypes.GetUnlocked(rebirthLevel: number): { GameType }
+function GameTypes.GetUnlocked(buildingLevel: number): { GameType }
 	local unlocked: { GameType } = {}
 	for _, gameType in GAME_TYPES do
-		if rebirthLevel >= gameType.unlockLevel then
+		if buildingLevel >= gameType.unlockLevel then
 			table.insert(unlocked, gameType)
 		end
 	end

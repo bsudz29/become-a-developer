@@ -79,7 +79,7 @@ local function refresh(owner: Player)
 	end
 	local sign = signs[owner]
 	if sign and sign.plot ~= plot.model then
-		removeSign(owner) -- the studio was replaced by a rebirth
+		removeSign(owner) -- the player moved to a new building
 		sign = nil
 	end
 	local key = HttpService:JSONEncode({ games = games, selectedId = selectedId })

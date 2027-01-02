@@ -8,7 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local HardwareProducts = require(ReplicatedStorage.Shared.HardwareProducts)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -56,7 +56,7 @@ local function handleOrder(player: Player, orderId: any, cart: any): Types.Actio
 	if not ownedItems then
 		return { ok = false, error = "Wait for your plot to load." }
 	end
-	if Rebirths.GetLevel(player) < 1 then
+	if Buildings.GetLevel(player) < Buildings.OFFICE then
 		return { ok = false, error = "Orders unlock with the office." }
 	end
 	if typeof(orderId) ~= "number" or orderId % 1 ~= 0 or orderId < 1 then
