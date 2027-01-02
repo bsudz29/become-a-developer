@@ -551,7 +551,8 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	end
 	OfficeHud.Update(snapshot)
 	if viralBadge then
-		viralBadge.Visible = snapshot.isViral
+		viralBadge.Text = if snapshot.hypeSecondsLeft then "Hype" else "Viral"
+		viralBadge.Visible = snapshot.isViral or snapshot.hypeSecondsLeft ~= nil
 	end
 	if computerPromptLabel then
 		if snapshot.hasPublishedGame then

@@ -205,7 +205,9 @@ function OfficeHud.Update(snapshot: Types.HostingSnapshot)
 	if snapshot.hasPublishedGame and snapshot.queuedPlayers > 0 then
 		status ..= `, {snapshot.queuedPlayers} in line`
 	end
-	if snapshot.isViral then
+	if snapshot.hypeSecondsLeft then
+		status ..= ", Launch Hype!"
+	elseif snapshot.isViral then
 		status ..= ", going viral!"
 	end
 	infoLabel.Text = `+{Paper.Money(snapshot.cashPerTick)} a second\n{status}`

@@ -18,6 +18,8 @@ export type Playtest = {
 	walkSpeed: number,
 }
 export type Run = {
+	goal: string, -- what earns the reward, worded to fit before "for Launch Hype"
+	isGoalMet: () -> boolean,
 	restart: () -> (),
 	step: (number) -> (string, boolean), -- returns the status text and whether the game is beaten
 }

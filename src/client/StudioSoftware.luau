@@ -117,7 +117,7 @@ local activePanel: PanelName = "Toolbox"
 local shownPicks = "?"
 local logCount = 0
 local lastFullLog = -math.huge
-local lastSeen: { version: number, online: number, full: boolean, viral: boolean, buildingId: string? }? = nil
+local lastSeen: { version: number, online: number, full: boolean, viral: boolean, hyped: boolean, buildingId: string? }? = nil
 
 local function makeFrame(parent: Instance, name: string, color: Color3): Frame
 	local frame = Instance.new("Frame")
@@ -679,6 +679,7 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 		online = snapshot.onlineServers,
 		full = isFull,
 		viral = snapshot.isViral,
+		hyped = snapshot.hypeSecondsLeft ~= nil,
 		buildingId = snapshot.buildingId,
 	}
 	if not before then
@@ -704,6 +705,9 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 	end
 	if snapshot.isViral and not before.viral then
 		addLog("Your game is going viral!", BLUE)
+	end
+	if snapshot.hypeSecondsLeft and not before.hyped then
+		addLog(`Launch Hype started, {math.ceil(snapshot.hypeSecondsLeft)}s of extra players and cash`, BLUE)
 	end
 end
 
@@ -758,7 +762,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	local cost = Paper.Money(snapshot.updateCost)
 	toolboxHeader.Text = `Toolbox: next update, {cost}`
-	local task = if building then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s`
+	local task = if building then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s, or beat your game`
 		elseif needsRam then `This PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} for the next update.`
 		elseif not canAfford then `The next update costs {cost}.`
 		else "Pick one to add to your game."

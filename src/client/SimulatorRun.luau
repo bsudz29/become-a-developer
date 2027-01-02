@@ -27,6 +27,7 @@ local SELL_RADIUS = 4.2
 local GATE_PRICES = { [2] = 25, [3] = 150 }
 local GOLEM_HEALTH = 30
 local GOLEM_COINS = 500
+local GOAL_COINS = 20 -- two full starter bags
 local FLAT = Vector3.new(1, 0, 1)
 
 local function makeSign(parent: BasePart, height: number, width: number): TextLabel
@@ -62,6 +63,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local openZones: { [number]: boolean } = {}
 	local gateSigns: { [number]: TextLabel } = {}
 	local bagCount, bagValue, coins = 0, 0, 0
+	local totalSold = 0 -- unlike coins, never goes down when a zone is bought
 	local golemHealth = GOLEM_HEALTH
 	local golemShakesUntil = 0
 	local isBeaten = false
@@ -160,6 +162,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 
 	local function restart()
 		bagCount, bagValue, coins = 0, 0, 0
+		totalSold = 0
 		golemHealth = GOLEM_HEALTH
 		isBeaten = false
 		showHint("Click the coins, then sell them", 5)
@@ -256,6 +259,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		then
 			local earned = bagValue * sellMultiplier
 			coins += earned
+			totalSold += earned
 			bagCount, bagValue = 0, 0
 			popup(`Sold for {earned}`, SimulatorWorld.SELL_SPOT + Vector3.new(0, 5, 0), Color3.fromRGB(120, 236, 140))
 		end
@@ -298,5 +302,12 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		return `Bag {bagCount} / {bagSize}  •  {coins} coins`, isBeaten
 	end
 
-	return { restart = restart, step = step }
+	return {
+		goal = `Sell {GOAL_COINS} coins`,
+		isGoalMet = function(): boolean
+			return totalSold >= GOAL_COINS
+		end,
+		restart = restart,
+		step = step,
+	}
 end

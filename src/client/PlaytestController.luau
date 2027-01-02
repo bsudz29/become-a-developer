@@ -1,7 +1,8 @@
 --!strict
 
 -- Lets players try their own game. Its world exists only on their screen, high above their plot,
--- and gives no reward, so the server has nothing to check. Hosting keeps running meanwhile.
+-- while hosting keeps running. Beating it once per run asks the server for Launch Hype, which also
+-- finishes the update being built.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Types = require(ReplicatedStorage.Shared.Types)
 local ObbyRun = require(script.Parent.ObbyRun)
 local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
@@ -21,6 +23,9 @@ type Session = {
 	run: PlaytestTools.Run,
 	returnCFrame: CFrame,
 	connections: { RBXScriptConnection },
+	attempt: number, -- goes up on every restart
+	hasClaimed: boolean, -- this attempt already asked for its reward
+	finishedUpdate: boolean,
 }
 
 -- How to play each game type. Each builds its world in the playtest's folder.
@@ -38,10 +43,12 @@ local PlaytestController = {}
 local localPlayer = Players.LocalPlayer
 local session: Session? = nil
 local starting = false
+local hosting: Types.HostingSnapshot? = nil
 
 local gui: ScreenGui? = nil
 local titleLabel: TextLabel? = nil
 local statusLabel: TextLabel? = nil
+local rewardLabel: TextLabel? = nil
 local againButton: TextButton? = nil
 
 local function getParts(): (Model?, BasePart?, Humanoid?)
@@ -70,7 +77,47 @@ local function startRun(current: Session)
 	if againButton then
 		againButton.Text = "Restart"
 	end
+	current.attempt += 1
+	current.hasClaimed = false
+	current.finishedUpdate = false
+	Remotes.Get().StartPlaytest:FireServer()
 	current.run.restart()
+end
+
+local function claimReward(current: Session)
+	current.hasClaimed = true
+	local attempt = current.attempt
+	task.spawn(function()
+		local ok, result = pcall(function(): Types.PlaytestResult
+			return Remotes.Get().FinishPlaytest:InvokeServer()
+		end)
+		if ok and result.ok and current.attempt == attempt then
+			current.finishedUpdate = result.finishedUpdate == true
+		end
+	end)
+end
+
+local function getRewardText(current: Session): (string, Color3)
+	local snapshot = hosting
+	if not snapshot then
+		return "", INK_TEXT
+	end
+	local hypeLeft = snapshot.hypeSecondsLeft
+	if current.finishedUpdate then
+		return if hypeLeft then "Update is live, with Launch Hype!" else "Your update is live!", Paper.GREEN
+	elseif snapshot.buildingId and not current.hasClaimed then
+		return `{current.run.goal} to finish your update`, INK_TEXT
+	elseif hypeLeft then
+		local bonus = math.round((Config.HYPE_CASH_MULTIPLIER - 1) * 100)
+		return `Launch Hype! +{bonus}% cash, {math.ceil(hypeLeft)}s`, Paper.GREEN
+	elseif snapshot.onlineServers == 0 then
+		return "Launch Hype needs a server online", Paper.RED
+	elseif snapshot.hypeReadyIn > 0 then
+		return `Launch Hype is back in {math.ceil(snapshot.hypeReadyIn)}s`, Paper.MUTED
+	elseif current.hasClaimed then
+		return "Play again for Launch Hype", INK_TEXT
+	end
+	return `{current.run.goal} for Launch Hype`, INK_TEXT
 end
 
 local function stop(goBack: boolean)
@@ -107,6 +154,12 @@ local function step(current: Session, dt: number)
 	end
 	if againButton then
 		againButton.Text = if isBeaten then "Play again" else "Restart"
+	end
+	if not current.hasClaimed and current.run.isGoalMet() then
+		claimReward(current)
+	end
+	if rewardLabel then
+		rewardLabel.Text, rewardLabel.TextColor3 = getRewardText(current)
 	end
 end
 
@@ -147,6 +200,9 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 		run = RUNS[gameType](playtest),
 		returnCFrame = character:GetPivot(),
 		connections = {},
+		attempt = 0,
+		hasClaimed = false,
+		finishedUpdate = false,
 	}
 	session = current
 	table.insert(current.connections, humanoid.Died:Connect(function()
@@ -187,7 +243,7 @@ end
 
 local function makeButton(parent: Instance, text: string, color: Color3, x: number, onClick: () -> ()): TextButton
 	local button = Instance.new("TextButton")
-	button.Position = UDim2.new(x, if x == 0 then 10 else 4, 0, 56)
+	button.Position = UDim2.new(x, if x == 0 then 10 else 4, 0, 78)
 	button.Size = UDim2.new(0.5, -14, 0, 40)
 	button.BackgroundColor3 = color
 	button.BorderSizePixel = 0
@@ -213,13 +269,14 @@ function PlaytestController.Init()
 	card.Name = "Card"
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	card.Position = UDim2.new(0.5, 0, 0, 14)
-	card.Size = UDim2.fromOffset(270, 106)
+	card.Size = UDim2.fromOffset(290, 128)
 	Paper.StylePanel(card, Paper.CARD)
 	Paper.Tape(card, UDim2.fromScale(0.5, 0), 1.5, 90)
 	card.Parent = screenGui
 
 	titleLabel = makeLabel(card, 8, 22, Paper.MARKER, 18)
 	statusLabel = makeLabel(card, 30, 22, Paper.HAND, 20)
+	rewardLabel = makeLabel(card, 52, 22, Paper.HAND, 18)
 	againButton = makeButton(card, "Restart", GREEN_BTN, 0, function()
 		if session then
 			startRun(session)
@@ -231,6 +288,10 @@ function PlaytestController.Init()
 
 	screenGui.Parent = localPlayer:WaitForChild("PlayerGui")
 	gui = screenGui
+
+	Remotes.Get().HostingStateUpdated.OnClientEvent:Connect(function(snapshot: Types.HostingSnapshot)
+		hosting = snapshot
+	end)
 end
 
 return PlaytestController

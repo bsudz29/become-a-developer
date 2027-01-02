@@ -67,6 +67,14 @@ local Config = {
 	VIRAL_COOLDOWN_SECONDS = 25,
 	VIRAL_DEMAND_MULTIPLIER = 2.5,
 	MAX_QUEUED_PLAYERS = 24,
+
+	-- Launch Hype: the reward for beating your own game (placeholder numbers)
+	HYPE_SECONDS = 30,
+	HYPE_COOLDOWN_SECONDS = 90, -- counted from when the hype starts
+	HYPE_CASH_MULTIPLIER = 1.5, -- so it still pays when servers are full
+	HYPE_DEMAND_MULTIPLIER = 2,
+	PLAYTEST_MIN_SECONDS = 1.5, -- the shortest obby takes about 2 seconds at a sprint
+
 	STATUS_INDICATOR_MAX_DISTANCE = 32,
 
 	-- Interactive computer monitor: publish, updates, and slower-paced update curve

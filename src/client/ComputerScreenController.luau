@@ -115,11 +115,17 @@ local function getHostingHealth(snapshot: Types.HostingSnapshot): (string, strin
 	if snapshot.onlineServers == 0 then
 		return "No servers online", "A server needs power and an Ethernet path to your PC.", Paper.RED
 	end
+	if snapshot.hypeSecondsLeft then
+		return "Launch Hype is on", `More players, and they pay extra for {math.ceil(snapshot.hypeSecondsLeft)}s.`, Paper.GREEN
+	end
 	if snapshot.queuedPlayers > 0 and snapshot.activePlayers >= snapshot.totalCapacity then
 		return "Servers are full", "Add another one to let the line in.", Paper.RED
 	end
 	if not snapshot.hasPublishedGame then
 		return "Ready to publish", "Name your game and publish it.", Paper.MUTED
+	end
+	if snapshot.hypeReadyIn <= 0 then
+		return "All good", "Beat your own game for Launch Hype.", Paper.GREEN
 	end
 	return "All good", "Your game is online.", Paper.GREEN
 end

@@ -147,5 +147,12 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		return getStatus(position.X), finishedIn ~= nil
 	end
 
-	return { restart = restart, step = step }
+	return {
+		goal = "Reach the finish",
+		isGoalMet = function(): boolean
+			return finishedIn ~= nil
+		end,
+		restart = restart,
+		step = step,
+	}
 end

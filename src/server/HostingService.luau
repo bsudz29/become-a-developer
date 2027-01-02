@@ -32,6 +32,9 @@ type PlayerHostingState = {
 	lastCashPerTick: number,
 	updateEndsAt: number?, -- os.clock() time; the update is already paid for
 	buildingId: string?,
+	playtestStartedAt: number?,
+	hypeEndsAt: number,
+	hypeReadyAt: number,
 }
 
 local HostingService = {}
@@ -58,6 +61,8 @@ local function newState(): PlayerHostingState
 		viralEndsAt = 0,
 		nextViralAllowedAt = 0,
 		lastCashPerTick = 0,
+		hypeEndsAt = 0,
+		hypeReadyAt = 0,
 	}
 end
 
@@ -72,6 +77,15 @@ local function getCashPerPlayer(state: PlayerHostingState): number
 	local _, updateBonus = GameTypes.GetBonuses(state.picks)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
 	return GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + upgradeBonus
+end
+
+local function isHyped(state: PlayerHostingState): boolean
+	return os.clock() < state.hypeEndsAt
+end
+
+local function getPayout(state: PlayerHostingState): number
+	local payout = state.activePlayers * getCashPerPlayer(state)
+	return if isHyped(state) then math.floor(payout * Config.HYPE_CASH_MULTIPLIER) else payout
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -140,6 +154,8 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		maxVersion = BuildService.GetPcStats(player).maxVersion,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		buildingId = state.buildingId,
+		hypeSecondsLeft = if isHyped(state) then state.hypeEndsAt - os.clock() else nil,
+		hypeReadyIn = math.max(0, state.hypeReadyAt - os.clock()),
 	}
 end
 
@@ -184,7 +200,7 @@ local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
 		state.queuedPlayers -= admitted
 	end
 
-	state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
+	state.lastCashPerTick = getPayout(state)
 	broadcast(player)
 end
 
@@ -271,9 +287,10 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 	end)
 end
 
-local function finishUpdate(player: Player, state: PlayerHostingState)
-	if hostingByUserId[player.UserId] ~= state then
-		return -- The player left or rebirthed while it was building.
+local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: number)
+	-- The player left, rebirthed, or already finished this update by beating their game.
+	if hostingByUserId[player.UserId] ~= state or state.updateEndsAt ~= endsAt then
+		return
 	end
 	if state.buildingId then
 		table.insert(state.picks, state.buildingId)
@@ -318,11 +335,55 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 		end
 
 		state.buildingId = featureId
-		state.updateEndsAt = os.clock() + pc.updateSeconds
-		task.delay(pc.updateSeconds, finishUpdate, player, state)
+		local endsAt = os.clock() + pc.updateSeconds
+		state.updateEndsAt = endsAt
+		task.delay(pc.updateSeconds, finishUpdate, player, state, endsAt)
 		broadcast(player)
 		return { ok = true }
 	end)
+end
+
+local function handleStartPlaytest(player: Player)
+	local state = hostingByUserId[player.UserId]
+	if state and state.hasPublishedGame then
+		state.playtestStartedAt = os.clock()
+	end
+end
+
+-- Playtests run on the client, so the server can't see the run itself. It checks that the player is up
+-- at their game and took a believable time; the cooldown limits what a cheater could gain.
+local function handleFinishPlaytest(player: Player): Types.PlaytestResult
+	local state = hostingByUserId[player.UserId]
+	local startedAt = if state then state.playtestStartedAt else nil
+	if not state or not startedAt then
+		return { ok = false, error = "Start a playtest first." }
+	end
+	state.playtestStartedAt = nil
+	local now = os.clock()
+	local plot = PlotService.GetPlot(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if now - startedAt < Config.PLAYTEST_MIN_SECONDS
+		or not plot
+		or not (root and root:IsA("BasePart"))
+		or root.Position.Y - plot.model:GetPivot().Position.Y < Config.PLAYTEST_HEIGHT / 2
+	then
+		return { ok = false, error = "That run didn't count. Try again." }
+	end
+
+	-- Without a server online nobody could join, so the hype waits instead of being wasted.
+	if now >= state.hypeReadyAt and state.onlineServers > 0 then
+		state.hypeEndsAt = now + Config.HYPE_SECONDS
+		state.hypeReadyAt = now + Config.HYPE_COOLDOWN_SECONDS
+		state.lastCashPerTick = getPayout(state)
+	end
+	local endsAt = state.updateEndsAt
+	if endsAt then
+		finishUpdate(player, state, endsAt)
+	else
+		broadcast(player)
+	end
+	return { ok = true, finishedUpdate = endsAt ~= nil }
 end
 
 local function stepPlayer(player: Player, now: number)
@@ -346,14 +407,17 @@ local function stepPlayer(player: Player, now: number)
 
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
 		+ GameTypes.Get(state.gameType).demand + updateBonus + BuildService.GetPcStats(player).demand
-	local targetDemand = if state.isViral
-		then math.ceil(baseDemand * Config.VIRAL_DEMAND_MULTIPLIER)
-		else baseDemand
+	local hyped = isHyped(state)
+	local demandMultiplier = math.max(
+		if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1,
+		if hyped then Config.HYPE_DEMAND_MULTIPLIER else 1
+	)
+	local targetDemand = math.ceil(baseDemand * demandMultiplier)
 
 	-- Drift total interest (active + queued) toward target demand
 	local currentTotal = state.activePlayers + state.queuedPlayers
 	if currentTotal < targetDemand then
-		local arrivals = math.min(if state.isViral then 3 else 1, targetDemand - currentTotal)
+		local arrivals = math.min(if state.isViral or hyped then 3 else 1, targetDemand - currentTotal)
 		state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, state.queuedPlayers + arrivals)
 	elseif currentTotal > targetDemand then
 		if state.queuedPlayers > 0 then
@@ -371,7 +435,7 @@ local function stepPlayer(player: Player, now: number)
 		state.queuedPlayers -= admitted
 	end
 
-	local payout = state.activePlayers * getCashPerPlayer(state)
+	local payout = getPayout(state)
 	state.lastCashPerTick = payout
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)
@@ -440,6 +504,8 @@ function HostingService.Init()
 	local remotes = Remotes.Get()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
+	remotes.StartPlaytest.OnServerEvent:Connect(handleStartPlaytest)
+	remotes.FinishPlaytest.OnServerInvoke = handleFinishPlaytest
 	remotes.GetHostingState.OnServerInvoke = function(player: Player): Types.HostingSnapshot
 		return HostingService.GetSnapshot(player)
 	end

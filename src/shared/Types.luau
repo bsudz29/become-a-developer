@@ -41,6 +41,12 @@ export type ActionResult = {
 	error: string?,
 }
 
+export type PlaytestResult = {
+	ok: boolean,
+	error: string?,
+	finishedUpdate: boolean?, -- the update being built went live early
+}
+
 export type HostingSnapshot = {
 	cash: number,
 	hasPublishedGame: boolean,
@@ -61,6 +67,8 @@ export type HostingSnapshot = {
 	maxVersion: number, -- highest version the PC's RAM can build
 	updateSecondsLeft: number?, -- set while an update is being built
 	buildingId: string?, -- the update being built
+	hypeSecondsLeft: number?, -- set while Launch Hype is on
+	hypeReadyIn: number, -- seconds until beating the game can start Launch Hype again; 0 when ready
 }
 
 export type CarriedItemSnapshot = {
