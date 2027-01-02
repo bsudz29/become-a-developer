@@ -8,7 +8,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Trending Themes](#trending-themes)
 - [Dev PC upgrade effects](#dev-pc-upgrade-effects)
 - [Placement choice](#placement-choice)
-- [Optional Dev Sprint plan](#optional-dev-sprint-plan)
+- [Dev Sprint](#dev-sprint)
 - [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
@@ -97,13 +97,12 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Layout:** `layout` (update ID to spot ID) travels beside `picks` in the snapshot and the save. Everything that builds or plays a game takes both, so the preview, other players, hazards, gates, and finish check all match.
 - **Islands:** Each zone has its own frame from `SimulatorWorld.GetZoneFrame`, starting where its bridge ends. Place things in a zone with `inZone`, never with world positions.
 
-## Optional Dev Sprint Plan
+## Dev Sprint
 
-- Show **Dev Sprint** beside the update countdown on both PC layouts while an Obby or Simulator update is building. Keep the countdown running when the player skips, opens, or closes the sprint.
-- Offer two quick ways to complete a sprint. **Logic blocks:** snap two or three Scratch-style blocks into order, such as `[Touch Pad] → [Add 10 Coins]`. Support tap-to-select and tap-to-place. **Key burst:** follow a short displayed sequence with keys or matching on-screen buttons.
-- Suggested starting balance is one successful sprint per update that removes **30% of the time remaining**. Use the countdown already adjusted by the installed CPU and broadcast the new time immediately on success.
-- Associate the challenge and reward with the player's active update on the server. Validate the submitted sequence and claim the sprint atomically. Reschedule `HostingService.finishUpdate` for the new deadline and preserve its stale-timer check so the update releases once if a sprint, obby finish, or countdown completion overlaps.
-- Playtest both inputs on desktop and touch, plus skipping, closing the PC mid-sprint, and completing the update before a sprint submission arrives.
+- **Challenges:** `src/shared/DevSprints.luau` makes one for each update, half logic blocks and half key bursts. Every update has its own little script there; one without a script always gets keys. A script's goal must make the order clear, because only one order counts.
+- **Reward:** `FinishSprint(sprintId, answer)` checks the answer on the server and removes `Config.SPRINT_TIME_CUT` of the time left, once per update. The ID stops a late answer counting for the next update.
+- **Timers:** `startCountdown` in `HostingService` replaces the running countdown. `finishUpdate` ignores any timer that doesn't match the latest end time, so an update goes live only once.
+- **Window:** `DevSprintWindow` is shared by both PCs, each with its own colors and fonts. It closes itself if the update goes live first.
 
 ## In-Game Loop Toggles Plan
 
