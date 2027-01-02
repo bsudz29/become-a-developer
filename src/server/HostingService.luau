@@ -7,6 +7,7 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
@@ -25,6 +26,7 @@ type PlayerHostingState = {
 	theme: string,
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
 	picks: GameTypes.Picks,
+	layout: Placements.Layout,
 	upgradeLevel: number, -- starts at 1
 	activePlayers: number,
 	queuedPlayers: number,
@@ -36,6 +38,7 @@ type PlayerHostingState = {
 	lastCashPerTick: number,
 	updateEndsAt: number?, -- os.clock() time; the update is already paid for
 	buildingId: string?,
+	buildingSpotId: string?,
 	playtestStartedAt: number?,
 	playtestPicks: GameTypes.Picks, -- the updates in the course being run
 	hypeEndsAt: number,
@@ -57,6 +60,7 @@ local function newState(): PlayerHostingState
 		theme = Themes.DEFAULT,
 		version = 0,
 		picks = {},
+		layout = {},
 		upgradeLevel = 1,
 		activePlayers = 0,
 		queuedPlayers = 0,
@@ -149,6 +153,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		theme = state.theme,
 		version = state.version,
 		picks = state.picks,
+		layout = state.layout,
 		upgradeLevel = state.upgradeLevel,
 		updateCost = getUpdateCost(state),
 		activePlayers = state.activePlayers,
@@ -277,6 +282,7 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 		state.theme = Themes.Get(theme).id
 		state.version = 1
 		state.picks = {}
+		state.layout = {}
 		state.upgradeLevel = 1
 		state.nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS
 		-- Seed initial demand so players immediately see NPCs arriving/queueing
@@ -303,9 +309,11 @@ local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: n
 	end
 	if state.buildingId then
 		table.insert(state.picks, state.buildingId)
+		state.layout[state.buildingId] = state.buildingSpotId
 	end
 	state.updateEndsAt = nil
 	state.buildingId = nil
+	state.buildingSpotId = nil
 	state.version += 1
 	-- Updates draw a small burst of new players immediately
 	local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
@@ -321,7 +329,8 @@ local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: n
 	end
 end
 
-local function handleReleaseUpdate(player: Player, featureId: any): Types.ActionResult
+-- `spotId` is for updates with a choice of spots; see Placements.
+local function handleReleaseUpdate(player: Player, featureId: any, spotId: any): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
 		if not state.hasPublishedGame then
 			return { ok = false, error = "Publish your game first." }
@@ -332,6 +341,10 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 		end
 		if typeof(featureId) ~= "string" or not GameTypes.IsOffered(state.gameType, state.picks, featureId) then
 			return { ok = false, error = "Choose one of the updates on offer." }
+		end
+		local spotAllowed, chosenSpotId = Placements.Choose(state.picks, state.layout, featureId, spotId)
+		if not spotAllowed then
+			return { ok = false, error = "That spot is taken. Choose another." }
 		end
 		local pc = BuildService.GetPcStats(player)
 		if state.version + 1 > pc.maxVersion then
@@ -344,6 +357,7 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 		end
 
 		state.buildingId = featureId
+		state.buildingSpotId = chosenSpotId
 		local endsAt = os.clock() + pc.updateSeconds
 		state.updateEndsAt = endsAt
 		task.delay(pc.updateSeconds, finishUpdate, player, state, endsAt)
@@ -383,7 +397,7 @@ local function handleStartPlaytest(player: Player, updateCount: any)
 	end
 end
 
-local function isAtFinish(player: Player, picks: GameTypes.Picks): boolean
+local function isAtFinish(player: Player, picks: GameTypes.Picks, layout: Placements.Layout): boolean
 	local plot = PlotService.GetPlot(player)
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
@@ -391,7 +405,7 @@ local function isAtFinish(player: Player, picks: GameTypes.Picks): boolean
 		return false
 	end
 	local position = root.Position - plot.model:GetPivot().Position - Config.PLAYTEST_OFFSET
-	local finishX, finishY = ObbyCourse.GetFinish(picks)
+	local finishX, finishY = ObbyCourse.GetFinish(picks, layout)
 	-- Loose, because the server sees a moving player slightly late.
 	return math.abs(position.X - finishX) < 12 and math.abs(position.Y - finishY) < 12 and math.abs(position.Z) < 12
 end
@@ -405,7 +419,7 @@ local function handleFinishPlaytest(player: Player): Types.PlaytestResult
 	end
 	state.playtestStartedAt = nil
 	local now = os.clock()
-	if now - startedAt < Config.PLAYTEST_MIN_SECONDS or not isAtFinish(player, state.playtestPicks) then
+	if now - startedAt < Config.PLAYTEST_MIN_SECONDS or not isAtFinish(player, state.playtestPicks, state.layout) then
 		return { ok = false, error = "That run didn't count. Try again." }
 	end
 
@@ -484,15 +498,17 @@ end
 -- An update that is still building is already paid for, so it saves as finished.
 function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 	local state = hostingByUserId[player.UserId] or newState()
-	local picks = table.clone(state.picks)
+	local picks, layout = table.clone(state.picks), table.clone(state.layout)
 	if state.buildingId then
 		table.insert(picks, state.buildingId)
+		layout[state.buildingId] = state.buildingSpotId
 	end
 	return {
 		title = state.gameTitle,
 		gameType = state.gameType,
 		theme = state.theme,
 		picks = picks,
+		layout = layout,
 		version = if state.updateEndsAt then state.version + 1 else state.version,
 		upgradeLevel = state.upgradeLevel,
 	}
@@ -505,6 +521,7 @@ function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgr
 	state.theme = progress.theme
 	state.version = progress.version
 	state.picks = table.clone(progress.picks)
+	state.layout = table.clone(progress.layout)
 	state.upgradeLevel = progress.upgradeLevel
 	state.hasPublishedGame = progress.version > 0
 	if state.hasPublishedGame then

@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -182,10 +183,17 @@ local function step(current: Session, dt: number)
 	end
 end
 
+-- Where the player's floating game goes. Nil until they have a plot.
+function PlaytestController.GetOrigin(): CFrame?
+	local plot = findOwnPlot()
+	return if plot then CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET) else nil
+end
+
 -- Returns false with a reason when the player can't start right now.
 function PlaytestController.Start(
 	gameType: string,
 	picks: GameTypes.Picks,
+	layout: Placements.Layout,
 	title: string,
 	themeId: string,
 	pcTiers: Types.PcTiers
@@ -202,18 +210,18 @@ function PlaytestController.Start(
 		return false, "Place the box you're carrying first."
 	end
 	local character, root, humanoid = getParts()
-	local plot = findOwnPlot()
-	if not character or not root or not humanoid or not plot then
+	local origin = PlaytestController.GetOrigin()
+	if not character or not root or not humanoid or not origin then
 		return false, "Your character isn't ready yet."
 	end
 
 	local folder = Instance.new("Folder")
 	folder.Name = "Playtest"
 	folder.Parent = Workspace
-	local origin = CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET)
 	local playtest: PlaytestTools.Playtest = {
 		folder = folder,
 		picks = picks,
+		layout = layout,
 		theme = Themes.Get(themeId),
 		pcTiers = pcTiers,
 		origin = origin,
@@ -227,7 +235,7 @@ function PlaytestController.Start(
 		playtest = playtest,
 		run = run,
 		stepGraphics = GameGraphics.Dress(folder, playtest.theme, pcTiers.gpu, origin),
-		stepCrowd = GameCrowd.New(folder, gameType, picks, origin, root),
+		stepCrowd = GameCrowd.New(folder, gameType, picks, layout, origin, root),
 		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
 		connections = {},

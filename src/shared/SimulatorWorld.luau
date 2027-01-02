@@ -1,9 +1,11 @@
 --!strict
 
 -- The simulator's islands, shared by the PC preview, the update pictures, and the game players try themselves.
--- The islands run along +X, and their ground is Y = 0.
+-- Their ground is Y = 0. The first island starts at the origin and runs along +X; Placements decides where the
+-- others go. Each has a frame at the middle of its near edge, with +X pointing away from the bridge that leads to it.
 
 local GameTypes = require(script.Parent.GameTypes)
+local Placements = require(script.Parent.Placements)
 local Themes = require(script.Parent.Themes)
 local decorate = require(script.Parent.ThemeDetails)
 local makePart = require(script.Parent.MakePart)
@@ -21,13 +23,16 @@ export type World = {
 	gates: { [number]: Part }, -- by the zone each one blocks; only in a world players can walk in
 	pup: Model?,
 	dragon: Model?,
+	sellSpot: Vector3,
 	golem: Model?,
 	golemHitbox: Part?,
 }
-type Zone = { x0: number, value: number, name: string, featureId: string? }
+type Zone = { value: number, name: string, featureId: string? }
 
 local HALF_DEPTH = 13
 local ZONE_LENGTH = 34
+local BRIDGE_LENGTH = 24
+local SIDE_BRIDGE_X = 24 -- where the side bridges leave the first island
 local GOLD = Color3.fromRGB(245, 196, 48)
 local WHITE = Color3.fromRGB(240, 242, 245)
 local BLACK = Color3.fromRGB(28, 30, 34)
@@ -35,9 +40,9 @@ local GEM = Color3.fromRGB(206, 72, 214)
 
 -- Each skin colors the ground; see Themes.
 local ZONES: { Zone } = {
-	{ x0 = 0, value = 1, name = "Meadow" },
-	{ x0 = 58, value = 3, name = "Beach Zone", featureId = "beach_zone" },
-	{ x0 = 116, value = 8, name = "Lava Zone", featureId = "lava_zone" },
+	{ value = 1, name = "Meadow" },
+	{ value = 3, name = "Beach Zone", featureId = "beach_zone" },
+	{ value = 8, name = "Lava Zone", featureId = "lava_zone" },
 }
 local PILE_SPOTS = { Vector3.new(14, 0, -6), Vector3.new(20, 0, 6), Vector3.new(28, 0, -6), Vector3.new(29, 0, 8) }
 local GEM_SPOT = Vector3.new(21, 0, -9)
@@ -52,12 +57,36 @@ local COIN_OFFSETS = {
 local SimulatorWorld = {
 	Zones = ZONES,
 	ZONE_LENGTH = ZONE_LENGTH,
-	PILE_SPOTS = PILE_SPOTS, -- in each zone, from its start
+	BRIDGE_LENGTH = BRIDGE_LENGTH,
+	HALF_DEPTH = HALF_DEPTH,
+	PILE_SPOTS = PILE_SPOTS, -- in each zone's frame
 	GEM_MULTIPLIER = 5,
-	SELL_SPOT = Vector3.new(6, 0, -7),
 	SPAWN_SPOT = Vector3.new(4, 0, 3),
-	GOLEM_SPOT = Vector3.new(143, 0, -5),
+	GOLEM_SPOT = Vector3.new(27, 0, -5), -- in the last zone's frame
 }
+
+local FIRST_FRAMES: { [string]: CFrame } = {
+	ahead = CFrame.new(ZONE_LENGTH + BRIDGE_LENGTH, 0, 0),
+	left = CFrame.new(SIDE_BRIDGE_X, 0, -HALF_DEPTH - BRIDGE_LENGTH) * CFrame.Angles(0, math.pi / 2, 0),
+	right = CFrame.new(SIDE_BRIDGE_X, 0, HALF_DEPTH + BRIDGE_LENGTH) * CFrame.Angles(0, -math.pi / 2, 0),
+}
+
+-- The zone each zone's bridge leads back to. 0 for the first.
+function SimulatorWorld.GetParentZone(layout: Placements.Layout, zone: number): number
+	if zone == 3 and Placements.Get(layout, "lava_zone").id == "past" then
+		return 2
+	end
+	return if zone == 1 then 0 else 1
+end
+
+function SimulatorWorld.GetZoneFrame(layout: Placements.Layout, zone: number): CFrame
+	local featureId = ZONES[zone].featureId
+	if not featureId then
+		return CFrame.identity
+	end
+	local spotId = Placements.Get(layout, featureId).id
+	return FIRST_FRAMES[spotId] or SimulatorWorld.GetZoneFrame(layout, 2) * FIRST_FRAMES.ahead
+end
 
 local function makeBall(parent: Instance, size: Vector3, cframe: CFrame, color: Color3): Part
 	local ball = makePart(parent, "Ball", size, cframe, color)
@@ -155,7 +184,7 @@ end
 
 -- Builds the islands with every update the player has chosen. The ground is solid only when `origin` is given,
 -- for a world players walk around in. That world also has gates on the bridges.
-function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: Themes.Theme, origin: CFrame?): World
+function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: Placements.Layout, theme: Themes.Theme, origin: CFrame?): World
 	local wood, darkLeaves, lightLeaves = theme.wood, theme.leaves[1], theme.leaves[2]
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
@@ -166,6 +195,9 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 	local function at(x: number, y: number, z: number): CFrame
 		return base * CFrame.new(x, y, z)
 	end
+	local function inZone(zone: number, x: number, y: number, z: number): CFrame
+		return base * SimulatorWorld.GetZoneFrame(layout, zone) * CFrame.new(x, y, z)
+	end
 	local function block(name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material?): Part
 		return makePart(parent, name, size, cframe, color, material)
 	end
@@ -175,12 +207,12 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 		makeBall(parent, Vector3.new(3, 2.6, 3) * size, at(x + 0.8, 5.8 * size, z + 0.3), lightLeaves)
 	end
 	local function palm(x: number, z: number)
-		block("Trunk", Vector3.new(0.7, 6, 0.7), at(x, 3, z) * CFrame.Angles(0, 0, 0.12), wood.color, wood.material)
+		block("Trunk", Vector3.new(0.7, 6, 0.7), inZone(2, x, 3, z) * CFrame.Angles(0, 0, 0.12), wood.color, wood.material)
 		for index = 0, 5 do
 			block(
 				"Leaf",
 				Vector3.new(3.4, 0.2, 1),
-				at(x - 0.35, 6, z) * CFrame.Angles(0, index * math.pi / 3, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(1.6, 0, 0),
+				inZone(2, x - 0.35, 6, z) * CFrame.Angles(0, index * math.pi / 3, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(1.6, 0, 0),
 				if theme.id == Themes.DEFAULT then Color3.fromRGB(70, 158, 72) else lightLeaves
 			)
 		end
@@ -189,11 +221,12 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 	local world: World = {
 		piles = {},
 		sellPad = nil :: any,
+		sellSpot = Placements.Get(layout, "golden_sell_pad").position,
 		gates = {},
 	}
 
 	local function addPile(spot: Vector3, zone: number, isGem: boolean)
-		local position = Vector3.new(ZONES[zone].x0, 0, 0) + spot
+		local position = SimulatorWorld.GetZoneFrame(layout, zone) * spot
 		local pieces: { Part } = {}
 		for index, offset in COIN_OFFSETS do
 			local place = position + offset
@@ -228,25 +261,24 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 		if zone.featureId and not has(zone.featureId) then
 			continue
 		end
-		local middle = zone.x0 + ZONE_LENGTH / 2
-		local ground = block("Ground", Vector3.new(ZONE_LENGTH, 1.6, HALF_DEPTH * 2), at(middle, -0.8, 0), theme.zones[index].color, theme.zones[index].material)
+		local middle = ZONE_LENGTH / 2
+		local ground = block("Ground", Vector3.new(ZONE_LENGTH, 1.6, HALF_DEPTH * 2), inZone(index, middle, -0.8, 0), theme.zones[index].color, theme.zones[index].material)
 		ground.CanCollide = solid
 		ground.Reflectance = theme.shine or 0
-		decorate(parent, theme, at(middle, 0, 0), ZONE_LENGTH, HALF_DEPTH * 2)
-		block("Dirt", Vector3.new(ZONE_LENGTH - 3, 2.4, HALF_DEPTH * 2 - 3), at(middle, -2.8, 0), theme.dirt.color, theme.dirt.material)
+		decorate(parent, theme, inZone(index, middle, 0, 0), ZONE_LENGTH, HALF_DEPTH * 2)
+		block("Dirt", Vector3.new(ZONE_LENGTH - 3, 2.4, HALF_DEPTH * 2 - 3), inZone(index, middle, -2.8, 0), theme.dirt.color, theme.dirt.material)
 		if index > 1 then
-			local from = ZONES[index - 1].x0 + ZONE_LENGTH
 			local isClassic = theme.id == Themes.DEFAULT
-			local bridge = block("Bridge", Vector3.new(zone.x0 - from, 0.6, 7), at((from + zone.x0) / 2, -0.32, 0), if isClassic then Color3.fromRGB(164, 118, 74) else wood.color:Lerp(Color3.new(1, 1, 1), 0.15), if isClassic then Enum.Material.WoodPlanks else wood.material)
+			local bridge = block("Bridge", Vector3.new(BRIDGE_LENGTH, 0.6, 7), inZone(index, -BRIDGE_LENGTH / 2, -0.32, 0), if isClassic then Color3.fromRGB(164, 118, 74) else wood.color:Lerp(Color3.new(1, 1, 1), 0.15), if isClassic then Enum.Material.WoodPlanks else wood.material)
 			bridge.CanCollide = solid
 			for _, z in { -3.4, 3.4 } do
-				block("Rail", Vector3.new(zone.x0 - from, 0.3, 0.3), at((from + zone.x0) / 2, 1.7, z), wood.color, wood.material)
-				for x = from, zone.x0, 6 do
-					block("Post", Vector3.new(0.4, 2, 0.4), at(x, 0.9, z), wood.color, wood.material)
+				block("Rail", Vector3.new(BRIDGE_LENGTH, 0.3, 0.3), inZone(index, -BRIDGE_LENGTH / 2, 1.7, z), wood.color, wood.material)
+				for x = -BRIDGE_LENGTH, 0, 6 do
+					block("Post", Vector3.new(0.4, 2, 0.4), inZone(index, x, 0.9, z), wood.color, wood.material)
 				end
 			end
 			if solid then
-				local gate = block("Gate", Vector3.new(1, 9, 9), at(from + 8, 4.5, 0), Color3.fromRGB(206, 62, 56), Enum.Material.ForceField)
+				local gate = block("Gate", Vector3.new(1, 9, 9), inZone(index, 8 - BRIDGE_LENGTH, 4.5, 0), Color3.fromRGB(206, 62, 56), Enum.Material.ForceField)
 				gate.Transparency = 0.35
 				gate.CanCollide = true
 				world.gates[index] = gate
@@ -263,7 +295,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 		end
 	end
 
-	local sell = SimulatorWorld.SELL_SPOT
+	local sell = world.sellSpot
 	local golden = has("golden_sell_pad")
 	makeDisc(parent, "SellPadEdge", 8, 0.3, at(sell.X, 0.12, sell.Z), if golden then WHITE else Color3.fromRGB(44, 96, 60))
 	world.sellPad = makeDisc(
@@ -282,8 +314,12 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 	end
 	tree(31, -11, 1)
 	tree(14, -11.5, 1.15)
-	makeBall(parent, Vector3.new(3.4, 2.4, 2.8), at(24, 0.6, 11.3), darkLeaves)
-	makeBall(parent, Vector3.new(2.2, 1.7, 2), at(26, 0.4, 11.8), lightLeaves)
+	-- The bush steps aside for a bridge on that side.
+	local rightBridge = (has("beach_zone") and Placements.Get(layout, "beach_zone").id == "right")
+		or (has("lava_zone") and Placements.Get(layout, "lava_zone").id == "right")
+	local bushX = if rightBridge then 30.5 else 24
+	makeBall(parent, Vector3.new(3.4, 2.4, 2.8), at(bushX, 0.6, 11.3), darkLeaves)
+	makeBall(parent, Vector3.new(2.2, 1.7, 2), at(bushX + 2, 0.4, 11.8), lightLeaves)
 
 	if has("big_backpack") then
 		local red, navy = Color3.fromRGB(206, 62, 56), Color3.fromRGB(44, 62, 104)
@@ -306,32 +342,30 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 		end
 	end
 	if has("beach_zone") then
-		local x0 = ZONES[2].x0
-		palm(x0 + 3, -10)
-		palm(x0 + 31, 11)
-		block("UmbrellaPole", Vector3.new(0.3, 5, 0.3), at(x0 + 11, 2.5, 10), WHITE)
+		palm(3, -10)
+		palm(31, 11)
+		block("UmbrellaPole", Vector3.new(0.3, 5, 0.3), inZone(2, 11, 2.5, 10), WHITE)
 		for index = 0, 7 do
 			block(
 				"Umbrella",
 				Vector3.new(3, 0.2, 2.1),
-				at(x0 + 11, 5.2, 10) * CFrame.Angles(0, index * math.pi / 4, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(1.4, 0, 0),
+				inZone(2, 11, 5.2, 10) * CFrame.Angles(0, index * math.pi / 4, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(1.4, 0, 0),
 				if index % 2 == 0 then Color3.fromRGB(226, 72, 62) else WHITE
 			)
 		end
-		block("Towel", Vector3.new(2.4, 0.1, 5), at(x0 + 15, 0.06, 9.5), Color3.fromRGB(64, 150, 214), Enum.Material.Fabric)
-		makeBall(parent, Vector3.one * 1.8, at(x0 + 8, 0.9, 7.5), Color3.fromRGB(246, 206, 70))
+		block("Towel", Vector3.new(2.4, 0.1, 5), inZone(2, 15, 0.06, 9.5), Color3.fromRGB(64, 150, 214), Enum.Material.Fabric)
+		makeBall(parent, Vector3.one * 1.8, inZone(2, 8, 0.9, 7.5), Color3.fromRGB(246, 206, 70))
 	end
 	if has("lava_zone") then
-		local x0 = ZONES[3].x0
 		local lava = Color3.fromRGB(255, 104, 28)
-		makeDisc(parent, "Lava", 7, 0.12, at(x0 + 8, 0.03, 8.5), lava, Enum.Material.Neon)
-		makeDisc(parent, "Lava", 5, 0.12, at(x0 + 5, 0.03, -9.5), lava, Enum.Material.Neon)
-		makeDisc(parent, "Lava", 6, 0.12, at(x0 + 28, 0.03, 9.5), lava, Enum.Material.Neon)
+		makeDisc(parent, "Lava", 7, 0.12, inZone(3, 8, 0.03, 8.5), lava, Enum.Material.Neon)
+		makeDisc(parent, "Lava", 5, 0.12, inZone(3, 5, 0.03, -9.5), lava, Enum.Material.Neon)
+		makeDisc(parent, "Lava", 6, 0.12, inZone(3, 28, 0.03, 9.5), lava, Enum.Material.Neon)
 		for index, spot in { Vector3.new(2, 0, 11), Vector3.new(14, 0, 11.5), Vector3.new(10, 0, -11.5), Vector3.new(32, 0, 4) } do
 			block(
 				"Rock",
 				Vector3.new(2.6, 3 + index, 2.6),
-				at(x0 + spot.X, 1, spot.Z) * CFrame.Angles(0.2, index, 0.15),
+				inZone(3, spot.X, 1, spot.Z) * CFrame.Angles(0.2, index, 0.15),
 				Color3.fromRGB(52, 44, 48),
 				Enum.Material.Slate
 			)
@@ -340,7 +374,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: T
 	if has("coin_golem") then
 		local spot = SimulatorWorld.GOLEM_SPOT
 		-- Faces players as they arrive.
-		local place = at(spot.X, 0, spot.Z) * CFrame.Angles(0, math.pi / 2, 0)
+		local place = inZone(3, spot.X, 0, spot.Z) * CFrame.Angles(0, math.pi / 2, 0)
 		world.golem = makeGolem(parent, place)
 		local hitbox = block("GolemHitbox", Vector3.new(9, 9.5, 4), place * CFrame.new(0, 4.75, 0), GOLD)
 		hitbox.Transparency = 1

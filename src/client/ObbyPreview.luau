@@ -6,22 +6,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local GameCrowd = require(script.Parent.GameCrowd)
 local GameGraphics = require(script.Parent.GameGraphics)
 local ObbyPath = require(script.Parent.ObbyPath)
 local RunnerRig = require(script.Parent.RunnerRig)
 
-local UPPER_Y = ObbyCourse.UPPER_Y
 local CROWN_Y = ObbyCourse.CROWN_Y
 
 -- Each step returns the text for the corner badge and the banner, if there is any.
-return function(world: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme, gpuTier: number): (number, Camera, number) -> (string?, string?)
-	local course = ObbyCourse.Build(world, picks, theme)
+return function(world: WorldModel, picks: GameTypes.Picks, layout: Placements.Layout, theme: Themes.Theme, gpuTier: number): (number, Camera, number) -> (string?, string?)
+	local course = ObbyCourse.Build(world, picks, layout, theme)
 	local rig = RunnerRig.Build(world)
-	local path = ObbyPath.New(picks)
+	local path = ObbyPath.New(picks, layout)
 	local stepGraphics = GameGraphics.Dress(world, theme, gpuTier)
-	local stepCrowd = GameCrowd.New(world, "obby", picks)
+	local stepCrowd = GameCrowd.New(world, "obby", picks, layout)
 	local clock = 0
 	local cameraPosition = Vector3.new(6, 7.5, 22)
 
@@ -57,9 +57,9 @@ return function(world: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme, 
 			course.laser.Transparency = 0.08 + 0.18 * (0.5 + 0.5 * math.sin(clock * 8))
 		end
 
-		-- Upper deck spinning bumper
+		-- Spinning bumper
 		if course.spinner then
-			course.spinner.CFrame = CFrame.new(69, UPPER_Y + 0.9, 0) * CFrame.Angles(0, clock * 2.2, 0)
+			course.spinner.CFrame = CFrame.new(course.spinner.Position) * CFrame.Angles(0, clock * 2.2, 0)
 		end
 
 		-- Crown gently bobs and rotates

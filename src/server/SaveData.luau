@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -20,7 +21,7 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks, theme: string }
+export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks, layout: Placements.Layout, theme: string }
 export type Profile = {
 	version: number,
 	cash: number,
@@ -40,7 +41,7 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {}, theme = Themes.DEFAULT },
+		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {}, layout = {}, theme = Themes.DEFAULT },
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -124,6 +125,7 @@ function SaveData.Read(raw: any): Profile?
 	end
 
 	local gameType = GameTypes.Get(progress.gameType)
+	local picks = GameTypes.ReadPicks(gameType.id, progress.picks, progress.version)
 	local profile = SaveData.New()
 	profile.cash = raw.cash
 	profile.rebirthLevel = raw.rebirthLevel
@@ -132,7 +134,8 @@ function SaveData.Read(raw: any): Profile?
 		gameType = gameType.id,
 		version = progress.version,
 		upgradeLevel = progress.upgradeLevel,
-		picks = GameTypes.ReadPicks(gameType.id, progress.picks, progress.version),
+		picks = picks,
+		layout = Placements.Read(picks, progress.layout), -- older saves get the original spots
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 	}
 

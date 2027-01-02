@@ -4,6 +4,7 @@
 -- The course runs along +X from the spawn pad, and the top of the first platforms is Y = 0.
 
 local GameTypes = require(script.Parent.GameTypes)
+local Placements = require(script.Parent.Placements)
 local Themes = require(script.Parent.Themes)
 local decorate = require(script.Parent.ThemeDetails)
 local makePart = require(script.Parent.MakePart)
@@ -26,10 +27,9 @@ local ObbyCourse = {
 	FINISH_X1 = 44,
 	MOVING_X = 12,
 	MOVING_WIDTH = 5,
-	LASER_X = 22.5,
-	LASER_Y = 0.85,
+	LASER_HEIGHT = 0.85,
 	CHECKPOINT_X = 27,
-	SPINNER_X = 69,
+	SPINNER_HEIGHT = 0.9,
 	UPPER_X0 = 64,
 	UPPER_X1 = 74,
 	UPPER_Y = 7.5,
@@ -43,7 +43,7 @@ local PLATFORM_HEIGHT = 1.4
 local WHITE = Color3.fromRGB(230, 232, 236)
 
 -- Builds every stage the player has chosen. Platforms are solid only when `origin` is given, for a course players run.
-function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Themes.Theme, origin: CFrame?): Course
+function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, layout: Placements.Layout, theme: Themes.Theme, origin: CFrame?): Course
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
 	local course: Course = {}
@@ -90,7 +90,7 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Theme
 		course.laser = part(
 			"LaserBar",
 			Vector3.new(0.45, 0.45, 7.2),
-			Vector3.new(ObbyCourse.LASER_X, ObbyCourse.LASER_Y, 0),
+			Placements.Get(layout, "laser_bar").position + Vector3.new(0, ObbyCourse.LASER_HEIGHT, 0),
 			Color3.fromRGB(224, 58, 58),
 			Enum.Material.Neon
 		)
@@ -108,7 +108,7 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Theme
 		course.speedPad = part(
 			"SpeedPad",
 			Vector3.new(3.2, 0.18, 4.2),
-			Vector3.new(27.8, 0.09, 0),
+			Placements.Get(layout, "speed_pad").position + Vector3.new(0, 0.09, 0),
 			Color3.fromRGB(64, 184, 218),
 			Enum.Material.Neon
 		)
@@ -128,7 +128,7 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Theme
 		course.spinner = part(
 			"SpinnerBar",
 			Vector3.new(6, 0.5, 0.5),
-			Vector3.new(ObbyCourse.SPINNER_X, upperY + 0.9, 0),
+			Placements.Get(layout, "spinner_hazard").position + Vector3.new(0, ObbyCourse.SPINNER_HEIGHT, 0),
 			Color3.fromRGB(232, 128, 48)
 		)
 	end
@@ -152,11 +152,13 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Theme
 end
 
 -- Returns how far along the course the finish starts, and how high it is.
-function ObbyCourse.GetFinish(picks: GameTypes.Picks): (number, number)
+function ObbyCourse.GetFinish(picks: GameTypes.Picks, layout: Placements.Layout): (number, number)
 	if GameTypes.HasFeature(picks, "crown_island") then
 		return ObbyCourse.CROWN_X - 1.5, ObbyCourse.CROWN_Y
 	elseif GameTypes.HasFeature(picks, "elevated_stairs") then
 		return ObbyCourse.UPPER_X1 - 2, ObbyCourse.UPPER_Y
+	elseif GameTypes.HasFeature(picks, "laser_bar") and Placements.Get(layout, "laser_bar").id == "finish" then
+		return ObbyCourse.FINISH_X1 - 2, 0 -- past the laser
 	end
 	return ObbyCourse.FINISH_X0 + 3, 0
 end

@@ -51,8 +51,8 @@ local function makeSign(parent: BasePart, height: number, width: number): TextLa
 end
 
 return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
-	local picks, origin = playtest.picks, playtest.origin
-	local world = SimulatorWorld.Build(playtest.folder, picks, playtest.theme, origin)
+	local picks, layout, origin = playtest.picks, playtest.layout, playtest.origin
+	local world = SimulatorWorld.Build(playtest.folder, picks, layout, playtest.theme, origin)
 	local bagSize = if GameTypes.HasFeature(picks, "big_backpack") then 25 else 10
 	local sellMultiplier = if GameTypes.HasFeature(picks, "golden_sell_pad") then 2 else 1
 	local speed = if GameTypes.HasFeature(picks, "speed_shoes") then 1.35 else 1
@@ -65,6 +65,8 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local golemHealth = GOLEM_HEALTH
 	local golemShakesUntil = 0
 	local isBeaten = false
+	local lastZone = 1 -- the island the player was on last, to send them back to
+	local golemPlace = SimulatorWorld.GetZoneFrame(layout, 3) * CFrame.new(SimulatorWorld.GOLEM_SPOT)
 	local hint, hintEndsAt = "", 0
 
 	local function popup(text: string, position: Vector3, color: Color3)
@@ -122,7 +124,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		if golemHealth <= 0 then
 			isBeaten = true
 			coins += GOLEM_COINS
-			popup(`+{GOLEM_COINS}`, SimulatorWorld.GOLEM_SPOT + Vector3.new(0, 7, 0), Color3.fromRGB(255, 220, 92))
+			popup(`+{GOLEM_COINS}`, golemPlace.Position + Vector3.new(0, 7, 0), Color3.fromRGB(255, 220, 92))
 			PlaytestTools.Celebrate(playtest, playtest.root.Position)
 		end
 	end
@@ -162,6 +164,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		bagCount, bagValue, coins = 0, 0, 0
 		golemHealth = GOLEM_HEALTH
 		isBeaten = false
+		lastZone = 1
 		showHint("Click the coins, then sell them", 5)
 		for _, state in piles do
 			state.left = #state.pile.coins
@@ -232,14 +235,18 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local function step(dt: number): (string, boolean)
 		local now = os.clock()
 		local position, footY = PlaytestTools.GetPosition(playtest)
-		if position.Y < -14 then
-			-- Back to the start of the last island the player reached.
-			local spot = SimulatorWorld.SPAWN_SPOT
-			for zone, details in SimulatorWorld.Zones do
-				if openZones[zone] and zone > 1 and position.X > details.x0 then
-					spot = Vector3.new(details.x0 + 3, 0, 0)
-				end
+		for zone in SimulatorWorld.Zones do
+			local place = SimulatorWorld.GetZoneFrame(layout, zone):PointToObjectSpace(position)
+			if openZones[zone] and footY > -2 and place.X > 0 and place.X < SimulatorWorld.ZONE_LENGTH
+				and math.abs(place.Z) < SimulatorWorld.HALF_DEPTH
+			then
+				lastZone = zone
 			end
+		end
+		if position.Y < -14 then
+			local spot = if lastZone == 1
+				then SimulatorWorld.SPAWN_SPOT
+				else SimulatorWorld.GetZoneFrame(layout, lastZone) * Vector3.new(3, 0, 0)
 			PlaytestTools.SendTo(playtest, spot)
 			position = spot
 		end
@@ -252,17 +259,18 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		end
 
 		if bagCount > 0 and math.abs(footY) < 2
-			and ((position - SimulatorWorld.SELL_SPOT) * FLAT).Magnitude < SELL_RADIUS
+			and ((position - world.sellSpot) * FLAT).Magnitude < SELL_RADIUS
 		then
 			local earned = bagValue * sellMultiplier
 			coins += earned
 			bagCount, bagValue = 0, 0
-			popup(`Sold for {earned}`, SimulatorWorld.SELL_SPOT + Vector3.new(0, 5, 0), Color3.fromRGB(120, 236, 140))
+			popup(`Sold for {earned}`, world.sellSpot + Vector3.new(0, 5, 0), Color3.fromRGB(120, 236, 140))
 		end
 
 		for zone, gate in world.gates do
 			local place = origin:PointToObjectSpace(gate.Position)
-			local isNear = math.abs(position.X - place.X) < 4 and math.abs(position.Z) < 5
+			local offset = gate.CFrame:PointToObjectSpace(playtest.root.Position)
+			local isNear = math.abs(offset.X) < 4 and math.abs(offset.Z) < 5
 			if isNear and not openZones[zone] then
 				local price = GATE_PRICES[zone]
 				if coins >= price then
@@ -279,7 +287,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		end
 
 		if world.golem then
-			local place = CFrame.new(SimulatorWorld.GOLEM_SPOT) * CFrame.Angles(0, math.pi / 2, 0)
+			local place = golemPlace * CFrame.Angles(0, math.pi / 2, 0)
 			local shake = if now < golemShakesUntil then math.sin(now * 80) * 0.2 else 0
 			local fall = if isBeaten then 1.45 else 0
 			world.golem:PivotTo(origin * place * CFrame.new(shake, 0, 0) * CFrame.Angles(fall, 0, 0))

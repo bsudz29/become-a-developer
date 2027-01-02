@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -16,6 +17,7 @@ local Paper = require(script.Parent.Paper)
 local ObbyPreview = require(script.Parent.ObbyPreview)
 local PlaytestController = require(script.Parent.PlaytestController)
 local SimulatorPreview = require(script.Parent.SimulatorPreview)
+local SpotPicker = require(script.Parent.SpotPicker)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
 local StudioSoftware = require(script.Parent.StudioSoftware)
@@ -56,7 +58,7 @@ local getPreviewStep = PcEffects.MakeStepper(0) -- moves the preview at the CPU'
 
 -- The moving picture for each game type. Each builds its world at the GPU's tier and returns a function that
 -- moves it, given how many players to show.
-local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Themes.Theme, number) -> ((number, Camera, number) -> (string?, string?)) } = {
+local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Placements.Layout, Themes.Theme, number) -> ((number, Camera, number) -> (string?, string?)) } = {
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
 }
@@ -189,13 +191,13 @@ refreshUI = function()
 		return
 	end
 	local tiers = snapshot.pcTiers
-	local preview = `{snapshot.gameType}/{snapshot.theme}/{tiers.gpu}/{tiers.cpu}/{table.concat(snapshot.picks, ",")}`
+	local preview = `{snapshot.gameType}/{snapshot.theme}/{tiers.gpu}/{tiers.cpu}/{Placements.GetKey(snapshot.picks, snapshot.layout)}`
 	if preview ~= shownPreview and previewWorld then
 		shownPreview = preview
 		previewWorld:ClearAllChildren()
 		local theme = Themes.Get(snapshot.theme)
 		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme)
-		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, theme, tiers.gpu)
+		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, snapshot.layout, theme, tiers.gpu)
 		getPreviewStep = PcEffects.MakeStepper(tiers.cpu)
 	end
 	if not previewAnimConn then
@@ -240,7 +242,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult): 
 end
 
 local function setOSOpen(open: boolean)
-	if isOSOpen == open then
+	if isOSOpen == open or (open and SpotPicker.IsOpen()) then
 		return
 	end
 	isOSOpen = open
@@ -254,6 +256,7 @@ end
 
 -- The shack's corkboard gives way to real software once the player owns the office.
 local function useRightScreen()
+	SpotPicker.Cancel()
 	isOffice = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
 	if isOSOpen then
 		setOSOpen(false)
@@ -287,7 +290,7 @@ local function buildScreens()
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
+			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
 			if started then
 				setOSOpen(false)
 			elseif problem then
@@ -295,9 +298,29 @@ local function buildScreens()
 			end
 		end,
 		pick = function(featureId: string)
-			invokeAction("Update", function()
-				return Remotes.Get().ReleaseUpdate:InvokeServer(featureId) :: Types.ActionResult
+			local function release(spotId: string?)
+				invokeAction("Update", function()
+					return Remotes.Get().ReleaseUpdate:InvokeServer(featureId, spotId) :: Types.ActionResult
+				end)
+			end
+			local snapshot, origin = latestSnapshot, PlaytestController.GetOrigin()
+			if not snapshot or actionBusy then
+				return
+			elseif not origin or #Placements.GetFree(snapshot.picks, snapshot.layout, featureId) == 0 then
+				release(nil)
+				return
+			end
+			local isPicking = SpotPicker.Open(snapshot, featureId, origin, function(spotId: string?, goBack: boolean)
+				if goBack then
+					setOSOpen(true)
+				end
+				if spotId then
+					release(spotId)
+				end
 			end)
+			if isPicking then
+				setOSOpen(false)
+			end
 		end,
 	}
 	boardPhoto = StudioBoard.Build(handlers)

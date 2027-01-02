@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 
 export type Segment = {
 	kind: "run" | "jump" | "ride" | "celebrate",
@@ -36,12 +37,18 @@ local function lerp(a: number, b: number, u: number): number
 	return a + (b - a) * u
 end
 
-local function getSegments(picks: GameTypes.Picks): { Segment }
+local function getSegments(picks: GameTypes.Picks, layout: Placements.Layout): { Segment }
 	local hasMoving = GameTypes.HasFeature(picks, "moving_platform")
-	local hasLaser = GameTypes.HasFeature(picks, "laser_bar")
 	local hasStairs = GameTypes.HasFeature(picks, "elevated_stairs")
-	local hasSpinner = GameTypes.HasFeature(picks, "spinner_hazard")
 	local hasCrown = GameTypes.HasFeature(picks, "crown_island")
+
+	-- What has to be jumped on each platform, by its space in Placements.
+	local hazards: { [string]: string } = {}
+	for _, id in { "laser_bar", "spinner_hazard" } do
+		if GameTypes.HasFeature(picks, id) then
+			hazards[Placements.Get(layout, id).space] = id
+		end
+	end
 
 	-- Build exact synchronized movement timeline from the platform edges
 	local segs: { Segment } = {
@@ -56,27 +63,36 @@ local function getSegments(picks: GameTypes.Picks): { Segment }
 		table.insert(segs, { kind = "jump", duration = 0.9, x0 = SPAWN_X1 - 0.8, y0 = 0, x1 = MID_X0 + 1.0, y1 = 0, jumpH = 4.6, stageNum = 2 })
 	end
 
-	-- Mid platform (hop cleanly over laser bar if unlocked)
-	if hasLaser then
-		table.insert(segs, { kind = "run", duration = 0.6, x0 = MID_X0 + 1.0, y0 = 0, x1 = 20.0, y1 = 0, jumpH = 0, stageNum = 2 })
-		table.insert(segs, { kind = "jump", duration = 0.65, x0 = 20.0, y0 = 0, x1 = 25.0, y1 = 0, jumpH = 3.6, stageNum = 2 })
-		table.insert(segs, { kind = "run", duration = 0.55, x0 = 25.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
+	-- Mid platform (hop cleanly over whatever is on it)
+	if hazards.middle then
+		local isSpinner = hazards.middle == "spinner_hazard"
+		local from, to = if isSpinner then 18.6 else 20.0, if isSpinner then 26.6 else 25.0
+		table.insert(segs, { kind = "run", duration = (from - MID_X0 - 1) / 5, x0 = MID_X0 + 1.0, y0 = 0, x1 = from, y1 = 0, jumpH = 0, stageNum = 2 })
+		table.insert(segs, { kind = "jump", duration = if isSpinner then 0.8 else 0.65, x0 = from, y0 = 0, x1 = to, y1 = 0, jumpH = 3.8, stageNum = 2 })
+		table.insert(segs, { kind = "run", duration = (MID_X1 - 0.8 - to) / 7.6, x0 = to, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
 	else
 		table.insert(segs, { kind = "run", duration = 1.4, x0 = MID_X0 + 1.0, y0 = 0, x1 = MID_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 2 })
 	end
 
 	-- Jump Gap 2 -> Finish
-	table.insert(segs, { kind = "jump", duration = 0.72, x0 = MID_X1 - 0.8, y0 = 0, x1 = FINISH_X0 + 1.2, y1 = 0, jumpH = 4.0, stageNum = 3 })
+	local thirdX = FINISH_X0 + (if hazards.finish then 0.6 else 1.2)
+	table.insert(segs, { kind = "jump", duration = 0.72, x0 = MID_X1 - 0.8, y0 = 0, x1 = thirdX, y1 = 0, jumpH = 4.0, stageNum = 3 })
+	if hazards.finish then
+		table.insert(segs, { kind = "jump", duration = 0.75, x0 = thirdX, y0 = 0, x1 = FINISH_X1 - 0.8, y1 = 0, jumpH = 3.8, stageNum = 3 })
+		thirdX = FINISH_X1 - 0.8
+	end
 
 	-- Sky Wing Expansion (v1.6+)
 	if hasStairs then
-		table.insert(segs, { kind = "run", duration = 0.5, x0 = FINISH_X0 + 1.2, y0 = 0, x1 = FINISH_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 3 })
+		if not hazards.finish then
+			table.insert(segs, { kind = "run", duration = 0.5, x0 = thirdX, y0 = 0, x1 = FINISH_X1 - 0.8, y1 = 0, jumpH = 0, stageNum = 3 })
+		end
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = FINISH_X1 - 0.8, y0 = 0, x1 = 48, y1 = 2.5, jumpH = 3.2, stageNum = 4 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 48, y0 = 2.5, x1 = 54, y1 = 5.0, jumpH = 3.2, stageNum = 4 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 54, y0 = 5.0, x1 = 60, y1 = 7.5, jumpH = 3.2, stageNum = 4 })
 		table.insert(segs, { kind = "jump", duration = 0.55, x0 = 60, y0 = 7.5, x1 = UPPER_X0 + 1.5, y1 = UPPER_Y, jumpH = 2.8, stageNum = 4 })
 
-		if hasSpinner then
+		if hazards.sky then
 			table.insert(segs, { kind = "jump", duration = 0.85, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 3.8, stageNum = 5 })
 		else
 			table.insert(segs, { kind = "run", duration = 0.9, x0 = UPPER_X0 + 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 0, stageNum = 5 })
@@ -90,16 +106,19 @@ local function getSegments(picks: GameTypes.Picks): { Segment }
 			table.insert(segs, { kind = "celebrate", duration = 1.0, x0 = UPPER_X1 - 1.5, y0 = UPPER_Y, x1 = UPPER_X1 - 1.5, y1 = UPPER_Y, jumpH = 0, stageNum = 5 })
 		end
 	else
-		table.insert(segs, { kind = "run", duration = 0.45, x0 = FINISH_X0 + 1.2, y0 = 0, x1 = FINISH_X0 + 4.4, y1 = 0, jumpH = 0, stageNum = 3 })
-		table.insert(segs, { kind = "celebrate", duration = 1.0, x0 = FINISH_X0 + 4.4, y0 = 0, x1 = FINISH_X0 + 4.4, y1 = 0, jumpH = 0, stageNum = 3 })
+		local endX = math.max(thirdX, FINISH_X0 + 4.4)
+		if thirdX < endX then
+			table.insert(segs, { kind = "run", duration = 0.45, x0 = thirdX, y0 = 0, x1 = endX, y1 = 0, jumpH = 0, stageNum = 3 })
+		end
+		table.insert(segs, { kind = "celebrate", duration = 1.0, x0 = endX, y0 = 0, x1 = endX, y1 = 0, jumpH = 0, stageNum = 3 })
 	end
 	return segs
 end
 
 local ObbyPath = {}
 
-function ObbyPath.New(picks: GameTypes.Picks): Path
-	local segments = getSegments(picks)
+function ObbyPath.New(picks: GameTypes.Picks, layout: Placements.Layout): Path
+	local segments = getSegments(picks, layout)
 	local duration = 0
 	for _, segment in segments do
 		duration += segment.duration

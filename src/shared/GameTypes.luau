@@ -56,7 +56,7 @@ local GAME_TYPES: { GameType } = {
 				players = 0,
 				cash = 1,
 				name = "Laser Sweeper",
-				summary = "Adds a glowing hazard bar players jump over mid-course.",
+				summary = "Adds a glowing hazard bar players have to jump over.",
 			},
 			{
 				id = "checkpoint_flag",
@@ -92,7 +92,7 @@ local GAME_TYPES: { GameType } = {
 				cash = 1,
 				requires = "elevated_stairs",
 				name = "Spinning Bumper",
-				summary = "Adds a rotating bumper obstacle on the upper deck.",
+				summary = "Adds a rotating bumper that knocks players around.",
 			},
 			{
 				id = "finish_arch",

@@ -84,10 +84,29 @@ function GameGraphics.Dress(parent: Instance, theme: Themes.Theme, tier: number,
 		end
 	end
 
-	local surfaces: { Part } = {}
+	local surfaces: { Part }, bridges: { Part } = {}, {}
 	for _, child in parent:GetChildren() do
 		if child:IsA("Part") and SURFACES[child.Name] then
 			table.insert(surfaces, child)
+		elseif child:IsA("Part") and child.Name == "Bridge" then
+			table.insert(bridges, child)
+		end
+	end
+	-- Whether something this wide would be over or under any of these, seen from above.
+	local function overlaps(parts: { Part }, position: Vector3, radius: number): boolean
+		for _, part in parts do
+			local offset = part.CFrame:PointToObjectSpace(position)
+			if math.abs(offset.X) < part.Size.X / 2 + radius and math.abs(offset.Z) < part.Size.Z / 2 + radius then
+				return true
+			end
+		end
+		return false
+	end
+	-- Islands can go beside the first one, where the scenery would be.
+	local function addSceneryIsland(position: Vector3, size: number)
+		local place = base * position
+		if not overlaps(surfaces, place, size * 6) and not overlaps(bridges, place, size * 6) then
+			addIsland(position, size)
 		end
 	end
 	local length, highest = 0, 0
@@ -105,7 +124,7 @@ function GameGraphics.Dress(parent: Instance, theme: Themes.Theme, tier: number,
 				for index = 1, 9 do
 					local x = -size.X / 2 + (index - random:NextNumber(0.2, 0.8)) * size.X / 9
 					local tuft = top * CFrame.new(x, 0.3, side * (size.Z / 2 - random:NextNumber(0.5, 1.1)))
-					for blade = -1, 1 do
+					for blade = -1, if overlaps(bridges, tuft.Position, 1.2) then -2 else 1 do
 						add("Tuft", Vector3.new(0.2, 0.9, 0.3), tuft * CFrame.Angles(0, blade, blade * 0.4), theme.leaves[if blade == 0 then 2 else 1])
 					end
 				end
@@ -149,9 +168,9 @@ function GameGraphics.Dress(parent: Instance, theme: Themes.Theme, tier: number,
 
 	if tier >= 2 then
 		for x = 0, length + 10, ISLAND_SPACING do
-			addIsland(Vector3.new(x + random:NextNumber(-4, 4), random:NextNumber(-7, highest - 1), -random:NextNumber(30, 38)), random:NextNumber(1, 1.6))
+			addSceneryIsland(Vector3.new(x + random:NextNumber(-4, 4), random:NextNumber(-7, highest - 1), -random:NextNumber(30, 38)), random:NextNumber(1, 1.6))
 			if origin then
-				addIsland(Vector3.new(x + 10 + random:NextNumber(-4, 4), random:NextNumber(-7, highest - 1), random:NextNumber(30, 40)), random:NextNumber(1, 1.6))
+				addSceneryIsland(Vector3.new(x + 10 + random:NextNumber(-4, 4), random:NextNumber(-7, highest - 1), random:NextNumber(30, 40)), random:NextNumber(1, 1.6))
 			end
 		end
 	end
@@ -160,6 +179,9 @@ function GameGraphics.Dress(parent: Instance, theme: Themes.Theme, tier: number,
 		for x = 4, length, 13 do
 			for _, side in if origin then { -1, 1 } else { -1 } do
 				local place = base * CFrame.new(x + random:NextNumber(-3, 3), random:NextNumber(2, 7) + highest * 0.6, side * random:NextNumber(18, 23))
+				if overlaps(surfaces, place.Position, 2) or overlaps(bridges, place.Position, 2) then
+					continue
+				end
 				local crystal = add("Crystal", Vector3.new(0.9, 2, 0.9), place * CFrame.Angles(0.4, 0, 0.3), accent, if origin then Enum.Material.Glass else Enum.Material.Neon)
 				addFloater(crystal, 0.8, 0.9, 0.7)
 			end

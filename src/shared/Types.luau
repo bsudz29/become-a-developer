@@ -56,6 +56,7 @@ export type HostingSnapshot = {
 	theme: string, -- the game's skin; see Themes
 	version: number,
 	picks: { string }, -- chosen update IDs, oldest first (see GameTypes)
+	layout: { [string]: string }, -- where they were put (see Placements)
 	upgradeLevel: number,
 	updateCost: number,
 	activePlayers: number,

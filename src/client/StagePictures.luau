@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 
@@ -38,7 +39,7 @@ local SKIN_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(14, 10, 16), Vector3.new(22, -0.5, 0) },
 	simulator = { Vector3.new(5, 12, 24), Vector3.new(17, 0, 1) },
 }
-local BUILDERS: { [string]: (Instance, GameTypes.Picks, Themes.Theme) -> any } = {
+local BUILDERS: { [string]: (Instance, GameTypes.Picks, Placements.Layout, Themes.Theme) -> any } = {
 	obby = ObbyCourse.Build,
 	simulator = SimulatorWorld.Build,
 }
@@ -74,7 +75,7 @@ local function show(viewport: ViewportFrame, gameType: string, picks: GameTypes.
 	world.Parent = viewport
 	local theme = Themes.Get(themeId)
 	StagePictures.SetTheme(viewport, theme)
-	BUILDERS[gameType](world, picks, theme)
+	BUILDERS[gameType](world, picks, {}, theme)
 	local camera = viewport.CurrentCamera
 	if camera then
 		camera.CFrame = CFrame.lookAt(shot[1], shot[2])

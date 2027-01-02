@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local GameCrowd = require(script.Parent.GameCrowd)
@@ -22,9 +23,10 @@ type Step = {
 
 local RUN_SPEED = 15
 
-local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks): { Step }
+local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks, layout: Placements.Layout): { Step }
 	local steps: { Step } = {}
-	local here = SimulatorWorld.SELL_SPOT
+	local here = world.sellSpot
+	local zoneNow = 1
 	local function walk(to: Vector3)
 		table.insert(steps, { from = here, to = to, duration = math.max(0.05, (to - here).Magnitude / RUN_SPEED) })
 		here = to
@@ -44,10 +46,22 @@ local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks): { 
 			end
 		end
 	end
+	-- Walks over the bridges between two islands, by way of the first one if they don't share a bridge.
 	local function crossTo(zone: number)
-		local x0 = SimulatorWorld.Zones[zone].x0
-		walk(Vector3.new(SimulatorWorld.Zones[zone - 1].x0 + SimulatorWorld.ZONE_LENGTH - 1, 0, 0))
-		walk(Vector3.new(x0 + 1, 0, 0))
+		local function walkBridge(over: number, isLeaving: boolean)
+			local frame = SimulatorWorld.GetZoneFrame(layout, over)
+			local near, far = frame * Vector3.new(-SimulatorWorld.BRIDGE_LENGTH - 1, 0, 0), frame * Vector3.new(1, 0, 0)
+			walk(if isLeaving then far else near)
+			walk(if isLeaving then near else far)
+		end
+		if SimulatorWorld.GetParentZone(layout, zone) ~= zoneNow and zoneNow ~= 1 then
+			walkBridge(zoneNow, true)
+			zoneNow = 1
+		end
+		if zone ~= 1 then
+			walkBridge(zone, false)
+		end
+		zoneNow = zone
 	end
 
 	emptyPiles(1)
@@ -56,42 +70,43 @@ local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks): { 
 		crossTo(2)
 		emptyPiles(2)
 		if not hasLava then
-			walk(Vector3.new(SimulatorWorld.Zones[2].x0 + 1, 0, 0))
-			walk(Vector3.new(SimulatorWorld.ZONE_LENGTH - 1, 0, 0))
+			crossTo(1)
 		end
 	end
 	if hasLava then
 		crossTo(3)
 		emptyPiles(3)
 		if GameTypes.HasFeature(picks, "coin_golem") then
-			walk(SimulatorWorld.GOLEM_SPOT - Vector3.new(5, 0, 0))
+			walk(SimulatorWorld.GetZoneFrame(layout, 3) * (SimulatorWorld.GOLEM_SPOT - Vector3.new(5, 0, 0)))
 			stay(2).isFight = true
 			stay(1.4).banner = "Boss beaten"
 		else
 			stay(1.2).banner = "Bag full"
 		end
 	else
-		walk(SimulatorWorld.SELL_SPOT)
+		walk(world.sellSpot)
 		stay(1.2).banner = "Sold"
 	end
 	return steps
 end
 
 -- Each step returns the text for the corner badge and the banner, if there is any.
-return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme, gpuTier: number): (number, Camera, number) -> (string?, string?)
-	local world = SimulatorWorld.Build(worldModel, picks, theme)
+return function(worldModel: WorldModel, picks: GameTypes.Picks, layout: Placements.Layout, theme: Themes.Theme, gpuTier: number): (number, Camera, number) -> (string?, string?)
+	local world = SimulatorWorld.Build(worldModel, picks, layout, theme)
 	local rig = RunnerRig.Build(worldModel)
 	local stepGraphics = GameGraphics.Dress(worldModel, theme, gpuTier)
-	local stepCrowd = GameCrowd.New(worldModel, "simulator", picks)
-	local steps = getSteps(world, picks)
+	local stepCrowd = GameCrowd.New(worldModel, "simulator", picks, layout)
+	local steps = getSteps(world, picks, layout)
 	local speed = if GameTypes.HasFeature(picks, "speed_shoes") then 1.3 else 1
 	local index, elapsed, clock, coins = 1, 0, 0, 0
 	local facing = 0
-	local cameraPosition = SimulatorWorld.SELL_SPOT + Vector3.new(-3, 13, 24)
+	local lavaFrame = SimulatorWorld.GetZoneFrame(layout, 3)
+	local _, golemFacing = lavaFrame:ToOrientation()
+	local cameraPosition = world.sellSpot + Vector3.new(-3, 13, 24)
 	local pets: { { model: Model, position: Vector3, side: number } } = {}
 	for _, pet in { world.pup or false, world.dragon or false } do
 		if pet then
-			table.insert(pets, { model = pet, position = SimulatorWorld.SELL_SPOT, side = if #pets == 0 then 1 else -1 })
+			table.insert(pets, { model = pet, position = world.sellSpot, side = if #pets == 0 then 1 else -1 })
 		end
 	end
 
@@ -123,7 +138,9 @@ return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Th
 		local isMoving = move.Magnitude > 0.1
 		if isMoving then
 			facing = math.atan2(-move.Z, move.X)
-		elseif step.isFight or step.pile then
+		elseif step.isFight then
+			facing = golemFacing
+		elseif step.pile then
 			facing = 0
 		end
 		local taken = 0
@@ -141,7 +158,7 @@ return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Th
 		RunnerRig.Pose(rig, feet, swing, step.banner ~= nil)
 
 		if world.golem then
-			local spot = CFrame.new(SimulatorWorld.GOLEM_SPOT) * CFrame.Angles(0, math.pi / 2, 0)
+			local spot = lavaFrame * CFrame.new(SimulatorWorld.GOLEM_SPOT) * CFrame.Angles(0, math.pi / 2, 0)
 			local shake = if step.isFight then math.sin(clock * 34) * 0.12 else 0
 			local lean = if step.banner then -0.5 * math.min(1, progress * 3) else 0
 			world.golem:PivotTo(spot * CFrame.new(shake, 0, 0) * CFrame.Angles(-lean, 0, 0))

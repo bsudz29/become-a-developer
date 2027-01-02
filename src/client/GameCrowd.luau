@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local ObbyPath = require(script.Parent.ObbyPath)
 local RunnerRig = require(script.Parent.RunnerRig)
@@ -57,7 +58,7 @@ local function makeObbyRunner(path: ObbyPath.Path, index: number): (number, numb
 end
 
 -- Each collector walks between the coin piles of one island, and the first island's also visit the sell pad.
-local function makeCollector(picks: GameTypes.Picks, index: number): (number, number) -> Place
+local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, index: number): (number, number) -> Place
 	local zones = { 1 }
 	if GameTypes.HasFeature(picks, "beach_zone") then
 		table.insert(zones, 2)
@@ -67,15 +68,16 @@ local function makeCollector(picks: GameTypes.Picks, index: number): (number, nu
 	end
 	local zone = zones[(index - 1) % #zones + 1]
 	local side = PILE_SIDES[(index - 1) % #PILE_SIDES + 1]
+	local frame = SimulatorWorld.GetZoneFrame(layout, zone)
 	local stops: { Vector3 } = {}
 	for pile, spot in SimulatorWorld.PILE_SPOTS do
 		-- The boss has the far end of the last island.
 		if zone < 3 or pile <= 2 then
-			table.insert(stops, Vector3.new(SimulatorWorld.Zones[zone].x0, 0, 0) + spot + side)
+			table.insert(stops, frame * spot + side)
 		end
 	end
 	if zone == 1 then
-		table.insert(stops, SimulatorWorld.SELL_SPOT + side * 0.5)
+		table.insert(stops, Placements.Get(layout, "golden_sell_pad").position + side * 0.5)
 	end
 
 	local steps: { Step } = {}
@@ -120,6 +122,7 @@ function GameCrowd.New(
 	parent: Instance,
 	gameType: string,
 	picks: GameTypes.Picks,
+	layout: Placements.Layout,
 	origin: CFrame?,
 	viewer: BasePart?
 ): (number, number, number) -> ()
@@ -127,7 +130,7 @@ function GameCrowd.New(
 	local folder = Instance.new("Folder")
 	folder.Name = "Crowd"
 	folder.Parent = parent
-	local path = ObbyPath.New(picks)
+	local path = ObbyPath.New(picks, layout)
 	local members: { { rig: RunnerRig.Rig, getPlace: (number, number) -> Place } } = {}
 	local clock = 0
 
@@ -142,7 +145,7 @@ function GameCrowd.New(
 			})
 			table.insert(members, {
 				rig = rig,
-				getPlace = if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, index),
+				getPlace = if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, layout, index),
 			})
 		end
 		while #members > math.max(0, count) do
