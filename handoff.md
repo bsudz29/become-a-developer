@@ -12,7 +12,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | Brian | Separate game worlds, then stage 1 of the ten buildings. [Plan](references/how-it-works.md#ten-buildings) |
+| Coder | Brian | Stage 1 of the ten buildings. [Plan](references/how-it-works.md#ten-buildings) |
 | Builder | Brian, while Dom is away | The garage, `GaragePlot` |
 | Connected to Rojo (one person at a time) | Brian | – |
 

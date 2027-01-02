@@ -6,7 +6,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **Playing feels like joining a game:** Move playable games far from the map, hide the studio UI, and show a short joining screen.
 - [ ] **Ten buildings, stage 1:** Goals for each building, moving up without resets, and a garage between the shack and the office. [Plan](references/how-it-works.md#ten-buildings)
 - [ ] **Ten buildings, stage 2:** The campus district and the skyscraper's outside.
 - [ ] **Ten buildings, stage 3:** Warehouse, glass office, production studio, high-rise, and downtown tower, each with its new feature.
