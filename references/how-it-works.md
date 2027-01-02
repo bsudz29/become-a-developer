@@ -10,7 +10,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Placement choice](#placement-choice)
 - [Dev Sprint](#dev-sprint)
 - [In-Game Extras](#in-game-extras)
-- [Launch Events plan](#launch-events-plan)
+- [Launches](#launches)
 - [Custom Cover Snaps plan](#custom-cover-snaps-plan)
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
 - [Office PC Ordering plan](#office-pc-ordering-plan)
@@ -116,13 +116,15 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Starter Pet:** Uses the Pet Pup model and rules. Once a game has the Pet Pup update, the extra stops counting and its switch says "Has it".
 - **Server:** `SetToggle(id, isOn)` checks the extra belongs to the game type. Extras are saved with the game and cleared when it's replaced.
 
-## Launch Events Plan
+## Launches
 
-- Add a **Launch** panel to both dev PCs. Let owners either queue two or three completed updates and ship them together, or start a timed event for their published game. Show what's queued, the launch countdown, and the remaining event time after launch.
-- Hold queued updates and their placements until the countdown reaches zero, then publish the whole bundle together. Validate offers, dependencies, version limits, and placements against the growing bundle. Keep the regular single-update flow available and save queued work so rejoining does not lose paid updates.
-- Start with **2× Coins** for Simulator and **Obby Race** for Obby. Double coin pickups during the active Simulator event, with a total 2× multiplier inside an enabled 2× Coin Zone. Give the Obby Race a timed start and finish on the current playable course. Use server timestamps for eligibility and expiry.
-- On launch, send one burst of simulated players through `HostingService` and keep demand elevated briefly. Show available slots next to the countdown, then show how many NPCs got in and how many are waiting. Admit players through the existing server-capacity checks and use the existing queue cap.
-- Playtest two- and three-update launches, both timed events, rejoining with queued work, repeated launch clicks at the countdown boundary, and the same spike with enough available slots and with the server already full.
+- **Held updates:** `held` and `heldLayout` in `HostingService` keep finished updates apart from the live `picks` and `layout`. Their cost, build time, RAM limit, offers, and spots count the held ones too. Use `builtPicks` and `builtLayout` from the snapshot for anything about the *next* update, and `picks` and `layout` for the live game.
+- **Shipping:** `SetHolding(isOn)` starts and stops holding, and a single held update can be released as usual. `StartLaunch("bundle")` needs two or three. With the original RAM a game can't reach two held updates.
+- **Timers:** `finishLaunch` ignores any countdown that isn't the current one, so a launch happens once. A countdown doesn't survive leaving, but held updates do.
+- **Events:** `StartLaunch("event")` starts Obby Race or 2x Coins, listed in `src/shared/Launches.luau`. End and rest times are saved as `os.time()`, so an event carries on through a rejoin.
+- **Crowd:** `sendRush` fills free slots first, then the line up to `MAX_QUEUED_PLAYERS`. Demand stays higher for `RUSH_SECONDS`.
+- **Race:** The server times each run, allows for the three-second start, and only counts one finished before the event ends. Skip signs are off during a race. The best time lasts until the next race or until the player leaves.
+- **2x Coins:** Doesn't stack with a 2x Coin Zone.
 
 ## Custom Cover Snaps Plan
 

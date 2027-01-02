@@ -12,13 +12,12 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | Brian | Launch Events |
+| Coder | – | – |
 | Builder | – | – |
 | Connected to Rojo (one person at a time) | – | – |
 
 ## Coder To-Do
 
-- [ ] **Next after In-Game Loop Toggles: Launch Events.** Ship 2–3 updates together or run a timed 2× Coins event or Obby Race, with a countdown and an NPC traffic spike. [Full plan](references/how-it-works.md#launch-events-plan)
 - [ ] **Next after Launch Events: Custom Cover Snaps.** Frame a shot of your published game, stamp a badge, and display the cover in a PC app and on a studio sign or frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)
 - [ ] **Next after Custom Cover Snaps: Multi-Game Portfolio.** Use the office PC to switch between published games, manage updates, and play each title. [Full plan](references/how-it-works.md#multi-game-portfolio-plan)
 - [ ] **Next after Multi-Game Portfolio: Office PC Ordering.** Order servers, parts, and accessories in bulk from the office PC and receive them at the studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)
