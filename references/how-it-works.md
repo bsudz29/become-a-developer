@@ -16,7 +16,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Office PC Ordering](#office-pc-ordering)
 - [Live NPC Diorama](#live-npc-diorama)
 - [Neighbor Play Kiosks](#neighbor-play-kiosks)
-- [Hire Dev Roles plan](#hire-dev-roles-plan)
+- [Hire Dev Roles](#hire-dev-roles)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -42,6 +42,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 | Server part models | `ReplicatedStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
 | Part shelves | `HardwareStore.Shelves` | Each product's `ShelfSpot` is tagged `PartsShelf` with a `PartId` or `KitId`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
+| Team desks | Tag: `TeamDesk` on a `Model`; Attribute: `RoleId`; parts `Seat` and `Screen` | In `OfficePlot`. See [Hire Dev Roles](#hire-dev-roles). |
 | Optional spots | Tags: `DeliverySpot`, `KioskSpot` on a part in a studio template | Move the delivery boxes or the Play Now sign. Without them, each uses its offset in `Config`. |
 
 ---
@@ -169,24 +170,23 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Tips:** `SendTip` uses numbers that go up by one, like hardware orders, so sending one again after a lost reply doesn't pay twice. Amounts and the wait between tips are in `Config`. The two players' saves are separate, so a server crash right after a tip could keep one side of it and not the other.
 - **Saving:** Save version 5. Servers still running older code can't load it, so restart all servers when publishing this.
 
-## Hire Dev Roles Plan
+## Hire Dev Roles
 
 Office only. Prices and bonuses are placeholders.
 
-| Role | Price | What they do |
+| Role | Price | Bonus |
 | --- | --- | --- |
-| Scripter | $2,500 | Updates finish 25% faster, on top of the CPU |
+| Scripter | $2,500 | Updates take 25% less time, on top of the CPU |
 | Builder | $4,000 | Four updates to choose from instead of three |
 | Artist | $6,000 | The hot skin earns +35% cash instead of +20% |
 | Sound Designer | $8,000 | 3 more players want to join each game |
 
-- **Hiring:** A **Team** button on the office PC shows the four people, their prices, and their bonuses. One click hires someone for good, in any order. There are no wages, moods, or levels.
-- **Desks:** Four desks in a row along the left wall, each about 4.5 studs long. All four are there from the start, empty and with the computer off. A hired person sits down and their screen turns on.
-- **Working:** They type while an update is being built, with a small bubble saying what it is, such as "Scripting Laser Sweeper". Otherwise they lean back. Each client animates only nearby offices, and neighbors see them too.
-- **Floor space:** `OfficePlot.PlacementBounds` loses about 3.5 studs on the left, leaving about 21 x 19 studs for servers. Equipment already standing there goes back into delivery boxes, so nothing is lost.
-- **Server:** Check the office, the PC, the role, and the cash. Hiring someone twice charges once. Save who is hired, which needs save version 6.
-- **Studio work:** Build the desk, chair, and computer once in `OfficePlot`, then repeat it four times with something different on each: a second monitor, building blocks, a drawing tablet, and headphones with speakers.
-- **Not included:** Locking skins that are already free, and IT technicians, which are a separate idea.
+- **Where to change them:** Prices and wording are in `src/shared/Team.luau`, and the bonus sizes are in `Config`.
+- **Hiring:** The Team button is under Properties on the office PC. `HostingService` checks the PC, then `TeamService` checks the office and the cash. Hiring someone twice charges once.
+- **Desks:** `OfficePlot` has four models tagged `TeamDesk`, each with a `RoleId`. `TeamController` needs the parts named `Seat` (the person sits on top, facing its Front) and `Screen` (the picture goes on its Front).
+- **People:** The server puts `Team` and `TeamTask` on the plot. Each client builds the people within 90 studs, so neighbors see them too. `TeamPeople.luau` has their looks, and `TeamScreens.luau` has what's on their monitors.
+- **Floor space:** `PlacementBounds` is now 21 x 19.5 studs. Anything saved outside it comes back to the owner's hands as a box when they next join.
+- **Saving:** Save version 6. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## PC Building and Models
 

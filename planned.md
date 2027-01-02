@@ -18,5 +18,3 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 
 ## Studio & Visuals
-
-- [ ] **Hire game dev roles:** Hire a Scripter, Builder, Artist, and Sound Designer for the office. Each one sits at their own desk, visibly works, and gives one lasting bonus. [Full plan](references/how-it-works.md#hire-dev-roles-plan)
