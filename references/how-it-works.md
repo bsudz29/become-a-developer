@@ -6,6 +6,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Core game systems](#core-game-systems)
 - [Game skins](#game-skins)
 - [Trending Themes](#trending-themes)
+- [Dev PC upgrade effects plan](#dev-pc-upgrade-effects-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -74,6 +75,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Numbers:** `TREND_*` in `Config.luau`, all placeholders. To test a changeover, set `TREND_SECONDS` to 60, and don't commit it.
 
 ---
+
+## Dev PC Upgrade Effects Plan
+
+- **GPU:** Make each upgrade visibly improve graphics quality in the animated PC preview and playable Obby and Simulator. Use more detailed surfaces, sharper materials, and richer lighting or effects within the selected skin. Keep hazards, pickups, and objectives easy to read at every tier.
+- **CPU:** Make simulated motion and NPC animations smoother and more responsive as the CPU tier rises. Keep the player's controls responsive at every tier and preserve course geometry and challenge timing. Retain the existing faster update builds.
+- **RAM:** Increase how many NPCs are visibly playing at once as RAM improves. Reuse the preview runners and give them staggered paths or actions so they look like distinct players. Use the active hosted-player count as the ceiling and keep server hardware responsible for hosting capacity. Retain the existing game version unlocks.
+- Use effective dev PC stats from `BuildRules.EvaluatePc` and `BuildService.GetPcStats`, including the wall-power requirement for CPU and GPU upgrades. Check both game types with stock parts, each upgraded part in isolation, and wall power disconnected. Confirm the preview and playable game reflect the same tier after swapping parts and rejoining.
 
 ## PC Building and Models
 

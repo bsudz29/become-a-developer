@@ -18,6 +18,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Coder To-Do
 
+- [ ] **Next: Dev PC upgrades in-game.** GPU improves graphics quality, CPU makes the game run smoother and faster, and RAM shows more NPCs playing Obby and Simulator. [Full plan](references/how-it-works.md#dev-pc-upgrade-effects-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 - [ ] **Cable routing polish:** The older rope code clips the shack's desktop and leg panel on the prewired potato-to-PC power lead. The routing code currently in Studio cleared the desk with that lead, direct server Ethernet, wall-to-PC power, and switch-to-PC Ethernet on test copies using all eight plot placements. Verify held cables and the new routing in a fresh playtest after the Coder pushes it.
