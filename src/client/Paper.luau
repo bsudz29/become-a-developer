@@ -119,13 +119,13 @@ function Paper.Button(parent: Instance, name: string, text: string, size: number
 	return button
 end
 
--- 12500 -> "$12,500"
 -- 272 seconds becomes 4:32.
 function Paper.Clock(seconds: number): string
 	local whole = math.ceil(seconds)
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
+-- 12500 -> "$12,500"
 function Paper.Money(amount: number): string
 	local digits = string.reverse(tostring(math.floor(amount)))
 	local grouped = string.reverse((string.gsub(digits, "(%d%d%d)", "%1,")))

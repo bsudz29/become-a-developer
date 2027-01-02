@@ -9,10 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
+local ThemePicker = require(script.Parent.ThemePicker)
 
 type Item = {
 	frame: Frame,
@@ -22,6 +24,7 @@ type Item = {
 	bonus: TextLabel,
 	button: TextButton,
 	featureId: string?,
+	theme: string?,
 }
 type TypeChoice = {
 	frame: TextButton,
@@ -107,6 +110,10 @@ local newGameStatus: TextLabel
 local publishButton: TextButton
 local cancelButton: TextButton
 local newGameButton: TextButton
+local skinButton: TextButton
+local newGameSkinButton: TextButton
+local picker: ThemePicker.Picker
+local chosenTheme = Themes.DEFAULT -- for the game being published
 local typeChoices: { TypeChoice } = {}
 local chosenType = GameTypes.DEFAULT
 local replacing = false -- choosing a new game while one is already published
@@ -199,7 +206,7 @@ local function applyLayout()
 	playButton.Size = if isCompact then UDim2.fromOffset(74, 34) else UDim2.fromOffset(112, 44)
 	playButton.Position = UDim2.new(0, if isCompact then 6 else 12, 0.5, 0)
 	tabs.Position = UDim2.fromOffset(88, 5)
-	tabs.Size = UDim2.new(1, -242, 0, 34)
+	tabs.Size = UDim2.new(1, -300, 0, 34)
 	cashLabel.Size = UDim2.new(0, if isCompact then 90 else 200, 0, if isCompact then 44 else 34)
 	cashLabel.TextSize = if isCompact then 18 else 26
 
@@ -239,11 +246,14 @@ local function applyLayout()
 	end
 	local below = pictureHeight + 114
 	titleInput.Position = UDim2.fromOffset(18, below)
+	newGameSkinButton.Position = UDim2.new(1, -18, 0, below)
 	newGameStatus.Position = UDim2.fromOffset(18, below + 36)
 	newGameButton.Size = if isCompact then UDim2.fromOffset(46, 34) else UDim2.fromOffset(104, 44)
 	newGameButton.Text = if isCompact then "New" else "New game"
 	newGameButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
-	taskLabel.Size = UDim2.new(1, -490, 1, 0)
+	skinButton.Size = if isCompact then UDim2.fromOffset(52, 34) else UDim2.fromOffset(84, 44)
+	skinButton.Position = UDim2.new(1, if isCompact then -154 else -332, 0.5, 0)
+	taskLabel.Size = UDim2.new(1, -580, 1, 0)
 
 	-- Shorter rows on small screens, so all three updates and the note fit without scrolling.
 	local rowHeight = if isCompact then math.clamp(math.floor((bodyHeight - 26 - 26) / 3), 56, 92) else 92
@@ -319,6 +329,7 @@ local function buildItem(index: number, onPick: (string) -> ()): Item
 		bonus = bonus,
 		button = button,
 		featureId = nil,
+		theme = nil,
 	}
 	button.Activated:Connect(function()
 		if item.featureId then
@@ -375,7 +386,7 @@ local function buildTypeChoices()
 		frame.AutoButtonColor = false
 		local picture = StagePictures.MakeViewport(frame)
 		picture.Interactable = false
-		StagePictures.ShowGame(picture, gameType.id)
+		StagePictures.ShowGame(picture, gameType.id, chosenTheme)
 		local labels: { TextLabel } = {}
 		for line, text in { gameType.name, gameType.summary, `{Paper.Money(gameType.cashPerPlayer)} a second per player` } do
 			local label = Paper.Label(frame, text, if line == 1 then BOLD else PLAIN, if line == 1 then 17 else 14, if line == 1 then INK elseif line == 2 then MUTED else GREEN)
@@ -401,15 +412,29 @@ local function buildTypeChoices()
 	applyLayout()
 end
 
+local function chooseTheme(theme: string)
+	newGameSkinButton.Text = `Skin: {Themes.Get(theme).name}`
+	if theme == chosenTheme then
+		return
+	end
+	chosenTheme = theme
+	for _, choice in typeChoices do
+		StagePictures.ShowGame(choice.picture, choice.gameType.id, theme)
+	end
+end
+
 local function setReplacing(open: boolean)
 	replacing = open
+	if open and latestState and latestState.snapshot then
+		chooseTheme(latestState.snapshot.theme)
+	end
 	replaceConfirmed = false
 	if latestState then
 		StudioSoftware.Render(latestState)
 	end
 end
 
-local function buildNewGame(onPublish: (string, string, boolean) -> boolean)
+local function buildNewGame(onPublish: (string, string, boolean, string) -> boolean)
 	newGame = makeFrame(root, "NewGame", PANEL)
 	newGame.Active = true
 	newGame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -427,7 +452,7 @@ local function buildNewGame(onPublish: (string, string, boolean) -> boolean)
 	titleInput.ClearTextOnFocus = false
 	titleInput.Font = PLAIN
 	titleInput.PlaceholderText = "Game name"
-	titleInput.Size = UDim2.new(1, -36, 0, 32)
+	titleInput.Size = UDim2.new(1, -192, 0, 32)
 	titleInput.Text = GameTypes.Get(chosenType).defaultTitle
 	titleInput.TextColor3 = INK
 	titleInput.TextSize = 17
@@ -437,6 +462,13 @@ local function buildNewGame(onPublish: (string, string, boolean) -> boolean)
 	inset.Parent = titleInput
 	titleInput.Parent = newGame
 	Paper.Border(titleInput, EDGE, 1)
+	newGameSkinButton = makeButton(newGame, "SkinButton", "", 14, HEADER, INK)
+	newGameSkinButton.AnchorPoint = Vector2.new(1, 0)
+	newGameSkinButton.Size = UDim2.fromOffset(146, 32)
+	newGameSkinButton.Activated:Connect(function()
+		picker.open(chosenType, chosenTheme, chooseTheme)
+	end)
+	chooseTheme(chosenTheme)
 	newGameStatus = Paper.Label(newGame, "", PLAIN, 14, MUTED)
 	newGameStatus.Size = UDim2.new(1, -36, 0, 34)
 	newGameStatus.TextWrapped = true
@@ -450,7 +482,7 @@ local function buildNewGame(onPublish: (string, string, boolean) -> boolean)
 			if latestState then
 				StudioSoftware.Render(latestState)
 			end
-		elseif onPublish(titleInput.Text, chosenType, replacing) then
+		elseif onPublish(titleInput.Text, chosenType, replacing, chosenTheme) then
 			setReplacing(false)
 		end
 	end)
@@ -531,6 +563,14 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	newGameButton.Activated:Connect(function()
 		setReplacing(true)
 	end)
+	skinButton = makeButton(ribbon, "SkinButton", "Skins", 15, HEADER, INK)
+	skinButton.AnchorPoint = Vector2.new(1, 0.5)
+	skinButton.Activated:Connect(function()
+		local snapshot = if latestState then latestState.snapshot else nil
+		if snapshot then
+			picker.open(snapshot.gameType, snapshot.theme, handlers.setTheme)
+		end
+	end)
 	taskLabel = Paper.Label(ribbon, "", PLAIN, 16, INK)
 	taskLabel.Name = "Task"
 	taskLabel.Position = UDim2.fromOffset(142, 0)
@@ -590,6 +630,9 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	stageLabel.Visible = false
 	local clearLabel = Paper.Label(viewport, "Course clear", BOLD, 18, GREEN)
 	clearLabel.AnchorPoint = Vector2.new(0, 1)
+	clearLabel.BackgroundColor3 = PANEL
+	clearLabel.BackgroundTransparency = 0
+	clearLabel.TextXAlignment = Enum.TextXAlignment.Center
 	clearLabel.Position = UDim2.new(0, 12, 1, -8)
 	clearLabel.Size = UDim2.fromOffset(130, 24)
 	clearLabel.Visible = false
@@ -603,6 +646,16 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	inset.PaddingLeft = UDim.new(0, 10)
 	inset.Parent = outputList
 	buildNewGame(handlers.publish)
+	picker = ThemePicker.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		edge = EDGE,
+		chosen = SELECTED,
+		close = RED,
+		font = BOLD,
+		dims = true,
+	})
 
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 	applyLayout()
@@ -615,6 +668,7 @@ end
 function StudioSoftware.SetOpen(open: boolean)
 	if not open and titleInput then
 		titleInput:ReleaseFocus()
+		picker.close()
 		setReplacing(false)
 	end
 	if gui then
@@ -725,6 +779,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
+	setEnabled(skinButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(newGameButton, isPublished and powered and not isBuilding, HEADER, INK)
 
 	local warning = if snapshot and isPublished
@@ -776,12 +831,13 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	for index, item in items do
 		local feature = offers[index]
 		item.frame.Visible = feature ~= nil
-		if feature and item.featureId ~= feature.id then
+		if feature and (item.featureId ~= feature.id or item.theme ~= snapshot.theme) then
 			item.featureId = feature.id
+			item.theme = snapshot.theme
 			item.name.Text = feature.name
 			item.summary.Text = feature.summary
 			item.bonus.Text = GameTypes.FormatBonus(feature)
-			StagePictures.Show(item.picture, feature)
+			StagePictures.Show(item.picture, feature, snapshot.theme)
 		elseif not feature then
 			item.featureId = nil
 		end

@@ -53,6 +53,7 @@ export type HostingSnapshot = {
 	hasPoweredComputer: boolean,
 	gameTitle: string,
 	gameType: string, -- see GameTypes
+	theme: string, -- the game's skin; see Themes
 	version: number,
 	picks: { string }, -- chosen update IDs, oldest first (see GameTypes)
 	upgradeLevel: number,

@@ -8,13 +8,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
+local ThemePicker = require(script.Parent.ThemePicker)
 
 export type Handlers = {
 	close: () -> (),
-	publish: (title: string, gameType: string, replace: boolean) -> boolean, -- true once it is live
+	publish: (title: string, gameType: string, replace: boolean, theme: string) -> boolean, -- true once it is live
+	setTheme: (theme: string) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
 }
@@ -45,6 +48,7 @@ type Card = {
 	bonus: TextLabel,
 	button: TextButton,
 	featureId: string?,
+	theme: string?,
 }
 
 type Box = { number } -- x, y, width, height
@@ -52,6 +56,7 @@ type Layout = {
 	size: Vector2,
 	photo: Box,
 	play: Box,
+	skin: Box,
 	note: Box,
 	cash: Box,
 	list: Box,
@@ -67,6 +72,7 @@ local WIDE: Layout = {
 	size = Vector2.new(1180, 650),
 	photo = { 30, 34, 470, 306 },
 	play = { 386, 270, 140, 54 },
+	skin = { 14, 50, 104, 42 },
 	note = { 548, 40, 256, 292 },
 	cash = { 836, 38, 254, 96 },
 	list = { 850, 160, 300, 170 },
@@ -83,6 +89,7 @@ local COMPACT: Layout = {
 	size = Vector2.new(780, 372),
 	photo = { 14, 14, 262, 196 },
 	play = { 190, 156, 100, 44 },
+	skin = { 6, 24, 72, 36 },
 	note = { 304, 14, 226, 196 },
 	cash = { 552, 16, 150, 76 },
 	list = { 0, 0, 0, 0 },
@@ -103,6 +110,8 @@ local canvas: Frame
 local canvasScale: UIScale
 local photo: Paper.Sheet
 local playButton: TextButton
+local skinButton: TextButton
+local picker: ThemePicker.Picker
 local titleLabel: TextLabel
 local note: Paper.Sheet
 local noteLabel: TextLabel
@@ -121,6 +130,9 @@ local publish: Paper.Sheet
 local titleInput: TextBox
 local publishStatus: TextLabel
 local publishButton: TextButton
+local publishSkinButton: TextButton
+local publishTheme = Themes.DEFAULT
+local shownSnapshot: Types.HostingSnapshot? = nil
 local layout = WIDE
 
 local function place(object: GuiObject, box: Box)
@@ -141,6 +153,7 @@ local function applyLayout()
 
 	place(photo.holder, layout.photo)
 	place(playButton, layout.play)
+	place(skinButton, layout.skin)
 	place(note.holder, layout.note)
 	place(cash.holder, layout.cash)
 	place(list.holder, layout.list)
@@ -151,6 +164,7 @@ local function applyLayout()
 
 	titleLabel.TextSize = if compact then 18 else 26
 	playButton.TextSize = if compact then 20 else 27
+	skinButton.TextSize = if compact then 17 else 22
 	noteLabel.TextSize = if compact then 21 else 28
 	noteLabel.Size = UDim2.new(1, -28, 0, if compact then 104 else 150)
 	noteLabel.Position = UDim2.fromOffset(16, if compact then 14 else 26)
@@ -206,6 +220,7 @@ local function buildCard(index: number, onPick: (string) -> ()): Card
 		bonus = bonus,
 		button = button,
 		featureId = nil,
+		theme = nil,
 	}
 	button.Activated:Connect(function()
 		if card.featureId then
@@ -215,7 +230,7 @@ local function buildCard(index: number, onPick: (string) -> ()): Card
 	return card
 end
 
-local function buildPublishSheet(onPublish: (string, string, boolean) -> boolean)
+local function buildPublishSheet(onPublish: (string, string, boolean, string) -> boolean)
 	publish = Paper.Sheet(canvas, "PublishSheet", Paper.CARD, -0.8)
 	local sheet = publish.sheet
 	Paper.Tape(sheet, UDim2.fromScale(0.5, 0), 2, 110)
@@ -234,12 +249,27 @@ local function buildPublishSheet(onPublish: (string, string, boolean) -> boolean
 	titleInput.Font = Paper.MARKER
 	titleInput.PlaceholderText = "Game name"
 	titleInput.Position = UDim2.fromOffset(24, 102)
-	titleInput.Size = UDim2.new(1, -48, 0, 46)
+	titleInput.Size = UDim2.new(1, -212, 0, 46)
 	titleInput.Text = GameTypes.Get(GameTypes.DEFAULT).defaultTitle
 	titleInput.TextColor3 = Paper.BLUE
 	titleInput.TextSize = 23
 	titleInput.Parent = sheet
 	Paper.Border(titleInput, Paper.MUTED, 2)
+
+	publishSkinButton = Paper.Button(sheet, "SkinButton", "", 17, Paper.BLUE)
+	publishSkinButton.AnchorPoint = Vector2.new(1, 0)
+	publishSkinButton.Position = UDim2.new(1, -24, 0, 102)
+	publishSkinButton.Size = UDim2.fromOffset(154, 46)
+	local function showSkin()
+		publishSkinButton.Text = `Skin: {Themes.Get(publishTheme).name}`
+	end
+	showSkin()
+	publishSkinButton.Activated:Connect(function()
+		picker.open(GameTypes.DEFAULT, publishTheme, function(theme: string)
+			publishTheme = theme
+			showSkin()
+		end)
+	end)
 
 	publishStatus = Paper.Label(sheet, "", Paper.HAND, 22, Paper.MUTED)
 	publishStatus.Position = UDim2.fromOffset(24, 158)
@@ -250,7 +280,7 @@ local function buildPublishSheet(onPublish: (string, string, boolean) -> boolean
 	publishButton.Position = UDim2.new(0, 24, 1, -22)
 	publishButton.Size = UDim2.new(1, -48, 0, 52)
 	publishButton.Activated:Connect(function()
-		onPublish(titleInput.Text, GameTypes.DEFAULT, false)
+		onPublish(titleInput.Text, GameTypes.DEFAULT, false, publishTheme)
 	end)
 end
 
@@ -337,6 +367,9 @@ function StudioBoard.Build(handlers: Handlers): Photo
 	stageLabel.Visible = false
 	local clearLabel = Paper.Label(viewport, "Finished!", Paper.MARKER, 22, Paper.GREEN)
 	clearLabel.AnchorPoint = Vector2.new(0, 1)
+	clearLabel.BackgroundColor3 = Paper.CARD
+	clearLabel.BackgroundTransparency = 0
+	clearLabel.TextXAlignment = Enum.TextXAlignment.Center
 	clearLabel.Position = UDim2.new(0, 14, 1, -8)
 	clearLabel.Size = UDim2.fromOffset(130, 26)
 	clearLabel.Visible = false
@@ -350,6 +383,15 @@ function StudioBoard.Build(handlers: Handlers): Photo
 	playButton.Rotation = -4
 	playButton.ZIndex = 4
 	playButton.Activated:Connect(handlers.play)
+	skinButton = Paper.Button(canvas, "SkinButton", "Skins", 22, Paper.BLUE)
+	skinButton.Rotation = -3
+	skinButton.ZIndex = 4
+	skinButton.Activated:Connect(function()
+		local snapshot = shownSnapshot
+		if snapshot then
+			picker.open(snapshot.gameType, snapshot.theme, handlers.setTheme)
+		end
+	end)
 
 	-- How it's going
 	note = Paper.Sheet(canvas, "NumbersNote", Paper.STICKY, 1.5)
@@ -411,6 +453,16 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		table.insert(cards, buildCard(index, handlers.pick))
 	end
 	buildPublishSheet(handlers.publish)
+	picker = ThemePicker.Build(canvas, {
+		panel = Paper.TAPE,
+		tile = Paper.PHOTO,
+		ink = Paper.INK,
+		edge = Paper.CARDBOARD,
+		chosen = Paper.GREEN_TAG,
+		close = Paper.RED_TAG,
+		font = Paper.MARKER,
+		dims = false,
+	})
 
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 	applyLayout()
@@ -423,6 +475,7 @@ end
 function StudioBoard.SetOpen(open: boolean)
 	if not open and titleInput then
 		titleInput:ReleaseFocus()
+		picker.close()
 	end
 	if gui then
 		gui.Enabled = open
@@ -447,13 +500,14 @@ local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
 	for index, card in cards do
 		local feature = offers[index]
 		card.paper.holder.Visible = feature ~= nil
-		if feature and card.featureId ~= feature.id then
+		if feature and (card.featureId ~= feature.id or card.theme ~= snapshot.theme) then
 			card.featureId = feature.id
+			card.theme = snapshot.theme
 			card.name.Text = feature.name
 			card.summary.Text = feature.summary
 			card.bonus.Text = GameTypes.FormatBonus(feature)
 			card.bonus.TextColor3 = if feature.cash > 0 then Paper.GREEN else Paper.BLUE
-			StagePictures.Show(card.picture, feature)
+			StagePictures.Show(card.picture, feature, snapshot.theme)
 		elseif not feature then
 			card.featureId = nil
 		end
@@ -467,7 +521,9 @@ function StudioBoard.Render(state: State)
 	end
 	local snapshot = state.snapshot
 	local isPublished = snapshot ~= nil and snapshot.hasPublishedGame
+	shownSnapshot = snapshot
 	photo.holder.Visible = isPublished
+	skinButton.Visible = isPublished
 	playButton.Visible = isPublished
 	note.holder.Visible = isPublished
 	list.holder.Visible = isPublished and not layout.isCompact
@@ -496,6 +552,8 @@ function StudioBoard.Render(state: State)
 
 	titleLabel.Text = `{escape(snapshot.gameTitle)}  <font color="#B02A1C" size="{if layout.isCompact then 15 else 19}">{GameTypes.FormatVersion(snapshot.version)}</font>`
 	setEnabled(playButton, snapshot.hasPoweredComputer)
+	skinButton.Active = snapshot.hasPoweredComputer and not state.busy
+	skinButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	local queue = if snapshot.queuedPlayers > 0
 		then `<font color="#B02A1C">{snapshot.queuedPlayers}</font>`
 		else "0"

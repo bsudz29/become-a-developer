@@ -52,7 +52,7 @@ end
 
 return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local picks, origin = playtest.picks, playtest.origin
-	local world = SimulatorWorld.Build(playtest.folder, picks, origin)
+	local world = SimulatorWorld.Build(playtest.folder, picks, playtest.theme, origin)
 	local bagSize = if GameTypes.HasFeature(picks, "big_backpack") then 25 else 10
 	local sellMultiplier = if GameTypes.HasFeature(picks, "golden_sell_pad") then 2 else 1
 	local speed = if GameTypes.HasFeature(picks, "speed_shoes") then 1.35 else 1

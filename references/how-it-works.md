@@ -4,7 +4,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 
 - [Studio ↔ code contract](#studio--code-contract): exact names, tags, and attributes
 - [Core game systems](#core-game-systems)
-- [Theme & Skybox Picker plan](#theme--skybox-picker-plan)
+- [Game skins](#game-skins)
 - [Trending Themes plan](#trending-themes-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
@@ -52,48 +52,17 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 ---
 
-## Theme & Skybox Picker Plan
+## Game Skins
 
-**Status:** Requested by the player and ready for the Coder. This is the second card in Phase 1 of the Timeline tab and expands the "Visual theme & style picker" idea.
+The 12 skins change only how a game looks, never sizes, positions, or earnings.
 
-**Goal:** Players can select any of the 12 skins for either Obby or Simulator. Apply the selected skin to the animated PC preview and the playable game. Use the same skin for the update pictures.
-
-| Skin | Visual direction |
-| --- | --- |
-| Space | Deep blue, starlight, and brushed spacecraft panels |
-| Candy | Frosting pastels and peppermint stripes |
-| Lava | Dark volcanic rock and glowing orange seams |
-| Haunted | Weathered stone, mist, and pale green lanterns |
-| Retro | Warm arcade colors and pixel patterns |
-| Classic | The existing game look, also used for older saves |
-| Rainbow | A bright spectrum across successive platforms and zones |
-| Gold | Warm metallic gold with dark trim |
-| Evil | Black stone, crimson accents, and jagged silhouettes |
-| Chrome | Polished silver, charcoal, and cool reflections |
-| Toy | Primary-colored plastic, molded studs, and toy-block trim |
-| Neon | Dark surfaces edged in saturated cyan, pink, and violet light |
-
-**Suggested defaults:** Make the skins free and cosmetic. Let players choose while publishing and change the skin later from the PC.
-
-**Coder tasks:**
-- [ ] **Theme list:** Add `src/shared/Themes.luau` with an ID, name, palette, materials, and sky mood for each theme, plus a `Get(id)` that falls back to `classic`, like `GameTypes.Get`.
-- [ ] **Worlds:** Pass the theme into `ObbyCourse.Build` and `SimulatorWorld.Build`. Their colors are written directly in those files today, so move the themed ones into the palette. The PC preview and the playable game share these builders, so both change together.
-- [ ] **Pictures:** `StagePictures.luau` sets the preview background and light, and draws the update pictures for both PCs. Use the theme there too.
-- [ ] **Sky while playing:** In `PlaytestController.luau`, change `Lighting` on that player's screen only, and put everything back in `stop()`. That function also runs on death, rebirth, and being moved away. The place already has `Sky`, `Atmosphere`, `SunRays`, `Bloom`, and `DepthOfField`. Don't add `Lighting` properties to `default.project.json`.
-- [ ] **Saving:** Add `theme` to `PlayerHostingState`, `HostingSnapshot`, and `SaveData.GameProgress`. Read a missing or unknown theme as `classic` and leave the save version at 2, so old saves still load. `HostingService` has to set it in `newState`, `handlePublishGame`, `GetSaveProgress`, and `StartPlayer`.
-- [ ] **Changing it:** Add a remote that checks the theme ID on the server, using `runComputerAction` like the other PC actions.
-- [ ] **Picker:** One click per theme, on both PC screens (`StudioBoard.luau` and `StudioSoftware.luau`) and in the publish windows. The corkboard's phone layout has little room left. Use `Paper` colors, and avoid generic cards.
-- [ ] **Redraw on change:** `ComputerScreenController.luau` rebuilds the preview only when its `preview` key (game type and updates) changes, and the update cards redraw only when their update changes. Add the theme to both checks.
-
-**Watch out for:**
-- Keep platform sizes and positions the same. The server checks the obby finish with `ObbyCourse.GetFinish`.
-- Players must still be able to read hazards and goals in every theme: the red laser, checkpoint flag, speed pad, coins, sell pad, and zone gates.
-- The simulator's Beach and Lava zones already have their own look. Decide how a theme changes them, so a Lava game still has three zones that look different.
-- This "theme" is the look of the player's game. "Cosmetic studio themes" in `ideas.md` are for the room.
-
-**Builder tasks:** None needed to start. Color, fog, and time of day can set the mood with no uploads. If custom skies are wanted later, ask the user before uploading, because uploads are permanent.
-
-**Done when:** All 12 skins work in the animated preview, update pictures, and playable game for both types. Check that the normal sky returns after Back to PC, dying, and rebirthing. Verify that the selected skin survives a rejoin, an old save loads as Classic, and another player's sky never changes.
+- **The list:** `Themes.luau` holds every skin's colors, materials, edging, picture background, and sky. To add one, add an entry there; the picker shows it by itself, but has room for 12 before it needs a third row.
+- **Worlds:** `ObbyCourse.Build` and `SimulatorWorld.Build` take the skin, so the PC preview, update pictures, and playable game always match. `ThemeDetails.luau` draws the edging (stripes, studs, cracks, spikes, lanterns). Players can't touch those parts.
+- **Kept the same in every skin:** the laser, checkpoint flag, speed pad, coins, gems, sell pad, and gates, so players can always read them.
+- **Sky:** `ThemeSky.luau` changes `Lighting` on the player's own screen during a playtest. `PlaytestController.stop()` puts it back. Classic and Toy keep the town's sky.
+- **Picker:** `ThemePicker.luau` is the window on both PCs. `SetTheme` checks the skin on the server.
+- **Saving:** `gameProgress.theme`. A missing or unknown one loads as Classic, and the save version is still 2. Rebirthing resets it.
+- **Avoid `Metal` for bright skins.** It reflects the blue sky, which turned gold olive. Use `SmoothPlastic` with `shine`.
 
 ---
 

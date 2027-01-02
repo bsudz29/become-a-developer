@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local RunnerRig = require(script.Parent.RunnerRig)
 
 type Step = {
@@ -75,8 +76,8 @@ local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks): { 
 end
 
 -- Each step returns the text for the corner badge and the banner, if there is any.
-return function(worldModel: WorldModel, picks: GameTypes.Picks): (number, Camera) -> (string?, string?)
-	local world = SimulatorWorld.Build(worldModel, picks)
+return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme): (number, Camera) -> (string?, string?)
+	local world = SimulatorWorld.Build(worldModel, picks, theme)
 	local rig = RunnerRig.Build(worldModel)
 	local steps = getSteps(world, picks)
 	local speed = if GameTypes.HasFeature(picks, "speed_shoes") then 1.3 else 1

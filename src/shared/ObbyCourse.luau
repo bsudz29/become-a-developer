@@ -4,6 +4,8 @@
 -- The course runs along +X from the spawn pad, and the top of the first platforms is Y = 0.
 
 local GameTypes = require(script.Parent.GameTypes)
+local Themes = require(script.Parent.Themes)
+local decorate = require(script.Parent.ThemeDetails)
 local makePart = require(script.Parent.MakePart)
 
 export type Course = {
@@ -41,7 +43,7 @@ local PLATFORM_HEIGHT = 1.4
 local WHITE = Color3.fromRGB(230, 232, 236)
 
 -- Builds every stage the player has chosen. Platforms are solid only when `origin` is given, for a course players run.
-function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFrame?): Course
+function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, theme: Themes.Theme, origin: CFrame?): Course
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
 	local course: Course = {}
@@ -52,33 +54,37 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFra
 	local function part(name: string, size: Vector3, position: Vector3, color: Color3, material: Enum.Material?): Part
 		return makePart(parent, name, size, base * CFrame.new(position), color, material)
 	end
-	local function platform(name: string, x0: number, x1: number, topY: number, color: Color3, depth: number): Part
+	-- `index` is the platform's place along the course, which decides its color.
+	local function platform(name: string, x0: number, x1: number, topY: number, index: number, depth: number): Part
 		local made = part(
 			name,
 			Vector3.new(x1 - x0, PLATFORM_HEIGHT, depth),
 			Vector3.new((x0 + x1) / 2, topY - PLATFORM_HEIGHT / 2, 0),
-			color,
-			Enum.Material.Plastic
+			Themes.GetPlatformColor(theme, index),
+			theme.platformMaterial
 		)
 		made.CanCollide = solid
+		made.Reflectance = theme.shine or 0
+		decorate(parent, theme, base * CFrame.new((x0 + x1) / 2, topY, 0), x1 - x0, depth)
 		return made
 	end
 
-	platform("SpawnPlat", ObbyCourse.SPAWN_X0, ObbyCourse.SPAWN_X1, 0, Color3.fromRGB(132, 138, 146), 7)
-	part("SpawnTrim", Vector3.new(8, 0.25, 7.1), Vector3.new(4, 0.02, 0), Color3.fromRGB(82, 174, 104))
-	platform("MidPlat", ObbyCourse.MID_X0, ObbyCourse.MID_X1, 0, Color3.fromRGB(196, 128, 76), 7)
-	platform("FinishPlat", ObbyCourse.FINISH_X0, ObbyCourse.FINISH_X1, 0, Color3.fromRGB(82, 162, 104), 7)
+	platform("SpawnPlat", ObbyCourse.SPAWN_X0, ObbyCourse.SPAWN_X1, 0, 1, 7)
+	part("SpawnTrim", Vector3.new(8, 0.25, 7.1), Vector3.new(4, 0.02, 0), theme.trim)
+	platform("MidPlat", ObbyCourse.MID_X0, ObbyCourse.MID_X1, 0, 2, 7)
+	platform("FinishPlat", ObbyCourse.FINISH_X0, ObbyCourse.FINISH_X1, 0, 3, 7)
 
 	if has("moving_platform") then
-		local half = ObbyCourse.MOVING_WIDTH / 2
-		course.moving = platform(
+		-- Left plain, because its edging would stay behind when it moves.
+		local moving = part(
 			"MovingPlat",
-			ObbyCourse.MOVING_X - half,
-			ObbyCourse.MOVING_X + half,
-			0,
-			Color3.fromRGB(224, 182, 62),
-			6
+			Vector3.new(ObbyCourse.MOVING_WIDTH, PLATFORM_HEIGHT, 6),
+			Vector3.new(ObbyCourse.MOVING_X, -PLATFORM_HEIGHT / 2, 0),
+			theme.moving,
+			theme.platformMaterial
 		)
+		moving.CanCollide = solid
+		course.moving = moving
 	end
 	if has("laser_bar") then
 		course.laser = part(
@@ -113,10 +119,10 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFra
 		return course
 	end
 	local upperY = ObbyCourse.UPPER_Y
-	platform("Step1", 46, 50, 2.5, Color3.fromRGB(162, 196, 224), 6)
-	platform("Step2", 52, 56, 5, Color3.fromRGB(142, 184, 222), 6)
-	platform("Step3", 58, 62, 7.5, Color3.fromRGB(122, 172, 218), 6)
-	platform("UpperDeck", ObbyCourse.UPPER_X0, ObbyCourse.UPPER_X1, upperY, Color3.fromRGB(98, 152, 198), 7)
+	platform("Step1", 46, 50, 2.5, 4, 6)
+	platform("Step2", 52, 56, 5, 5, 6)
+	platform("Step3", 58, 62, 7.5, 6, 6)
+	platform("UpperDeck", ObbyCourse.UPPER_X0, ObbyCourse.UPPER_X1, upperY, 7, 7)
 
 	if has("spinner_hazard") then
 		course.spinner = part(
@@ -133,7 +139,7 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFra
 	end
 	if has("crown_island") then
 		local crownY = ObbyCourse.CROWN_Y
-		platform("CrownIsland", ObbyCourse.CROWN_X0, ObbyCourse.CROWN_X1, crownY, Color3.fromRGB(218, 176, 62), 7)
+		platform("CrownIsland", ObbyCourse.CROWN_X0, ObbyCourse.CROWN_X1, crownY, 8, 7)
 		course.crown = part(
 			"CrownTrophy",
 			Vector3.new(2.2, 1.4, 2.2),

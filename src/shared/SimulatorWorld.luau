@@ -4,6 +4,8 @@
 -- The islands run along +X, and their ground is Y = 0.
 
 local GameTypes = require(script.Parent.GameTypes)
+local Themes = require(script.Parent.Themes)
+local decorate = require(script.Parent.ThemeDetails)
 local makePart = require(script.Parent.MakePart)
 
 export type Pile = {
@@ -22,34 +24,20 @@ export type World = {
 	golem: Model?,
 	golemHitbox: Part?,
 }
-type Zone = { x0: number, value: number, name: string, featureId: string?, ground: Color3, material: Enum.Material }
+type Zone = { x0: number, value: number, name: string, featureId: string? }
 
 local HALF_DEPTH = 13
 local ZONE_LENGTH = 34
 local GOLD = Color3.fromRGB(245, 196, 48)
 local WHITE = Color3.fromRGB(240, 242, 245)
 local BLACK = Color3.fromRGB(28, 30, 34)
-local WOOD = Color3.fromRGB(128, 88, 54)
 local GEM = Color3.fromRGB(206, 72, 214)
 
+-- Each skin colors the ground; see Themes.
 local ZONES: { Zone } = {
-	{ x0 = 0, value = 1, name = "Meadow", ground = Color3.fromRGB(98, 176, 78), material = Enum.Material.Grass },
-	{
-		x0 = 58,
-		value = 3,
-		name = "Beach Zone",
-		featureId = "beach_zone",
-		ground = Color3.fromRGB(236, 212, 152),
-		material = Enum.Material.Sand,
-	},
-	{
-		x0 = 116,
-		value = 8,
-		name = "Lava Zone",
-		featureId = "lava_zone",
-		ground = Color3.fromRGB(70, 60, 62),
-		material = Enum.Material.Slate,
-	},
+	{ x0 = 0, value = 1, name = "Meadow" },
+	{ x0 = 58, value = 3, name = "Beach Zone", featureId = "beach_zone" },
+	{ x0 = 116, value = 8, name = "Lava Zone", featureId = "lava_zone" },
 }
 local PILE_SPOTS = { Vector3.new(14, 0, -6), Vector3.new(20, 0, 6), Vector3.new(28, 0, -6), Vector3.new(29, 0, 8) }
 local GEM_SPOT = Vector3.new(21, 0, -9)
@@ -166,7 +154,8 @@ end
 
 -- Builds the islands with every update the player has chosen. The ground is solid only when `origin` is given,
 -- for a world players walk around in. That world also has gates on the bridges.
-function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, origin: CFrame?): World
+function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, theme: Themes.Theme, origin: CFrame?): World
+	local wood, darkLeaves, lightLeaves = theme.wood, theme.leaves[1], theme.leaves[2]
 	local base = origin or CFrame.identity
 	local solid = origin ~= nil
 
@@ -180,18 +169,18 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, origin: 
 		return makePart(parent, name, size, cframe, color, material)
 	end
 	local function tree(x: number, z: number, size: number)
-		block("Trunk", Vector3.new(0.9, 3 * size, 0.9), at(x, 1.5 * size, z), WOOD, Enum.Material.Wood)
-		makeBall(parent, Vector3.new(4.4, 3.8, 4.4) * size, at(x, 4.2 * size, z), Color3.fromRGB(64, 142, 62))
-		makeBall(parent, Vector3.new(3, 2.6, 3) * size, at(x + 0.8, 5.8 * size, z + 0.3), Color3.fromRGB(86, 166, 74))
+		block("Trunk", Vector3.new(0.9, 3 * size, 0.9), at(x, 1.5 * size, z), wood.color, wood.material)
+		makeBall(parent, Vector3.new(4.4, 3.8, 4.4) * size, at(x, 4.2 * size, z), darkLeaves)
+		makeBall(parent, Vector3.new(3, 2.6, 3) * size, at(x + 0.8, 5.8 * size, z + 0.3), lightLeaves)
 	end
 	local function palm(x: number, z: number)
-		block("Trunk", Vector3.new(0.7, 6, 0.7), at(x, 3, z) * CFrame.Angles(0, 0, 0.12), WOOD, Enum.Material.Wood)
+		block("Trunk", Vector3.new(0.7, 6, 0.7), at(x, 3, z) * CFrame.Angles(0, 0, 0.12), wood.color, wood.material)
 		for index = 0, 5 do
 			block(
 				"Leaf",
 				Vector3.new(3.4, 0.2, 1),
 				at(x - 0.35, 6, z) * CFrame.Angles(0, index * math.pi / 3, 0) * CFrame.Angles(0, 0, -0.35) * CFrame.new(1.6, 0, 0),
-				Color3.fromRGB(70, 158, 72)
+				if theme.id == Themes.DEFAULT then Color3.fromRGB(70, 158, 72) else lightLeaves
 			)
 		end
 	end
@@ -239,17 +228,20 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, origin: 
 			continue
 		end
 		local middle = zone.x0 + ZONE_LENGTH / 2
-		local ground = block("Ground", Vector3.new(ZONE_LENGTH, 1.6, HALF_DEPTH * 2), at(middle, -0.8, 0), zone.ground, zone.material)
+		local ground = block("Ground", Vector3.new(ZONE_LENGTH, 1.6, HALF_DEPTH * 2), at(middle, -0.8, 0), theme.zones[index].color, theme.zones[index].material)
 		ground.CanCollide = solid
-		block("Dirt", Vector3.new(ZONE_LENGTH - 3, 2.4, HALF_DEPTH * 2 - 3), at(middle, -2.8, 0), Color3.fromRGB(120, 86, 58), Enum.Material.Ground)
+		ground.Reflectance = theme.shine or 0
+		decorate(parent, theme, at(middle, 0, 0), ZONE_LENGTH, HALF_DEPTH * 2)
+		block("Dirt", Vector3.new(ZONE_LENGTH - 3, 2.4, HALF_DEPTH * 2 - 3), at(middle, -2.8, 0), theme.dirt.color, theme.dirt.material)
 		if index > 1 then
 			local from = ZONES[index - 1].x0 + ZONE_LENGTH
-			local bridge = block("Bridge", Vector3.new(zone.x0 - from, 0.6, 7), at((from + zone.x0) / 2, -0.32, 0), Color3.fromRGB(164, 118, 74), Enum.Material.WoodPlanks)
+			local isClassic = theme.id == Themes.DEFAULT
+			local bridge = block("Bridge", Vector3.new(zone.x0 - from, 0.6, 7), at((from + zone.x0) / 2, -0.32, 0), if isClassic then Color3.fromRGB(164, 118, 74) else wood.color:Lerp(Color3.new(1, 1, 1), 0.15), if isClassic then Enum.Material.WoodPlanks else wood.material)
 			bridge.CanCollide = solid
 			for _, z in { -3.4, 3.4 } do
-				block("Rail", Vector3.new(zone.x0 - from, 0.3, 0.3), at((from + zone.x0) / 2, 1.7, z), WOOD, Enum.Material.Wood)
+				block("Rail", Vector3.new(zone.x0 - from, 0.3, 0.3), at((from + zone.x0) / 2, 1.7, z), wood.color, wood.material)
 				for x = from, zone.x0, 6 do
-					block("Post", Vector3.new(0.4, 2, 0.4), at(x, 0.9, z), WOOD, Enum.Material.Wood)
+					block("Post", Vector3.new(0.4, 2, 0.4), at(x, 0.9, z), wood.color, wood.material)
 				end
 			end
 			if solid then
@@ -289,12 +281,12 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, origin: 
 	end
 	tree(31, -11, 1)
 	tree(14, -11.5, 1.15)
-	makeBall(parent, Vector3.new(3.4, 2.4, 2.8), at(24, 0.6, 11.3), Color3.fromRGB(64, 142, 62))
-	makeBall(parent, Vector3.new(2.2, 1.7, 2), at(26, 0.4, 11.8), Color3.fromRGB(86, 166, 74))
+	makeBall(parent, Vector3.new(3.4, 2.4, 2.8), at(24, 0.6, 11.3), darkLeaves)
+	makeBall(parent, Vector3.new(2.2, 1.7, 2), at(26, 0.4, 11.8), lightLeaves)
 
 	if has("big_backpack") then
 		local red, navy = Color3.fromRGB(206, 62, 56), Color3.fromRGB(44, 62, 104)
-		block("Stand", Vector3.new(4, 1, 3), at(12, 0.5, 10.5), WOOD, Enum.Material.WoodPlanks)
+		block("Stand", Vector3.new(4, 1, 3), at(12, 0.5, 10.5), wood.color, if wood.material == Enum.Material.Wood then Enum.Material.WoodPlanks else wood.material)
 		block("Backpack", Vector3.new(2.8, 3.4, 1.5), at(12, 2.7, 10.5), red)
 		block("Flap", Vector3.new(3, 1.2, 1.8), at(12, 4, 10.4), navy)
 		block("Pocket", Vector3.new(2, 1.3, 0.6), at(12, 1.95, 9.6), navy)
@@ -302,7 +294,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, origin: 
 		block("Handle", Vector3.new(1.2, 0.35, 0.35), at(12, 4.75, 10.5), navy)
 	end
 	if has("speed_shoes") then
-		block("ShoeStand", Vector3.new(4.4, 1, 3.4), at(17.5, 0.5, 11), WOOD, Enum.Material.WoodPlanks)
+		block("ShoeStand", Vector3.new(4.4, 1, 3.4), at(17.5, 0.5, 11), wood.color, if wood.material == Enum.Material.Wood then Enum.Material.WoodPlanks else wood.material)
 		for _, x in { -1, 1 } do
 			local cyan = Color3.fromRGB(48, 170, 226)
 			block("Sole", Vector3.new(1.4, 0.4, 3), at(17.5 + x, 1.2, 10.8), WHITE)

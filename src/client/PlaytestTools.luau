@@ -7,10 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 
 export type Playtest = {
 	folder: Folder, -- everything made for this playtest goes in here
 	picks: GameTypes.Picks,
+	theme: Themes.Theme,
 	origin: CFrame,
 	character: Model,
 	root: BasePart,

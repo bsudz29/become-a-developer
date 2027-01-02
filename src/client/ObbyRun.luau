@@ -32,7 +32,7 @@ end
 
 return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local picks, origin = playtest.picks, playtest.origin
-	local course = ObbyCourse.Build(playtest.folder, picks, origin)
+	local course = ObbyCourse.Build(playtest.folder, picks, playtest.theme, origin)
 	local courseKey = getCourseKey(picks)
 	local finishX, finishY = ObbyCourse.GetFinish(picks)
 	local respawnX = START_X

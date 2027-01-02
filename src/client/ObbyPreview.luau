@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local RunnerRig = require(script.Parent.RunnerRig)
 
 type Segment = {
@@ -90,8 +91,8 @@ local function getSegments(picks: GameTypes.Picks): { Segment }
 end
 
 -- Each step returns the text for the corner badge and the banner, if there is any.
-return function(world: WorldModel, picks: GameTypes.Picks): (number, Camera) -> (string?, string?)
-	local course = ObbyCourse.Build(world, picks)
+return function(world: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme): (number, Camera) -> (string?, string?)
+	local course = ObbyCourse.Build(world, picks, theme)
 	local rig = RunnerRig.Build(world)
 	local segments = getSegments(picks)
 	local totalDuration = 0

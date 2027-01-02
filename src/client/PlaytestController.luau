@@ -12,11 +12,13 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ObbyRun = require(script.Parent.ObbyRun)
 local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
 local SimulatorRun = require(script.Parent.SimulatorRun)
+local ThemeSky = require(script.Parent.ThemeSky)
 
 type Session = {
 	playtest: PlaytestTools.Playtest,
@@ -125,6 +127,7 @@ local function stop(goBack: boolean)
 		return
 	end
 	session = nil
+	ThemeSky.Restore()
 	for _, connection in current.connections do
 		connection:Disconnect()
 	end
@@ -163,7 +166,7 @@ local function step(current: Session, dt: number)
 end
 
 -- Returns false with a reason when the player can't start right now.
-function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, title: string): (boolean, string?)
+function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, title: string, themeId: string): (boolean, string?)
 	if session or starting then
 		return false, nil
 	end
@@ -188,6 +191,7 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 	local playtest: PlaytestTools.Playtest = {
 		folder = folder,
 		picks = picks,
+		theme = Themes.Get(themeId),
 		origin = origin,
 		character = character,
 		root = root,
@@ -205,6 +209,7 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 		finishedUpdate = false,
 	}
 	session = current
+	ThemeSky.Apply(playtest.theme)
 	table.insert(current.connections, humanoid.Died:Connect(function()
 		stop(false)
 	end))

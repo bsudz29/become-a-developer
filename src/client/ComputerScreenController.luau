@@ -9,11 +9,13 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local ObbyPreview = require(script.Parent.ObbyPreview)
 local PlaytestController = require(script.Parent.PlaytestController)
 local SimulatorPreview = require(script.Parent.SimulatorPreview)
+local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
 local StudioSoftware = require(script.Parent.StudioSoftware)
 local WiringController = require(script.Parent.WiringController)
@@ -51,7 +53,7 @@ local previewCamera: Camera? = nil
 local stepPreview: ((number, Camera) -> (string?, string?))? = nil
 
 -- The moving picture for each game type. Each builds its world and returns a function that moves it.
-local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks) -> ((number, Camera) -> (string?, string?)) } = {
+local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Themes.Theme) -> ((number, Camera) -> (string?, string?)) } = {
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
 }
@@ -177,11 +179,13 @@ refreshUI = function()
 		stopPreviewAnimation()
 		return
 	end
-	local preview = `{snapshot.gameType}/{table.concat(snapshot.picks, ",")}`
+	local preview = `{snapshot.gameType}/{snapshot.theme}/{table.concat(snapshot.picks, ",")}`
 	if preview ~= shownPreview and previewWorld then
 		shownPreview = preview
 		previewWorld:ClearAllChildren()
-		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks)
+		local theme = Themes.Get(snapshot.theme)
+		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme)
+		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, theme)
 	end
 	if not previewAnimConn then
 		startPreviewAnimation()
@@ -216,7 +220,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult): 
 	if not ok then
 		setFeedback(`{label} failed. Try again.`, true)
 	elseif result.ok then
-		setFeedback(if label == "Update" then "On it!" else "It's live!", false)
+		setFeedback(if label == "Update" then "On it!" elseif label == "Skin" then "New look!" else "It's live!", false)
 	else
 		setFeedback(result.error or `{label} failed.`, true)
 	end
@@ -257,9 +261,14 @@ local function buildScreens()
 		close = function()
 			setOSOpen(false)
 		end,
-		publish = function(title: string, gameType: string, replace: boolean): boolean
+		publish = function(title: string, gameType: string, replace: boolean, theme: string): boolean
 			return invokeAction("Publish", function()
-				return Remotes.Get().PublishGame:InvokeServer(title, gameType, replace) :: Types.ActionResult
+				return Remotes.Get().PublishGame:InvokeServer(title, gameType, replace, theme) :: Types.ActionResult
+			end)
+		end,
+		setTheme = function(theme: string)
+			invokeAction("Skin", function()
+				return Remotes.Get().SetTheme:InvokeServer(theme) :: Types.ActionResult
 			end)
 		end,
 		play = function()
@@ -267,7 +276,7 @@ local function buildScreens()
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.gameTitle)
+			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.gameTitle, snapshot.theme)
 			if started then
 				setOSOpen(false)
 			elseif problem then

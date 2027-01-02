@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -20,6 +21,7 @@ type PlayerHostingState = {
 	hasPoweredComputer: boolean,
 	gameTitle: string,
 	gameType: string,
+	theme: string,
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
 	picks: GameTypes.Picks,
 	upgradeLevel: number, -- starts at 1
@@ -51,6 +53,7 @@ local function newState(): PlayerHostingState
 		hasPoweredComputer = false,
 		gameTitle = GameTypes.Get(GameTypes.DEFAULT).defaultTitle,
 		gameType = GameTypes.DEFAULT,
+		theme = Themes.DEFAULT,
 		version = 0,
 		picks = {},
 		upgradeLevel = 1,
@@ -136,6 +139,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		hasPoweredComputer = state.hasPoweredComputer,
 		gameTitle = state.gameTitle,
 		gameType = state.gameType,
+		theme = state.theme,
 		version = state.version,
 		picks = state.picks,
 		upgradeLevel = state.upgradeLevel,
@@ -235,7 +239,7 @@ local function runComputerAction(player: Player, actionFn: (state: PlayerHosting
 end
 
 -- `replace` publishes a new game over the current one. Its updates are lost, so the client asks first.
-local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replace: any): Types.ActionResult
+local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replace: any, theme: any): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
 		local rebirthLevel = player:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
 		local level = if typeof(rebirthLevel) == "number" then rebirthLevel else 0
@@ -262,6 +266,7 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 		state.hasPublishedGame = true
 		state.gameTitle = title
 		state.gameType = gameType
+		state.theme = Themes.Get(theme).id
 		state.version = 1
 		state.picks = {}
 		state.upgradeLevel = 1
@@ -334,6 +339,21 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 		local endsAt = os.clock() + pc.updateSeconds
 		state.updateEndsAt = endsAt
 		task.delay(pc.updateSeconds, finishUpdate, player, state, endsAt)
+		broadcast(player)
+		return { ok = true }
+	end)
+end
+
+-- Skins are free and change nothing but looks.
+local function handleSetTheme(player: Player, theme: any): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if not state.hasPublishedGame then
+			return { ok = false, error = "Publish your game first." }
+		end
+		if not Themes.Exists(theme) then
+			return { ok = false, error = "That skin doesn't exist." }
+		end
+		state.theme = theme
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -462,6 +482,7 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 	return {
 		title = state.gameTitle,
 		gameType = state.gameType,
+		theme = state.theme,
 		picks = picks,
 		version = if state.updateEndsAt then state.version + 1 else state.version,
 		upgradeLevel = state.upgradeLevel,
@@ -472,6 +493,7 @@ function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgr
 	local state = newState()
 	state.gameTitle = progress.title
 	state.gameType = progress.gameType
+	state.theme = progress.theme
 	state.version = progress.version
 	state.picks = table.clone(progress.picks)
 	state.upgradeLevel = progress.upgradeLevel
@@ -507,6 +529,7 @@ function HostingService.Init()
 	local remotes = Remotes.Get()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
+	remotes.SetTheme.OnServerInvoke = handleSetTheme
 	remotes.StartPlaytest.OnServerEvent:Connect(handleStartPlaytest)
 	remotes.FinishPlaytest.OnServerInvoke = handleFinishPlaytest
 	remotes.GetHostingState.OnServerInvoke = function(player: Player): Types.HostingSnapshot

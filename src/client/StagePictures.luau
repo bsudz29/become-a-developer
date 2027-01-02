@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
+local Themes = require(ReplicatedStorage.Shared.Themes)
 
 -- Where to stand to photograph each update, in the game's own space.
 local SHOTS: { [string]: { Vector3 } } = {
@@ -32,7 +33,12 @@ local GAME_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(4, 12, 34), Vector3.new(24, 0, 0) },
 	simulator = { Vector3.new(7, 15, 26), Vector3.new(17, 0, -1) },
 }
-local BUILDERS: { [string]: (Instance, GameTypes.Picks) -> any } = {
+-- Close up, so a skin's colors and edging show in a small picture.
+local SKIN_SHOTS: { [string]: { Vector3 } } = {
+	obby = { Vector3.new(14, 10, 16), Vector3.new(22, -0.5, 0) },
+	simulator = { Vector3.new(5, 12, 24), Vector3.new(17, 0, 1) },
+}
+local BUILDERS: { [string]: (Instance, GameTypes.Picks, Themes.Theme) -> any } = {
 	obby = ObbyCourse.Build,
 	simulator = SimulatorWorld.Build,
 }
@@ -41,34 +47,41 @@ local StagePictures = {}
 
 function StagePictures.MakeViewport(parent: Instance): ViewportFrame
 	local viewport = Instance.new("ViewportFrame")
-	viewport.BackgroundColor3 = Color3.fromRGB(150, 196, 226)
 	viewport.BorderSizePixel = 0
-	viewport.Ambient = Color3.fromRGB(180, 192, 206)
-	viewport.LightColor = Color3.fromRGB(250, 244, 232)
 	viewport.LightDirection = Vector3.new(-0.5, -1, -0.6)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 50
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
+	StagePictures.SetTheme(viewport, Themes.Get(Themes.DEFAULT))
 	viewport.Parent = parent
 	return viewport
 end
 
-local function show(viewport: ViewportFrame, gameType: string, picks: GameTypes.Picks, shot: { Vector3 })
+-- The sky and light behind a picture.
+function StagePictures.SetTheme(viewport: ViewportFrame, theme: Themes.Theme)
+	viewport.BackgroundColor3 = theme.backdrop
+	viewport.Ambient = theme.pictureAmbient
+	viewport.LightColor = theme.pictureLight
+end
+
+local function show(viewport: ViewportFrame, gameType: string, picks: GameTypes.Picks, shot: { Vector3 }, themeId: string)
 	local old = viewport:FindFirstChildOfClass("WorldModel")
 	if old then
 		old:Destroy()
 	end
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport
-	BUILDERS[gameType](world, picks)
+	local theme = Themes.Get(themeId)
+	StagePictures.SetTheme(viewport, theme)
+	BUILDERS[gameType](world, picks, theme)
 	local camera = viewport.CurrentCamera
 	if camera then
 		camera.CFrame = CFrame.lookAt(shot[1], shot[2])
 	end
 end
 
-function StagePictures.Show(viewport: ViewportFrame, feature: GameTypes.Feature)
+function StagePictures.Show(viewport: ViewportFrame, feature: GameTypes.Feature, themeId: string)
 	local picks: GameTypes.Picks = {}
 	local needed: GameTypes.Feature? = feature
 	while needed do
@@ -76,12 +89,17 @@ function StagePictures.Show(viewport: ViewportFrame, feature: GameTypes.Feature)
 		needed = if needed.requires then GameTypes.GetFeature(needed.requires) else nil
 	end
 	local gameType = GameTypes.GetTypeOfFeature(feature.id)
-	show(viewport, gameType, picks, SHOTS[feature.id] or GAME_SHOTS[gameType])
+	show(viewport, gameType, picks, SHOTS[feature.id] or GAME_SHOTS[gameType], themeId)
 end
 
 -- A picture of a whole game before any updates.
-function StagePictures.ShowGame(viewport: ViewportFrame, gameType: string)
-	show(viewport, gameType, {}, GAME_SHOTS[gameType])
+function StagePictures.ShowGame(viewport: ViewportFrame, gameType: string, themeId: string)
+	show(viewport, gameType, {}, GAME_SHOTS[gameType], themeId)
+end
+
+-- A picture for choosing between skins.
+function StagePictures.ShowSkin(viewport: ViewportFrame, gameType: string, themeId: string)
+	show(viewport, gameType, {}, SKIN_SHOTS[gameType], themeId)
 end
 
 return StagePictures
