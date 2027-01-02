@@ -12,7 +12,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [In-Game Extras](#in-game-extras)
 - [Launches](#launches)
 - [Cover Snaps](#cover-snaps)
-- [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
+- [Multi-Game Portfolio](#multi-game-portfolio)
 - [Office PC Ordering plan](#office-pc-ordering-plan)
 - [Live NPC Diorama plan](#live-npc-diorama-plan)
 - [Neighbor Play Kiosks plan](#neighbor-play-kiosks-plan)
@@ -48,12 +48,12 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 
 Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 coins, and balancing waits until most features are done.
 
-- **Built:** Game types. `GameTypes.luau` lists each one with its earnings, extra demand, update prices, unlock level, and updates; Obby and Simulator so far. The shack only makes obbies. At the office, the New game window offers every unlocked type, and **New game** can later replace a published game after a warning and a second click. The type is saved in `gameProgress.gameType`; older saves without one are obbies.
+- **Built:** Game types. `GameTypes.luau` lists each one with its earnings, extra demand, update prices, unlock level, and updates; Obby and Simulator so far. The shack only makes obbies. At the office, the New game window offers every unlocked type, and **My games** opens it again for more games or to replace one (see [Multi-Game Portfolio](#multi-game-portfolio)). The type is saved as `gameType` with each game; older saves without one are obbies.
 - **To add a game type:** List it in `GameTypes.luau` and build its world in `src/shared/` (like `ObbyCourse.luau` and `SimulatorWorld.luau`). Then add a PC preview to `PREVIEWS` in `ComputerScreenController.luau`, a playable run to `RUNS` in `PlaytestController.luau`, picture angles in `StagePictures.luau`, and Explorer colors in `StudioSoftware.luau`. Anything past the first rebirth also needs more rebirth levels, because `SaveData.luau` and the rebirth handler accept only 0 and 1.
 - **Built:** Play your own game. **Play** on the PC runs the live version. `PlaytestController.luau` builds it only on that player's screen, `Config.PLAYTEST_HEIGHT` studs above their plot, and `ObbyRun.luau` or `SimulatorRun.luau` handles the rules. Beating it earns Launch Hype (next item).
-- **Built:** Launch Hype, the reward for finishing your own obby, using the Builder's rules: +30% demand for 5 minutes, refreshed by each finish, never stacked, no cash bonus, and nothing for simulators. The client sends `StartPlaytest` with the number of updates in the course, then calls `FinishPlaytest` once per run. `HostingService` checks the time taken and that the player is at that course's finish (`ObbyCourse.GetFinish`). A finish also completes any update being built. Publishing a new game ends the boost, and it is not saved. Numbers are `HYPE_*` in `Config.luau`.
+- **Built:** Launch Hype, the reward for finishing your own obby, using the Builder's rules: +30% demand for 5 minutes, refreshed by each finish, never stacked, no cash bonus, and nothing for simulators. The client sends `StartPlaytest` with the number of updates in the course, then calls `FinishPlaytest` once per run. `HostingService` checks the time taken and that the player is at that course's finish (`ObbyCourse.GetFinish`). A finish also completes any update being built. The boost belongs to the game that was played, ends if that game is replaced, and is not saved. Numbers are `HYPE_*` in `Config.luau`.
 - **On hold:** Bugs, ratings, and fixing them; the user felt they could get tedious.
-- **Built:** Choose your updates. The PC offers up to three at a time; each adds players or cash per player. The list, bonuses, order, and requirements are in `GameTypes.luau`. Chosen IDs are saved in `gameProgress.picks`; older saves get the original fixed order. With all 9 built, an obby gets +9 players and +$4 per player, and a simulator gets +18 and +$8.
+- **Built:** Choose your updates. The PC offers up to three at a time; each adds players or cash per player. The list, bonuses, order, and requirements are in `GameTypes.luau`. Chosen IDs are saved as `picks` with each game; older saves get the original fixed order. With all 9 built, an obby gets +9 players and +$4 per player, and a simulator gets +18 and +$8.
 - **Built:** The shack's corkboard UI, picked by the user from drafts. `Paper.luau` holds the colors, fonts, and pieces (sheets, tape, pins, buttons), and every screen uses it. `StudioBoard.luau` is the PC screen: one board, with a second layout for small screens. `ComputerScreenController.luau` animates the photo, runs the in-world monitor, and handles actions. `PromptController.luau` draws the interaction tags. The old Home, Games, and Analytics pages and the locked Shop tile are gone; hosting problems now show on the sticky note.
 - **Built:** The office UI, which replaces the corkboard when `RebirthLevel` becomes 1. The user chose the software look for the PC and the old game website look for general UI. `StudioSoftware.luau` is the PC screen, with the same handlers and state as `StudioBoard.luau`. `OfficeHud.luau` is the leaderboard and cash, and hides Roblox's player list. `OfficeSkin.luau` recolors every other panel by swapping `Paper` colors and fonts, and shows the short installer window on rebirth. `StagePictures.luau` draws the update pictures for both PCs. The server shares each player's hosted count in the `PlayersHosted` attribute. New panels should use `Paper` colors so the skin can convert them.
 - **Built:** The town, following the Map Draft tab (`map.json`) with adjusted sizes. The furniture store (no brand name; the user removed it) and junkyard are outsides only, marked as opening soon. Lawns use `LeafyGrass` because `Grass` grows blades through the paving. **Do not add leaderboard or donation boards yet:** the user rejected the first models and will send references.
@@ -71,7 +71,7 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Kept the same in every skin:** the laser, checkpoint flag, speed pad, coins, gems, sell pad, and gates, so players can always read them.
 - **Sky:** `ThemeSky.luau` changes `Lighting` on the player's own screen during a playtest. `PlaytestController.stop()` puts it back. Classic and Toy keep the town's sky.
 - **Picker:** `ThemePicker.luau` is the window on both PCs. `SetTheme` checks the skin on the server.
-- **Saving:** `gameProgress.theme`. A missing or unknown one loads as Classic, and the save version is still 2. Rebirthing resets it.
+- **Saving:** `theme`, with each game. A missing or unknown one loads as Classic. Rebirthing resets it.
 - **Avoid `Metal` for bright skins.** It reflects the blue sky, which turned gold olive. Use `SmoothPlastic` with `shine`.
 
 ---
@@ -99,14 +99,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 
 - **Spots:** `src/shared/Placements.luau` lists every spot for the laser, bumper, speed pad, golden sell pad, Beach Zone, and Lava Zone. An update's first spot is where it always was, and older saves use it. Two updates can't share a `space`. Never rename a spot's `id`, because saves store it.
 - **Adding a spot:** An obby or sell pad spot only needs a line in `Placements`, but a hazard in a new `space` also needs a jump in `ObbyPath`. A zone spot needs a position in `FIRST_FRAMES` in `SimulatorWorld`.
-- **Choosing:** `SpotPicker` shows the floating game and returns the chosen spot. `ReleaseUpdate(featureId, spotId)` checks it before charging. With no spot, the server uses the first free one.
+- **Choosing:** `SpotPicker` shows the floating game and returns the chosen spot. `ReleaseUpdate(gameId, featureId, spotId)` checks it before charging. With no spot, the server uses the first free one.
 - **Layout:** `layout` (update ID to spot ID) travels beside `picks` in the snapshot and the save. Everything that builds or plays a game takes both, so the preview, other players, hazards, gates, and finish check all match.
 - **Islands:** Each zone has its own frame from `SimulatorWorld.GetZoneFrame`, starting where its bridge ends. Place things in a zone with `inZone`, never with world positions.
 
 ## Dev Sprint
 
 - **Challenges:** `src/shared/DevSprints.luau` makes one for each update, half logic blocks and half key bursts. Every update has its own little script there; one without a script always gets keys. A script's goal must make the order clear, because only one order counts.
-- **Reward:** `FinishSprint(sprintId, answer)` checks the answer on the server and removes `Config.SPRINT_TIME_CUT` of the time left, once per update. The ID stops a late answer counting for the next update.
+- **Reward:** `FinishSprint(gameId, sprintId, answer)` checks the answer on the server and removes `Config.SPRINT_TIME_CUT` of the time left, once per update. The ID stops a late answer counting for the next update.
 - **Timers:** `startCountdown` in `HostingService` replaces the running countdown. `finishUpdate` ignores any timer that doesn't match the latest end time, so an update goes live only once.
 - **Window:** `DevSprintWindow` is shared by both PCs, each with its own colors and fonts. It closes itself if the update goes live first.
 
@@ -116,14 +116,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Worlds:** `GameToggles.AddTo(picks, toggles)` adds the extras that are on to the updates, and the preview, placement view, and playable world are built from that list. Send the server only the real update count, as `PlaytestController` does.
 - **Skip Stage:** Signs stand at the back of every stage except the last. `ObbyCourse.STAGE_SPOTS` are the landing spots; keep them clear of every hazard spot. A run gets one skip, and a skipped run doesn't set a best time.
 - **Starter Pet:** Uses the Pet Pup model and rules. Once a game has the Pet Pup update, the extra stops counting and its switch says "Has it".
-- **Server:** `SetToggle(id, isOn)` checks the extra belongs to the game type. Extras are saved with the game and cleared when it's replaced.
+- **Server:** `SetToggle(gameId, id, isOn)` checks the extra belongs to the game type. Extras are saved with the game and cleared when it's replaced.
 
 ## Launches
 
 - **Held updates:** `held` and `heldLayout` in `HostingService` keep finished updates apart from the live `picks` and `layout`. Their cost, build time, RAM limit, offers, and spots count the held ones too. Use `builtPicks` and `builtLayout` from the snapshot for anything about the *next* update, and `picks` and `layout` for the live game.
-- **Shipping:** `SetHolding(isOn)` starts and stops holding, and a single held update can be released as usual. `StartLaunch("bundle")` needs two or three. With the original RAM a game can't reach two held updates.
+- **Shipping:** `SetHolding(gameId, isOn)` starts and stops holding, and a single held update can be released as usual. `StartLaunch(gameId, "bundle")` needs two or three. With the original RAM a game can't reach two held updates.
 - **Timers:** `finishLaunch` ignores any countdown that isn't the current one, so a launch happens once. A countdown doesn't survive leaving, but held updates do.
-- **Events:** `StartLaunch("event")` starts Obby Race or 2x Coins, listed in `src/shared/Launches.luau`. End and rest times are saved as `os.time()`, so an event carries on through a rejoin.
+- **Events:** `StartLaunch(gameId, "event")` starts Obby Race or 2x Coins, listed in `src/shared/Launches.luau`. End and rest times are saved as `os.time()`, so an event carries on through a rejoin.
 - **Crowd:** `sendRush` fills free slots first, then the line up to `MAX_QUEUED_PLAYERS`. Demand stays higher for `RUSH_SECONDS`.
 - **Race:** The server times each run, allows for the three-second start, and only counts one finished before the event ends. Skip signs are off during a race. The best time lasts until the next race or until the player leaves.
 - **2x Coins:** Doesn't stack with a 2x Coin Zone.
@@ -131,17 +131,17 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 ## Cover Snaps
 
 - **What's saved:** `src/shared/Covers.luau` holds the cover's type, badges, and camera rules. A cover keeps the version, updates, layout, extras, skin, and GPU tier from when it was taken, so it can be drawn again after the game changes. Badge IDs are saved, so never rename one.
-- **Server:** `SaveCover(framing, badge)` takes only the camera angle and badge from the player and records the rest from the live game. Replacing the game clears the cover.
+- **Server:** `SaveCover(gameId, framing, badge)` takes only the camera angle and badge from the player and records the rest from the live game. Replacing the game clears the cover.
 - **Drawing:** `CoverPicture.Build(parent)` returns a picture with `show(gameType, cover)`. Keep it 16:9 so the whole shot fits. `CoverWindow` is the editor on both PCs.
 - **Still to build:** the cover on a sign or wall frame in the studio, visible to visitors. Suggested setup, not agreed yet: one flat 16:9 part in each studio template tagged `CoverDisplay`, with its Front face toward the room. The code would find the tagged part in each plot and show that owner's cover on it. Other players don't receive anyone else's cover yet, so that needs adding too.
 
-## Multi-Game Portfolio Plan
+## Multi-Game Portfolio
 
-- Add a **My Games** switcher to the office PC. Show each published title, game type, version, and cover if it has one. Selecting a title opens its preview, play button, and update controls. Follow the existing office-slot idea as the starting scope: two or three published titles at once.
-- Let **New Game** publish into an empty slot and select the new title. When slots are full, keep the existing games available and require an explicit choice and confirmation before replacing a title. Use stable game IDs so two titles can share a name.
-- Keep each title's version, updates, layout, skin, loop toggles, launch events, and cover attached to its own ID. Migrate the existing single `gameProgress` into the first slot and restore the last selected title on rejoin. Bind playtests and in-progress actions to their game ID so switching titles cannot move an update or reward to another game.
-- Keep published games running when the owner browses the portfolio. Track each title's demand, active NPCs, queue, and earnings against the studio's shared powered server capacity. The combined active count must stay within available slots.
-- Playtest publishing and switching between an Obby and Simulator, an update finishing while a different title is selected, a full portfolio, and rejoining both an older single-game save and a new portfolio save.
+- **Slots:** `src/shared/Portfolio.luau` allows one game in the shack and three in the office. `MyGamesWindow.luau` is the office PC's switcher.
+- **Game IDs:** Every game has a number that is never reused in that save. Each remote that changes a game takes its ID first, as does `StartPlaytest`, so an action or reward can't land on another game after a switch. `SelectGame(id)` opens a game on the PC. `PublishGame`'s third value is the ID of the game to replace, or nil for an empty slot.
+- **Sharing servers:** Each game has its own demand. `Portfolio.ShareSlots` splits the studio's slots by how many players want each game, and every game with players gets at least one while there are enough. A new game on full servers therefore takes slots from the others until the owner adds a server.
+- **Snapshot:** `HostingSnapshot` describes the selected game. `games` lists them all, and `studioPlayers`, `studioQueued`, and `studioCashPerTick` are totals. Use the totals for anything about the whole studio.
+- **Saving:** Save version 3 keeps the games in `portfolio`. Versions 1 and 2 load their `gameProgress` into the first slot. A save with a damaged game is refused, so it is never written back without that game. Servers still running older code can't load a version 3 save, so restart all servers when publishing this.
 
 ## Office PC Ordering Plan
 
