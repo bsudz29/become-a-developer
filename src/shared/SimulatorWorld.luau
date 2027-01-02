@@ -52,6 +52,7 @@ local COIN_OFFSETS = {
 local SimulatorWorld = {
 	Zones = ZONES,
 	ZONE_LENGTH = ZONE_LENGTH,
+	PILE_SPOTS = PILE_SPOTS, -- in each zone, from its start
 	GEM_MULTIPLIER = 5,
 	SELL_SPOT = Vector3.new(6, 0, -7),
 	SPAWN_SPOT = Vector3.new(4, 0, 3),

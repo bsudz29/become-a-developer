@@ -198,12 +198,20 @@ function BuildRules.EvaluatePc(installed: InstalledParts, onWallPower: boolean):
 	local cpu = getInstalledPart(installed, "pc_cpu")
 	local gpu = getInstalledPart(installed, "pc_gpu")
 	local speed = if cpu and onWallPower then cpu.updateSpeed or 1 else 1
+	local function getTier(part: PartsCatalog.Part?, works: boolean): number
+		return if part and works then TIER_ORDER[part.tier] else 0
+	end
 	return {
+		tiers = { gpu = getTier(gpu, onWallPower), cpu = getTier(cpu, onWallPower), ram = getTier(ram, true) },
 		maxVersion = if ram then ram.maxVersion or math.huge else Config.PC_STARTING_MAX_VERSION,
 		updateSeconds = Config.UPDATE_SECONDS / speed,
 		demand = if gpu and onWallPower then gpu.demand or 0 else 0,
 		powerNote = if (cpu or gpu) and not onWallPower then "Connect the PC to a wall outlet to use its CPU and GPU" else nil,
 	}
+end
+
+function BuildRules.GetTierNumber(tier: PartsCatalog.Tier): number
+	return TIER_ORDER[tier]
 end
 
 -- Name of the smallest RAM that can build this version.

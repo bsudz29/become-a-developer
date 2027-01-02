@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -50,10 +51,12 @@ local isOffice = false
 local previewAnimConn: RBXScriptConnection? = nil
 local previewWorld: WorldModel? = nil
 local previewCamera: Camera? = nil
-local stepPreview: ((number, Camera) -> (string?, string?))? = nil
+local stepPreview: ((number, Camera, number) -> (string?, string?))? = nil
+local getPreviewStep = PcEffects.MakeStepper(0) -- moves the preview at the CPU's speed
 
--- The moving picture for each game type. Each builds its world and returns a function that moves it.
-local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Themes.Theme) -> ((number, Camera) -> (string?, string?)) } = {
+-- The moving picture for each game type. Each builds its world at the GPU's tier and returns a function that
+-- moves it, given how many players to show.
+local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Themes.Theme, number) -> ((number, Camera, number) -> (string?, string?)) } = {
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
 }
@@ -78,7 +81,13 @@ local function startPreviewAnimation()
 		if not isOSOpen or not stepPreview or not previewCamera then
 			return
 		end
-		local badge, banner = stepPreview(dt, previewCamera)
+		local snapshot = latestSnapshot
+		local step = getPreviewStep(dt)
+		if step == 0 or not snapshot then
+			return
+		end
+		local crowd = PcEffects.GetCrowd(snapshot.pcTiers.ram, snapshot.activePlayers)
+		local badge, banner = stepPreview(step, previewCamera, crowd)
 		if photoRefs then
 			photoRefs.stageLabel.Visible = badge ~= nil
 			photoRefs.stageLabel.Text = badge or ""
@@ -179,13 +188,15 @@ refreshUI = function()
 		stopPreviewAnimation()
 		return
 	end
-	local preview = `{snapshot.gameType}/{snapshot.theme}/{table.concat(snapshot.picks, ",")}`
+	local tiers = snapshot.pcTiers
+	local preview = `{snapshot.gameType}/{snapshot.theme}/{tiers.gpu}/{tiers.cpu}/{table.concat(snapshot.picks, ",")}`
 	if preview ~= shownPreview and previewWorld then
 		shownPreview = preview
 		previewWorld:ClearAllChildren()
 		local theme = Themes.Get(snapshot.theme)
 		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme)
-		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, theme)
+		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, snapshot.picks, theme, tiers.gpu)
+		getPreviewStep = PcEffects.MakeStepper(tiers.cpu)
 	end
 	if not previewAnimConn then
 		startPreviewAnimation()
@@ -276,7 +287,7 @@ local function buildScreens()
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.gameTitle, snapshot.theme)
+			local started, problem = PlaytestController.Start(snapshot.gameType, snapshot.picks, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
 			if started then
 				setOSOpen(false)
 			elseif problem then

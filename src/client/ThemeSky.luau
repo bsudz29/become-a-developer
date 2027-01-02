@@ -1,6 +1,6 @@
 --!strict
 
--- The sky of the skin being played. It changes Lighting on this player's screen only, and puts it all back after.
+-- The sky of the skin being played, plus the glow and sun rays of the best GPU. It changes Lighting on this player's screen only, and puts it all back after.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +12,7 @@ type Change = { object: any, property: string, old: any }
 local ThemeSky = {}
 
 local changes: { Change } = {}
-local addedAtmosphere: Atmosphere? = nil
+local added: { Instance } = {}
 
 local function set(object: any, property: string, value: any)
 	table.insert(changes, { object = object, property = property, old = object[property] })
@@ -24,14 +24,36 @@ function ThemeSky.Restore()
 		change.object[change.property] = change.old
 	end
 	table.clear(changes)
-	if addedAtmosphere then
-		addedAtmosphere:Destroy()
-		addedAtmosphere = nil
+	for _, instance in added do
+		instance:Destroy()
 	end
+	table.clear(added)
 end
 
-function ThemeSky.Apply(theme: Themes.Theme)
+local function add(instance: Instance)
+	instance.Parent = Lighting
+	table.insert(added, instance)
+end
+
+function ThemeSky.Apply(theme: Themes.Theme, gpuTier: number)
 	ThemeSky.Restore()
+	if gpuTier >= 3 then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Intensity = 0.15
+		bloom.Size = 20
+		bloom.Threshold = 2
+		add(bloom)
+		local rays = Instance.new("SunRaysEffect")
+		rays.Intensity = 0.08
+		rays.Spread = 0.7
+		add(rays)
+	end
+	if gpuTier >= 2 then
+		local color = Instance.new("ColorCorrectionEffect")
+		color.Contrast = 0.06
+		color.Saturation = 0.12
+		add(color)
+	end
 	local mood = theme.mood
 	if not mood then
 		return
@@ -44,8 +66,7 @@ function ThemeSky.Apply(theme: Themes.Theme)
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not atmosphere then
 		local made = Instance.new("Atmosphere")
-		made.Parent = Lighting
-		addedAtmosphere = made
+		add(made)
 		atmosphere = made
 	end
 	set(atmosphere, "Color", mood.air)

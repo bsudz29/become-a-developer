@@ -11,9 +11,12 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local GameCrowd = require(script.Parent.GameCrowd)
+local GameGraphics = require(script.Parent.GameGraphics)
 local ObbyRun = require(script.Parent.ObbyRun)
 local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
@@ -23,6 +26,9 @@ local ThemeSky = require(script.Parent.ThemeSky)
 type Session = {
 	playtest: PlaytestTools.Playtest,
 	run: PlaytestTools.Run,
+	stepGraphics: (number) -> (),
+	stepCrowd: (number, number, number) -> (),
+	getCrowdStep: (number) -> number, -- moves the crowd at the CPU's speed
 	returnCFrame: CFrame,
 	connections: { RBXScriptConnection },
 	givesReward: boolean,
@@ -151,6 +157,17 @@ local function step(current: Session, dt: number)
 		return
 	end
 	local status, isBeaten = current.run.step(dt)
+	current.stepGraphics(dt)
+	local crowdStep = current.getCrowdStep(dt)
+	if crowdStep > 0 then
+		local getPlatformZ = current.run.getPlatformZ
+		local activePlayers = if hosting then hosting.activePlayers else 0
+		current.stepCrowd(
+			crowdStep,
+			PcEffects.GetCrowd(current.playtest.pcTiers.ram, activePlayers),
+			if getPlatformZ then getPlatformZ() else 0
+		)
+	end
 	if statusLabel then
 		statusLabel.Text = status
 	end
@@ -166,7 +183,13 @@ local function step(current: Session, dt: number)
 end
 
 -- Returns false with a reason when the player can't start right now.
-function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, title: string, themeId: string): (boolean, string?)
+function PlaytestController.Start(
+	gameType: string,
+	picks: GameTypes.Picks,
+	title: string,
+	themeId: string,
+	pcTiers: Types.PcTiers
+): (boolean, string?)
 	if session or starting then
 		return false, nil
 	end
@@ -192,15 +215,20 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 		folder = folder,
 		picks = picks,
 		theme = Themes.Get(themeId),
+		pcTiers = pcTiers,
 		origin = origin,
 		character = character,
 		root = root,
 		humanoid = humanoid,
 		walkSpeed = humanoid.WalkSpeed,
 	}
+	local run = RUNS[gameType](playtest)
 	local current: Session = {
 		playtest = playtest,
-		run = RUNS[gameType](playtest),
+		run = run,
+		stepGraphics = GameGraphics.Dress(folder, playtest.theme, pcTiers.gpu, origin),
+		stepCrowd = GameCrowd.New(folder, gameType, picks, origin, root),
+		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
 		connections = {},
 		givesReward = gameType == "obby",
@@ -209,7 +237,7 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 		finishedUpdate = false,
 	}
 	session = current
-	ThemeSky.Apply(playtest.theme)
+	ThemeSky.Apply(playtest.theme, pcTiers.gpu)
 	table.insert(current.connections, humanoid.Died:Connect(function()
 		stop(false)
 	end))

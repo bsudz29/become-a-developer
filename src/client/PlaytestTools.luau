@@ -8,11 +8,13 @@ local Workspace = game:GetService("Workspace")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 export type Playtest = {
 	folder: Folder, -- everything made for this playtest goes in here
 	picks: GameTypes.Picks,
 	theme: Themes.Theme,
+	pcTiers: Types.PcTiers,
 	origin: CFrame,
 	character: Model,
 	root: BasePart,
@@ -22,6 +24,7 @@ export type Playtest = {
 export type Run = {
 	restart: () -> (),
 	step: (number) -> (string, boolean), -- returns the status text and whether the game is beaten
+	getPlatformZ: (() -> number)?, -- how far the sliding platform has drifted, for the crowd riding it
 }
 
 local PlaytestTools = {}

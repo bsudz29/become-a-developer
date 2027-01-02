@@ -139,6 +139,7 @@ local function isNearOwnComputer(player: Player): (boolean, string?)
 end
 
 local function buildSnapshot(player: Player, state: PlayerHostingState): Types.HostingSnapshot
+	local pc = BuildService.GetPcStats(player)
 	return {
 		cash = EconomyService.GetCash(player),
 		hasPublishedGame = state.hasPublishedGame,
@@ -157,7 +158,8 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		isViral = state.isViral,
 		cashPerPlayer = getCashPerPlayer(state),
 		cashPerTick = state.lastCashPerTick,
-		maxVersion = BuildService.GetPcStats(player).maxVersion,
+		maxVersion = pc.maxVersion,
+		pcTiers = pc.tiers,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		buildingId = state.buildingId,
 		hypeSecondsLeft = if isHyped(state) then state.hypeEndsAt - os.clock() else nil,

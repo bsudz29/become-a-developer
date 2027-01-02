@@ -66,6 +66,7 @@ export type HostingSnapshot = {
 	cashPerPlayer: number,
 	cashPerTick: number,
 	maxVersion: number, -- highest version the PC's RAM can build
+	pcTiers: PcTiers, -- how good the game looks, moves, and how busy it is; see PcEffects
 	updateSecondsLeft: number?, -- set while an update is being built
 	buildingId: string?, -- the update being built
 	hypeSecondsLeft: number?, -- set while Launch Hype is on
@@ -84,7 +85,11 @@ export type LoosePart = {
 	location: string, -- "Crate" or "Shelf"
 }
 
+-- How good each dev PC part is, from 0 (original) to 3 (Elite). A CPU or GPU without wall power counts as 0.
+export type PcTiers = { gpu: number, cpu: number, ram: number }
+
 export type PcStats = {
+	tiers: PcTiers,
 	maxVersion: number, -- highest game version the PC can build
 	updateSeconds: number,
 	demand: number,

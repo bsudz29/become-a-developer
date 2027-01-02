@@ -1,6 +1,6 @@
 --!strict
 
--- The little player shown running around in the PC preview.
+-- The little players shown in the PC preview and, as a crowd, in the playable games.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,19 +15,29 @@ export type Rig = {
 	rightLeg: Part,
 }
 
+export type Look = { skin: Color3, shirt: Color3, pants: Color3 }
+
+local MAIN_LOOK: Look = {
+	skin = Color3.fromRGB(240, 204, 96),
+	shirt = Color3.fromRGB(58, 118, 182),
+	pants = Color3.fromRGB(62, 72, 84),
+}
+
 local RunnerRig = {}
 
-function RunnerRig.Build(parent: Instance): Rig
+function RunnerRig.Build(parent: Instance, look: Look?): Rig
 	local model = Instance.new("Model")
 	model.Name = "Runner"
 	model.Parent = parent
 
-	local skin = Color3.fromRGB(240, 204, 96)
-	local shirt = Color3.fromRGB(58, 118, 182)
-	local pants = Color3.fromRGB(62, 72, 84)
+	local colors = look or MAIN_LOOK
+	local skin, shirt, pants = colors.skin, colors.shirt, colors.pants
 
 	local function limb(name: string, size: Vector3, color: Color3): Part
-		return makePart(model, name, size, CFrame.identity, color)
+		local part = makePart(model, name, size, CFrame.identity, color)
+		part.CanQuery = false -- never in the way of a click
+		part.CanTouch = false
+		return part
 	end
 
 	return {
@@ -56,6 +66,14 @@ function RunnerRig.Pose(rig: Rig, feet: CFrame, legSwing: number, celebrate: boo
 	rig.leftArm.CFrame = armPivotL * CFrame.new(0, -0.8, 0)
 	local armPivotR = feet * CFrame.new(0, 3.85, 1.42) * CFrame.Angles(0, 0, armAngleR)
 	rig.rightArm.CFrame = armPivotR * CFrame.new(0, -0.8, 0)
+end
+
+function RunnerRig.SetTransparency(rig: Rig, transparency: number)
+	if rig.head.Transparency ~= transparency then
+		for _, part in { rig.head, rig.torso, rig.leftArm, rig.rightArm, rig.leftLeg, rig.rightLeg } do
+			part.Transparency = transparency
+		end
+	end
 end
 
 return RunnerRig

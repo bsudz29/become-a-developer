@@ -12,20 +12,20 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | Brian | Dev PC upgrades in-game |
+| Coder | – | – |
 | Builder | – | – |
 | Connected to Rojo (one person at a time) | – | – |
 
 ## Coder To-Do
 
-- [ ] **Next: Dev PC upgrades in-game.** GPU improves graphics quality, CPU makes the game run smoother and faster, and RAM shows more NPCs playing Obby and Simulator. [Full plan](references/how-it-works.md#dev-pc-upgrade-effects-plan)
-- [ ] **Lite Placement Choice:** Let players place new pads, hazards, and zones directly in the floating game world when releasing an update. [Full plan](references/how-it-works.md#lite-placement-choice-plan)
+- [ ] **Next: Lite Placement Choice.** Let players place new pads, hazards, and zones directly in the floating game world when releasing an update. [Full plan](references/how-it-works.md#lite-placement-choice-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
 ## Builder To-Do
 
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
+- [ ] **Try the PC upgrades:** Fit each GPU, CPU, and RAM, then look at the PC preview and play your game. Note any scenery or glow to change; it is all in `src/client/GameGraphics.luau`.
 - [ ] **Try the 12 skins:** Pick each one on the PC and play it. Compare with the [palette sheet](references/theme-palettes.md) and note anything to change; every color and sky is in `src/shared/Themes.luau`.
 
 ## Questions to Decide

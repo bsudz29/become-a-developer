@@ -5,11 +5,13 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local PartsKits = require(ReplicatedStorage.Shared.PartsKits)
+local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
@@ -45,6 +47,7 @@ local statusLabel: TextLabel
 local highlight: Highlight
 
 local function describe(part: PartsCatalog.Part): string
+	local effect = PcEffects.Describe(part.kind, BuildRules.GetTierNumber(part.tier))
 	if part.kind == "Cpu" then
 		return `Holds {part.playerSlots or 0} players, uses {part.watts} W`
 	elseif part.kind == "Ram" then
@@ -54,11 +57,12 @@ local function describe(part: PartsCatalog.Part): string
 	elseif part.kind == "Motherboard" then
 		return `{part.ramSlots or 0} RAM slots, uses {part.watts} W`
 	elseif part.kind == "PcRam" then
-		return if part.maxVersion then `Build updates up to {GameTypes.FormatVersion(part.maxVersion)}` else "Build any update"
+		local updates = if part.maxVersion then `Updates up to {GameTypes.FormatVersion(part.maxVersion)}` else "Build any update"
+		return `{updates}. {effect}`
 	elseif part.kind == "PcCpu" then
-		return `Updates finish {part.updateSpeed or 1}x faster. Needs wall power`
+		return `Updates {part.updateSpeed or 1}x faster. {effect}. Needs wall power`
 	elseif part.kind == "PcGpu" then
-		return `+{part.demand or 0} players want to play. Needs wall power`
+		return `+{part.demand or 0} players. {effect}. Needs wall power`
 	end
 	return `Needed to start, uses {part.watts} W`
 end

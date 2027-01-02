@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local GameCrowd = require(script.Parent.GameCrowd)
+local GameGraphics = require(script.Parent.GameGraphics)
 local RunnerRig = require(script.Parent.RunnerRig)
 
 type Step = {
@@ -76,9 +78,11 @@ local function getSteps(world: SimulatorWorld.World, picks: GameTypes.Picks): { 
 end
 
 -- Each step returns the text for the corner badge and the banner, if there is any.
-return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme): (number, Camera) -> (string?, string?)
+return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Theme, gpuTier: number): (number, Camera, number) -> (string?, string?)
 	local world = SimulatorWorld.Build(worldModel, picks, theme)
 	local rig = RunnerRig.Build(worldModel)
+	local stepGraphics = GameGraphics.Dress(worldModel, theme, gpuTier)
+	local stepCrowd = GameCrowd.New(worldModel, "simulator", picks)
 	local steps = getSteps(world, picks)
 	local speed = if GameTypes.HasFeature(picks, "speed_shoes") then 1.3 else 1
 	local index, elapsed, clock, coins = 1, 0, 0, 0
@@ -91,8 +95,10 @@ return function(worldModel: WorldModel, picks: GameTypes.Picks, theme: Themes.Th
 		end
 	end
 
-	return function(dt: number, camera: Camera): (string?, string?)
+	return function(dt: number, camera: Camera, crowd: number): (string?, string?)
 		clock += dt
+		stepGraphics(dt)
+		stepCrowd(dt * speed, crowd - 1, 0)
 		elapsed += dt * speed
 		if elapsed >= steps[index].duration then
 			local done = steps[index].pile

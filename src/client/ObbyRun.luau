@@ -138,5 +138,9 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		return getStatus(position.X), finishedIn ~= nil
 	end
 
-	return { restart = restart, step = step }
+	local function getPlatformZ(): number
+		return if course.moving then origin:PointToObjectSpace(course.moving.Position).Z else 0
+	end
+
+	return { restart = restart, step = step, getPlatformZ = getPlatformZ }
 end

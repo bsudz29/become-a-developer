@@ -1,0 +1,167 @@
+--!strict
+
+-- The other people playing the player's game. They are only for show: nobody can bump into them or click them,
+-- and they never touch hazards or coins.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
+local ObbyPath = require(script.Parent.ObbyPath)
+local RunnerRig = require(script.Parent.RunnerRig)
+
+type Place = { feet: CFrame, swing: number, celebrate: boolean }
+type Step = { from: Vector3, to: Vector3, duration: number }
+
+local rgb = Color3.fromRGB
+local SHIRTS = {
+	rgb(206, 72, 66), rgb(92, 168, 84), rgb(232, 150, 52), rgb(140, 92, 190), rgb(238, 238, 240),
+	rgb(44, 48, 58), rgb(226, 116, 168), rgb(62, 164, 168), rgb(150, 104, 66),
+}
+local SKINS = { rgb(240, 204, 96), rgb(234, 184, 146), rgb(142, 96, 68), rgb(204, 142, 100) }
+local PANTS = { rgb(62, 72, 84), rgb(40, 62, 110), rgb(96, 78, 62) }
+
+local GOLDEN_RATIO = 0.618 -- spreads runners along a loop without bunching, however many there are
+local LANES = { 1.3, -0.9, 0.5, -0.3 } -- clear of the checkpoint pole and arch posts
+local WALK_SPEED = 13
+local FADE_DISTANCE = 11
+local FADED = 0.65
+local COLLECT_SECONDS = 1.6
+local PILE_SIDES = { Vector3.new(3, 0, 1.5), Vector3.new(-2, 0, -3), Vector3.new(3, 0, -1.5), Vector3.new(-2, 0, 2.6) }
+
+local GameCrowd = {}
+
+-- How much of the sliding platform's drift a runner shares: all of it while riding.
+local function getRideShare(moment: ObbyPath.Moment): number
+	if moment.segment.kind == "ride" then
+		return 1
+	elseif moment.segment.kind == "jump" and moment.segment.x1 == 10.6 then
+		return moment.progress
+	elseif moment.segment.kind == "jump" and moment.segment.x0 == 13.4 then
+		return 1 - moment.progress
+	end
+	return 0
+end
+
+local function makeObbyRunner(path: ObbyPath.Path, index: number): (number, number) -> Place
+	local lane = LANES[(index - 1) % #LANES + 1]
+	local head = (index * GOLDEN_RATIO % 1) * path.duration
+	return function(clock: number, platformZ: number): Place
+		local moment = ObbyPath.Sample(path, clock + head)
+		return {
+			feet = CFrame.new(moment.x, moment.y, lane + platformZ * getRideShare(moment)),
+			swing = moment.swing,
+			celebrate = moment.segment.kind == "celebrate",
+		}
+	end
+end
+
+-- Each collector walks between the coin piles of one island, and the first island's also visit the sell pad.
+local function makeCollector(picks: GameTypes.Picks, index: number): (number, number) -> Place
+	local zones = { 1 }
+	if GameTypes.HasFeature(picks, "beach_zone") then
+		table.insert(zones, 2)
+	end
+	if GameTypes.HasFeature(picks, "lava_zone") then
+		table.insert(zones, 3)
+	end
+	local zone = zones[(index - 1) % #zones + 1]
+	local side = PILE_SIDES[(index - 1) % #PILE_SIDES + 1]
+	local stops: { Vector3 } = {}
+	for pile, spot in SimulatorWorld.PILE_SPOTS do
+		-- The boss has the far end of the last island.
+		if zone < 3 or pile <= 2 then
+			table.insert(stops, Vector3.new(SimulatorWorld.Zones[zone].x0, 0, 0) + spot + side)
+		end
+	end
+	if zone == 1 then
+		table.insert(stops, SimulatorWorld.SELL_SPOT + side * 0.5)
+	end
+
+	local steps: { Step } = {}
+	local total = 0
+	for stop, to in stops do
+		local from = stops[(stop - 2) % #stops + 1]
+		for _, step in { { from = from, to = to, duration = (to - from).Magnitude / WALK_SPEED }, { from = to, to = to, duration = COLLECT_SECONDS } } do
+			table.insert(steps, step)
+			total += step.duration
+		end
+	end
+	local head = (index * GOLDEN_RATIO % 1) * total
+	local facing = 0
+	return function(clock: number): Place
+		local elapsed = (clock + head) % total
+		local current = steps[#steps]
+		for _, step in steps do
+			current = step
+			if elapsed <= step.duration then
+				break
+			end
+			elapsed -= step.duration
+		end
+		local move = current.to - current.from
+		local isMoving = move.Magnitude > 0.1
+		if isMoving then
+			facing = math.atan2(-move.Z, move.X)
+		end
+		local position = current.from:Lerp(current.to, math.clamp(elapsed / current.duration, 0, 1))
+		return {
+			feet = CFrame.new(position) * CFrame.Angles(0, facing, 0),
+			swing = if isMoving then math.sin((clock + head) * 11) * math.rad(34) else math.sin((clock + head) * 16) * math.rad(18),
+			celebrate = false,
+		}
+	end
+end
+
+-- Returns a function that moves the crowd: the time since the last step, how many to show,
+-- and how far the obby's sliding platform has drifted sideways. Members near `viewer` turn see-through,
+-- so they never hide a jump or a hazard from the person playing.
+function GameCrowd.New(
+	parent: Instance,
+	gameType: string,
+	picks: GameTypes.Picks,
+	origin: CFrame?,
+	viewer: BasePart?
+): (number, number, number) -> ()
+	local base = origin or CFrame.identity
+	local folder = Instance.new("Folder")
+	folder.Name = "Crowd"
+	folder.Parent = parent
+	local path = ObbyPath.New(picks)
+	local members: { { rig: RunnerRig.Rig, getPlace: (number, number) -> Place } } = {}
+	local clock = 0
+
+	return function(dt: number, count: number, platformZ: number)
+		clock += dt
+		while #members < count do
+			local index = #members + 1
+			local rig = RunnerRig.Build(folder, {
+				skin = SKINS[(index - 1) % #SKINS + 1],
+				shirt = SHIRTS[(index - 1) % #SHIRTS + 1],
+				pants = PANTS[(index - 1) % #PANTS + 1],
+			})
+			table.insert(members, {
+				rig = rig,
+				getPlace = if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, index),
+			})
+		end
+		while #members > math.max(0, count) do
+			local member = table.remove(members)
+			local model = if member then member.rig.torso.Parent else nil
+			if model then
+				model:Destroy()
+			end
+		end
+		for _, member in members do
+			local place = member.getPlace(clock, platformZ)
+			local feet = base * place.feet
+			RunnerRig.Pose(member.rig, feet, place.swing, place.celebrate)
+			if viewer then
+				local isNear = (feet.Position - viewer.Position).Magnitude < FADE_DISTANCE
+				RunnerRig.SetTransparency(member.rig, if isNear then FADED else 0)
+			end
+		end
+	end
+end
+
+return GameCrowd
