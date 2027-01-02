@@ -19,6 +19,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 ## Coder To-Do
 
 - [ ] **Next: Theme & Skybox Picker.** Players pick one of 12 skins for their obby or simulator, shown in the PC preview and the playable game. [Full plan](references/how-it-works.md#theme--skybox-picker-plan)
+- [ ] **Trending Themes:** Add a “What's Hot” sidebar and a hosting cash bonus for games using the featured skin. [Full plan](references/how-it-works.md#trending-themes-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 - [ ] **Cable routing polish:** Test the rubber cords around the desk and use the rear attachments' outward direction to seat molded plugs squarely before the cable turns toward the other endpoint.
@@ -29,7 +30,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Questions to Decide
 
-- **Skins:** Are they free, and can players change them any time? Suggested: yes to both, with no gameplay bonus.
+- **Skins:** Are they free, and can players change them any time? Suggested: yes to both.
 - **Second rebirth:** What are its price, building, and reward? Tycoon games need it first.
 - **Leaderboard and donation boards:** Waiting for reference pictures. Don't build any before then.
 - **Furniture store:** Keep or remove the "some assembly required" and arrow stickers?
