@@ -7,6 +7,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Game skins](#game-skins)
 - [Trending Themes](#trending-themes)
 - [Dev PC upgrade effects plan](#dev-pc-upgrade-effects-plan)
+- [Lite Placement Choice plan](#lite-placement-choice-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -82,6 +83,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **CPU:** Make simulated motion and NPC animations smoother and more responsive as the CPU tier rises. Keep the player's controls responsive at every tier and preserve course geometry and challenge timing. Retain the existing faster update builds.
 - **RAM:** Increase how many NPCs are visibly playing at once as RAM improves. Reuse the preview runners and give them staggered paths or actions so they look like distinct players. Use the active hosted-player count as the ceiling and keep server hardware responsible for hosting capacity. Retain the existing game version unlocks.
 - Use effective dev PC stats from `BuildRules.EvaluatePc` and `BuildService.GetPcStats`, including the wall-power requirement for CPU and GPU upgrades. Check both game types with stock parts, each upgraded part in isolation, and wall power disconnected. Confirm the preview and playable game reflect the same tier after swapping parts and rejoining.
+
+## Lite Placement Choice Plan
+
+- When a player selects a placeable update on the PC, highlight valid spots directly in the floating world. A click or tap previews the pad, hazard, or zone in that spot. Confirm to start the update, or cancel to return to the update choices. This should take two interactions after picking the update.
+- Start with preset spots for the Obby Speed Pad and laser or spinner hazards, and for the Simulator sell pad, Beach Zone, and Lava Zone. Every spot should keep the existing course route or zone progression playable. Zone placement includes its entrance, gate, and return path.
+- Pass the selected slot ID with `ReleaseUpdate`. Validate it against the current game type, update offer, and existing layout before charging. Save the placement with the update, including when an in-progress update is finalized on rejoin. Use the original placement for older saves.
+- Have the animated preview and playable worlds use the same saved layout and update their routes and gameplay checks together. Check mouse and touch placement, cancellation, stacking conflicting updates, and rejoining with a custom layout.
 
 ## PC Building and Models
 
