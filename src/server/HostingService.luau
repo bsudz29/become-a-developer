@@ -13,6 +13,7 @@ local Launches = require(ReplicatedStorage.Shared.Launches)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Portfolio = require(ReplicatedStorage.Shared.Portfolio)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local Team = require(ReplicatedStorage.Shared.Team)
@@ -154,11 +155,6 @@ local function isStillLive(player: Player, state: GameState): boolean
 	return studio ~= nil and table.find(studio.games, state) ~= nil
 end
 
-local function getRebirthLevel(player: Player): number
-	local level = player:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
-	return if typeof(level) == "number" then level else 0
-end
-
 -- The live version plus every update held for a launch.
 local function getBuiltVersion(state: GameState): number
 	return state.version + #state.held
@@ -284,7 +280,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		hasPoweredComputer = studio.hasPoweredComputer,
 		gameId = state.id,
 		games = games,
-		gameSlots = Portfolio.GetSlots(getRebirthLevel(player)),
+		gameSlots = Portfolio.GetSlots(Rebirths.GetLevel(player)),
 		studioPlayers = studioPlayers,
 		studioQueued = studioQueued,
 		studioCashPerTick = studioCashPerTick,
@@ -439,7 +435,7 @@ end
 -- That game is lost, so the client asks first.
 local function handlePublishGame(player: Player, rawTitle: any, gameType: any, replaceId: any, theme: any): Types.ActionResult
 	return runComputerAction(player, function(studio: Studio): Types.ActionResult
-		local level = getRebirthLevel(player)
+		local level = Rebirths.GetLevel(player)
 		local slots = Portfolio.GetSlots(level)
 		local replaced: GameState? = nil
 		if typeof(replaceId) == "number" then

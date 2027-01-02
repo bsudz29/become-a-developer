@@ -10,6 +10,7 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -424,12 +425,11 @@ local function pickType(gameType: GameTypes.GameType)
 end
 
 local function buildTypeChoices()
-	local level = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
 	for _, choice in typeChoices do
 		choice.frame:Destroy()
 	end
 	table.clear(typeChoices)
-	for _, gameType in GameTypes.GetUnlocked(if typeof(level) == "number" then level else 0) do
+	for _, gameType in GameTypes.GetUnlocked(Rebirths.GetLevel(localPlayer)) do
 		local frame = makeButton(newGame, `{gameType.name}Choice`, "", 14, PANEL, INK)
 		frame.AutoButtonColor = false
 		local picture = StagePictures.MakeViewport(frame)

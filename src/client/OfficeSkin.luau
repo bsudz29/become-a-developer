@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Paper = require(script.Parent.Paper)
 
 local OfficeSkin = {}
@@ -145,7 +146,7 @@ local function applySkin()
 end
 
 -- A short "installing" window that covers the switch when the player rebirths.
-local function showInstaller()
+local function showInstaller(message: string)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "StudioInstaller"
 	gui.DisplayOrder = 50
@@ -166,7 +167,7 @@ local function showInstaller()
 	local title = Paper.Label(bar, "Blok Studio Setup", Enum.Font.ArimoBold, 15, Color3.new(1, 1, 1))
 	title.Position = UDim2.fromOffset(12, 0)
 	title.Size = UDim2.new(1, -24, 1, 0)
-	local status = Paper.Label(window, "New office, new computers. Installing...", Enum.Font.Arimo, 15, INK)
+	local status = Paper.Label(window, message, Enum.Font.Arimo, 15, INK)
 	status.Position = UDim2.fromOffset(16, 42)
 	status.Size = UDim2.new(1, -32, 0, 24)
 	local track = Instance.new("Frame")
@@ -195,17 +196,22 @@ function OfficeSkin.Init()
 		return
 	end
 	initialized = true
-	local lastLevel = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
+	local lastLevel: number? = nil -- nil until the save loads
+	if localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) ~= nil then
+		lastLevel = Rebirths.GetLevel(localPlayer)
+	end
 	local function update()
-		local level = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL)
-		if level == 1 then
-			-- Going from 0 to 1 means the player rebirthed just now, instead of loading into an office.
-			if lastLevel == 0 then
-				showInstaller()
+		local level = Rebirths.GetLevel(localPlayer)
+		if level >= 1 then
+			-- Going up means the player rebirthed just now, instead of loading into the building.
+			if lastLevel and lastLevel < level then
+				showInstaller(if level == 1 then "New office, new computers. Installing..." else "Bigger studio, new computers. Installing...")
 			end
 			applySkin()
 		end
-		lastLevel = level
+		if localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) ~= nil then
+			lastLevel = level
+		end
 	end
 	update()
 	localPlayer:GetAttributeChangedSignal(Config.ATTR_REBIRTH_LEVEL):Connect(update)

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local OfficeHud = require(script.Parent.OfficeHud)
@@ -332,7 +333,8 @@ local function buildHUD()
 	tip.BorderSizePixel = 0
 	tip.Parent = pencil
 	addCorner(tip, 1)
-	buildRenameMenu(screenGui, { rename, OfficeHud.Build() }, title)
+	local officeRename, officeRebirth = OfficeHud.Build()
+	buildRenameMenu(screenGui, { rename, officeRename }, title)
 
 	local viral = Instance.new("TextLabel")
 	viral.Name = "ViralBadge"
@@ -376,7 +378,6 @@ local function buildHUD()
 	rebirth.Name = "Rebirth"
 	rebirth.Size = UDim2.new(1, 0, 0, 34)
 	rebirth.LayoutOrder = 7
-	rebirth.Text = `Office: {Paper.Money(Config.FIRST_REBIRTH_COST)}`
 	Paper.StyleButton(rebirth, Paper.BLUE)
 	rebirth.TextSize = 16
 	rebirth.Parent = card
@@ -415,22 +416,21 @@ local function buildHUD()
 	panel.Name = "Dialog"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.new(1, -32, 0, 224)
+	panel.Size = UDim2.new(1, -32, 0, 250)
 	panel.Rotation = -0.5
 	Paper.StylePanel(panel, Paper.CARD)
 	Paper.Tape(panel, UDim2.fromScale(0.5, 0), 1.5, 100)
 	panel.Parent = overlay
 	local limits = Instance.new("UISizeConstraint")
-	limits.MaxSize = Vector2.new(388, 224)
+	limits.MaxSize = Vector2.new(388, 250)
 	limits.Parent = panel
 
 	local message = Instance.new("TextLabel")
 	message.Position = UDim2.fromOffset(16, 14)
-	message.Size = UDim2.new(1, -32, 0, 116)
+	message.Size = UDim2.new(1, -32, 0, 146)
 	message.BackgroundTransparency = 1
 	message.Font = Paper.HAND
 	message.RichText = true
-	message.Text = `<b>Rebirth into an office?</b>\n\nRequires {Config.FIRST_REBIRTH_COST_LABEL}. All coins, hardware, and game upgrades reset, including your published game. Your studio name carries over. This can’t be undone.`
 	message.TextColor3 = Paper.INK
 	message.TextSize = 19
 	message.TextWrapped = true
@@ -440,7 +440,7 @@ local function buildHUD()
 
 	local feedback = Instance.new("TextLabel")
 	feedback.Name = "Feedback"
-	feedback.Position = UDim2.fromOffset(16, 133)
+	feedback.Position = UDim2.fromOffset(16, 162)
 	feedback.Size = UDim2.new(1, -32, 0, 34)
 	feedback.BackgroundTransparency = 1
 	feedback.Font = Paper.HAND
@@ -469,12 +469,18 @@ local function buildHUD()
 	local confirm = action("Confirm", "Yes, rebirth", 120, 16, confirmColor)
 	local pending = false
 	local function update()
-		local complete = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
-		local affordable = cashBalance >= Config.FIRST_REBIRTH_COST
-		rebirth.Visible = not complete
-		card.Visible = not complete
-		cashSheet.holder.Visible = not complete
-		OfficeHud.SetVisible(complete)
+		local level = Rebirths.GetLevel(localPlayer)
+		local isShack = level == 0
+		local nextStudio = Rebirths.GetNext(level)
+		local affordable = nextStudio ~= nil and cashBalance >= nextStudio.cost
+		if nextStudio then
+			rebirth.Text = `{nextStudio.button}: {Paper.Money(nextStudio.cost)}`
+			message.Text = `<b>Rebirth into {nextStudio.name}?</b>\n\n{nextStudio.reward}\n\nIt takes {Paper.Money(nextStudio.cost)}. Your cash, hardware, and games start over. {nextStudio.resets} This can’t be undone.`
+		end
+		card.Visible = isShack
+		cashSheet.holder.Visible = isShack
+		OfficeHud.SetVisible(not isShack)
+		OfficeHud.SetRebirth(if nextStudio then rebirth.Text else nil, affordable)
 		local height = 184
 		if studioSaveWarning then
 			local temporary = localPlayer:GetAttribute(Config.ATTR_TEMPORARY_SAVE) == true
@@ -484,7 +490,7 @@ local function buildHUD()
 			end
 		end
 		card.Size = UDim2.fromOffset(224, height)
-		confirm.Interactable = affordable and not pending and not complete
+		confirm.Interactable = affordable and not pending
 		confirm.BackgroundColor3 = if affordable then confirmColor else Paper.OFF_TAG
 	end
 	refreshRebirth = update
@@ -493,10 +499,15 @@ local function buildHUD()
 	if studioSaveWarning then
 		localPlayer:GetAttributeChangedSignal(Config.ATTR_TEMPORARY_SAVE):Connect(update)
 	end
-	rebirth.Activated:Connect(function()
-		feedback.Text = if cashBalance >= Config.FIRST_REBIRTH_COST then "" else `You need {Config.FIRST_REBIRTH_COST_LABEL}.`
-		overlay.Visible = true
-	end)
+	for _, button in { rebirth, officeRebirth } do
+		button.Activated:Connect(function()
+			local nextStudio = Rebirths.GetNext(Rebirths.GetLevel(localPlayer))
+			if nextStudio then
+				feedback.Text = if cashBalance >= nextStudio.cost then "" else `You need {Paper.Money(nextStudio.cost)}.`
+				overlay.Visible = true
+			end
+		end)
+	end
 	local function close()
 		if not pending then
 			overlay.Visible = false

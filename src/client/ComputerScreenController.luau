@@ -13,6 +13,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Placements = require(ReplicatedStorage.Shared.Placements)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -275,7 +276,7 @@ end
 -- The shack's corkboard gives way to real software once the player owns the office.
 local function useRightScreen()
 	SpotPicker.Cancel()
-	isOffice = localPlayer:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1
+	isOffice = Rebirths.GetLevel(localPlayer) >= 1
 	if isOSOpen then
 		setOSOpen(false)
 	end

@@ -8,6 +8,7 @@ local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Placements = require(ReplicatedStorage.Shared.Placements)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -62,7 +63,7 @@ export type Profile = {
 }
 
 local SaveData = {}
-local VERSION = 7 -- 3 added the portfolio; 4 added deliveries; 5 added likes; 6 added the team; 7 added visits
+local VERSION = 8 -- 3 added the portfolio; 4 added deliveries; 5 added likes; 6 added the team; 7 added visits; 8 added a second rebirth and tycoons
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
@@ -244,7 +245,7 @@ function SaveData.Read(raw: any): Profile?
 	then
 		return nil
 	end
-	if raw.rebirthLevel ~= 0 and raw.rebirthLevel ~= 1 then
+	if not isInteger(raw.rebirthLevel, 0) or raw.rebirthLevel > Rebirths.HIGHEST then
 		return nil
 	end
 	if typeof(raw.items) ~= "table" or typeof(raw.layout) ~= "table"

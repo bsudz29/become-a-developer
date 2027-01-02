@@ -16,6 +16,8 @@ local WHITE = Color3.new(1, 1, 1)
 local OTHER_PLAYER = Color3.fromRGB(200, 202, 206)
 local CASH = Color3.fromRGB(255, 226, 96)
 local LINK = Color3.fromRGB(150, 200, 255)
+local READY = Color3.fromRGB(38, 132, 62)
+local NOT_READY = Color3.fromRGB(78, 80, 86)
 local PLAIN = Enum.Font.Arimo
 local BOLD = Enum.Font.ArimoBold
 local ROW_HEIGHT = 27
@@ -30,6 +32,7 @@ local localPlayer = Players.LocalPlayer
 local gui: ScreenGui
 local board: Frame
 local renameButton: TextButton
+local rebirthButton: TextButton
 local cashLabel: TextLabel
 local infoLabel: TextLabel
 local rows: { Row } = {}
@@ -95,7 +98,8 @@ local function refreshBoard()
 	end
 	local bottom = HEADER_HEIGHT + 6 + shown * ROW_HEIGHT
 	renameButton.Position = UDim2.fromOffset(12, bottom)
-	board.Size = UDim2.fromOffset(board.Size.X.Offset, bottom + 28)
+	rebirthButton.Position = UDim2.fromOffset(12, bottom + 28)
+	board.Size = UDim2.fromOffset(board.Size.X.Offset, bottom + (if rebirthButton.Visible then 70 else 28))
 end
 
 local function applyLayout()
@@ -110,8 +114,8 @@ local function applyLayout()
 	cashLabel.Position = base - UDim2.fromOffset(0, if onTouch then 0 else 42)
 end
 
--- Returns the button that opens the rename dialog.
-function OfficeHud.Build(): TextButton
+-- Returns the buttons that open the rename and rebirth dialogs.
+function OfficeHud.Build(): (TextButton, TextButton)
 	gui = Instance.new("ScreenGui")
 	gui.Name = "OfficeHud"
 	gui.Enabled = false
@@ -151,6 +155,15 @@ function OfficeHud.Build(): TextButton
 	renameButton.TextSize = 14
 	renameButton.TextXAlignment = Enum.TextXAlignment.Left
 	renameButton.Parent = board
+	rebirthButton = Instance.new("TextButton")
+	rebirthButton.Name = "Rebirth"
+	rebirthButton.BorderSizePixel = 0
+	rebirthButton.Font = BOLD
+	rebirthButton.Size = UDim2.new(1, -24, 0, 34)
+	rebirthButton.TextColor3 = WHITE
+	rebirthButton.TextSize = 16
+	rebirthButton.Visible = false
+	rebirthButton.Parent = board
 
 	cashLabel = Paper.Label(gui, "$0", BOLD, 38, CASH)
 	cashLabel.Name = "Cash"
@@ -182,7 +195,17 @@ function OfficeHud.Build(): TextButton
 			infoLabel.Visible = not buildGui.Enabled
 		end)
 	end)
-	return renameButton
+	return renameButton, rebirthButton
+end
+
+-- No text means there is nowhere left to move.
+function OfficeHud.SetRebirth(text: string?, isAffordable: boolean)
+	rebirthButton.BackgroundColor3 = if isAffordable then READY else NOT_READY
+	rebirthButton.Text = text or ""
+	if rebirthButton.Visible ~= (text ~= nil) then
+		rebirthButton.Visible = text ~= nil
+		refreshBoard()
+	end
 end
 
 function OfficeHud.SetVisible(visible: boolean)

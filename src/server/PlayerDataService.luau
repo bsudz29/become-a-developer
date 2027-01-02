@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local HostingService = require(script.Parent.HostingService)
@@ -47,7 +48,7 @@ local function capture(player: Player): SaveData.Profile?
 	local items, layout = StoreService.GetSaveLayout(player, plot)
 	local profile = SaveData.New()
 	profile.cash = EconomyService.GetCash(player)
-	profile.rebirthLevel = if player:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1 then 1 else 0
+	profile.rebirthLevel = Rebirths.GetLevel(player)
 	profile.portfolio = HostingService.GetSavePortfolio(player)
 	profile.team = table.clone(TeamService.Get(player))
 	profile.items = items

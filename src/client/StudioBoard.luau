@@ -11,6 +11,7 @@ local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Team = require(ReplicatedStorage.Shared.Team)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CoverWindow = require(script.Parent.CoverWindow)
@@ -711,7 +712,7 @@ function StudioBoard.Render(state: State)
 	messageLabel.TextColor3 = if state.messageIsError then Paper.RED else Paper.GREEN
 	messageLabel.Visible = state.message ~= "" and isPublished
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
-	goalLabel.Text = `saving for the office: {Paper.Money(Config.FIRST_REBIRTH_COST)}`
+	goalLabel.Text = `saving for the office: {Paper.Money((Rebirths.GetNext(0) :: Rebirths.Studio).cost)}`
 
 	if not snapshot or not isPublished then
 		for _, card in cards do

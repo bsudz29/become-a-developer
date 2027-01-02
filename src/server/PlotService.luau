@@ -5,6 +5,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local TextFilter = require(script.Parent.TextFilter)
@@ -147,7 +148,7 @@ local function assignPlot(player: Player, rebirthLevel: number): PlotRecord?
 		return existing
 	end
 
-	local templateName = if rebirthLevel == 1 then Config.OFFICE_PLOT_TEMPLATE_NAME else Config.STARTER_PLOT_TEMPLATE_NAME
+	local templateName = Rebirths.GetTemplate(rebirthLevel)
 	local template = ServerStorage:FindFirstChild(templateName)
 	if not template or not template:IsA("Model") or not template.Archivable then
 		if not warnedMissingTemplate then
@@ -251,16 +252,17 @@ function PlotService.GetPlotByUserId(userId: number): PlotRecord?
 	return plotsByUserId[userId]
 end
 
-function PlotService.ReplaceWithOffice(player: Player): PlotRecord?
+-- Moves a player into the building for a rebirth level. Returns nil, with nothing changed, if it is missing.
+function PlotService.MoveTo(player: Player, rebirthLevel: number): PlotRecord?
 	local plot = plotsByUserId[player.UserId]
-	local template = ServerStorage:FindFirstChild(Config.OFFICE_PLOT_TEMPLATE_NAME)
+	local template = ServerStorage:FindFirstChild(Rebirths.GetTemplate(rebirthLevel))
 	if not plot or not template or not template:IsA("Model") or not template.Archivable then
 		return nil
 	end
-	local office = template:Clone()
+	local building = template:Clone()
 	releasePlot(player)
-	local newPlot = mountPlot(player, plot.plotId, plot.marker, office)
-	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, 1)
+	local newPlot = mountPlot(player, plot.plotId, plot.marker, building)
+	player:SetAttribute(Config.ATTR_REBIRTH_LEVEL, rebirthLevel)
 	return newPlot
 end
 

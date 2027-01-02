@@ -6,6 +6,7 @@ local Config = {
 	-- Studio instance paths expected from Team Create
 	STARTER_PLOT_TEMPLATE_NAME = "StarterPlot",
 	OFFICE_PLOT_TEMPLATE_NAME = "OfficePlot",
+	STUDIO_PLOT_TEMPLATE_NAME = "StudioPlot",
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
 	ACTIVE_PLOTS_FOLDER_NAME = "ActivePlots",
 	ENTRANCE_SPAWN_NAME = "EntranceSpawn",
@@ -43,8 +44,6 @@ local Config = {
 	DEFAULT_SERVER_SLOTS = 4,
 	DEFAULT_STUDIO_NAME = "Your Studio",
 	MAX_STUDIO_NAME_LENGTH = 24,
-	FIRST_REBIRTH_COST = 10000,
-	FIRST_REBIRTH_COST_LABEL = "10,000 coins",
 
 	-- Visual settings (match game-plan: gold power, blue Ethernet)
 	CABLE_COLORS = {

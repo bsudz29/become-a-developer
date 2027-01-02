@@ -3,7 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
-local Config = require(ReplicatedStorage.Shared.Config)
+local Rebirths = require(ReplicatedStorage.Shared.Rebirths)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.BuildService)
 local EconomyService = require(script.EconomyService)
@@ -33,19 +33,21 @@ Remotes.Get().RebirthStudio.OnServerInvoke = function(player: Player, confirmed:
 	if not PlayerDataService.IsReady(player) then
 		return { ok = false, error = "Wait for your plot to load." }
 	end
-	if player:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1 then
-		return { ok = false, error = "You've already unlocked the office." }
+	local level = Rebirths.GetLevel(player)
+	local studio = Rebirths.GetNext(level)
+	if not studio then
+		return { ok = false, error = "You already have the biggest studio." }
 	end
-	if not EconomyService.CanAfford(player, Config.FIRST_REBIRTH_COST) then
-		return { ok = false, error = `You need {Config.FIRST_REBIRTH_COST_LABEL} to rebirth.` }
+	if not EconomyService.CanAfford(player, studio.cost) then
+		return { ok = false, error = "You don't have enough cash yet." }
 	end
-	local office = PlotService.ReplaceWithOffice(player)
-	if not office then
-		return { ok = false, error = "Your office isn't ready yet. No progress was lost." }
+	local plot = PlotService.MoveTo(player, level + 1)
+	if not plot then
+		return { ok = false, error = "Your new studio isn't ready yet. No progress was lost." }
 	end
 	StoreService.ResetProgress(player)
 	EconomyService.ResetCash(player)
-	WiringService.StartPlot(office, nil)
+	WiringService.StartPlot(plot, nil)
 	BuildService.StartPlayer(player)
 	HostingService.ResetProgress(player)
 	OrderService.StartPlayer(player)
