@@ -7,7 +7,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Game skins](#game-skins)
 - [Trending Themes](#trending-themes)
 - [Dev PC upgrade effects](#dev-pc-upgrade-effects)
-- [Lite Placement Choice plan](#lite-placement-choice-plan)
+- [Placement choice](#placement-choice)
 - [Optional Dev Sprint plan](#optional-dev-sprint-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
@@ -88,12 +88,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 
 ---
 
-## Lite Placement Choice Plan
+## Placement Choice
 
-- When a player selects a placeable update on the PC, highlight valid spots directly in the floating world. A click or tap previews the pad, hazard, or zone in that spot. Confirm to start the update, or cancel to return to the update choices. This should take two interactions after picking the update.
-- Start with preset spots for the Obby Speed Pad and laser or spinner hazards, and for the Simulator sell pad, Beach Zone, and Lava Zone. Every spot should keep the existing course route or zone progression playable. Zone placement includes its entrance, gate, and return path.
-- Pass the selected slot ID with `ReleaseUpdate`. Validate it against the current game type, update offer, and existing layout before charging. Save the placement with the update, including when an in-progress update is finalized on rejoin. Use the original placement for older saves.
-- Have the animated preview and playable worlds use the same saved layout and update their routes and gameplay checks together. Check mouse and touch placement, cancellation, stacking conflicting updates, and rejoining with a custom layout.
+- **Spots:** `src/shared/Placements.luau` lists every spot for the laser, bumper, speed pad, golden sell pad, Beach Zone, and Lava Zone. An update's first spot is where it always was, and older saves use it. Two updates can't share a `space`. Never rename a spot's `id`, because saves store it.
+- **Adding a spot:** An obby or sell pad spot only needs a line in `Placements`, but a hazard in a new `space` also needs a jump in `ObbyPath`. A zone spot needs a position in `FIRST_FRAMES` in `SimulatorWorld`.
+- **Choosing:** `SpotPicker` shows the floating game and returns the chosen spot. `ReleaseUpdate(featureId, spotId)` checks it before charging. With no spot, the server uses the first free one.
+- **Layout:** `layout` (update ID to spot ID) travels beside `picks` in the snapshot and the save. Everything that builds or plays a game takes both, so the preview, other players, hazards, gates, and finish check all match.
+- **Islands:** Each zone has its own frame from `SimulatorWorld.GetZoneFrame`, starting where its bridge ends. Place things in a zone with `inZone`, never with world positions.
 
 ## Optional Dev Sprint Plan
 

@@ -12,13 +12,12 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | Brian | Lite Placement Choice |
+| Coder | – | – |
 | Builder | – | – |
 | Connected to Rojo (one person at a time) | – | – |
 
 ## Coder To-Do
 
-- [ ] **Next: Lite Placement Choice.** Let players place new pads, hazards, and zones directly in the floating game world when releasing an update. [Full plan](references/how-it-works.md#lite-placement-choice-plan)
 - [ ] **Optional Dev Sprint:** Offer a short logic-block puzzle or key burst at the PC to speed up the current update countdown. [Full plan](references/how-it-works.md#optional-dev-sprint-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
