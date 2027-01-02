@@ -83,14 +83,26 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 ## Next Up: Theme & Skybox Picker
 
-**Status:** Not started. This is the second card in Phase 1 of the Timeline tab, and "Visual theme & style picker" in `ideas.md`.
+**Status:** Requested by the player and ready for the Coder. This is the second card in Phase 1 of the Timeline tab and expands the "Visual theme & style picker" idea.
 
-**Goal:** Players pick a look for their game: Classic Studs, Space, Candy, Lava, Haunted, or Retro. It visibly changes the PC preview, the update pictures, and the game they play, for both obbies and simulators.
+**Goal:** Players can select any of the 12 skins for either Obby or Simulator. Apply the selected skin to the animated PC preview and the playable game. Use the same skin for the update pictures.
 
-**Decide with the user first** (the suggestions are not approved):
-- **When can players pick?** Suggested: when publishing, and any time later from the PC.
-- **Does it cost anything?** Suggested: all six are free and looks only, with no bonus. The next card, Trending Themes, can then give themes a gameplay reason.
-- **What do existing games get?** Suggested: Classic Studs, kept exactly as games look today.
+| Skin | Visual direction |
+| --- | --- |
+| Space | Deep blue, starlight, and brushed spacecraft panels |
+| Candy | Frosting pastels and peppermint stripes |
+| Lava | Dark volcanic rock and glowing orange seams |
+| Haunted | Weathered stone, mist, and pale green lanterns |
+| Retro | Warm arcade colors and pixel patterns |
+| Classic | The existing game look, also used for older saves |
+| Rainbow | A bright spectrum across successive platforms and zones |
+| Gold | Warm metallic gold with dark trim |
+| Evil | Black stone, crimson accents, and jagged silhouettes |
+| Chrome | Polished silver, charcoal, and cool reflections |
+| Toy | Primary-colored plastic, molded studs, and toy-block trim |
+| Neon | Dark surfaces edged in saturated cyan, pink, and violet light |
+
+**Suggested defaults:** Make the skins free and cosmetic. Let players choose while publishing and change the skin later from the PC.
 
 **Coder tasks:**
 - [ ] **Theme list:** Add `src/shared/Themes.luau` with an ID, name, palette, materials, and sky mood for each theme, plus a `Get(id)` that falls back to `classic`, like `GameTypes.Get`.
@@ -110,9 +122,7 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 **Builder tasks:** None needed to start. Color, fog, and time of day can set the mood with no uploads. If custom skies are wanted later, ask the user before uploading, because uploads are permanent.
 
-**Done when:** All six themes work in the preview, pictures, and playable game for both types; the normal sky returns after Back to PC, dying, and rebirthing; the theme survives a rejoin; an old save loads as Classic Studs; and another player's sky never changes.
-
-**Possible help from Gemini or Codex:** Ask Gemini for a palette per theme (main platform, accent, ground, sky, fog, light) as RGB values, with the laser and coins still standing out.
+**Done when:** All 12 skins work in the animated preview, update pictures, and playable game for both types. Check that the normal sky returns after Back to PC, dying, and rebirthing. Verify that the selected skin survives a rejoin, an old save loads as Classic, and another player's sky never changes.
 
 ---
 
@@ -208,6 +218,7 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
+- [ ] **Obby and Simulator skins:** Implement the [Theme & Skybox Picker](#next-up-theme--skybox-picker) with all 12 requested skins, applied to the animated PC preview and playable game.
 - [x] **Obby completion reward:** (Built as Launch Hype; remaining checks are in `testing.md`.) Finishing the published obby from the PC grants its owner **30% more hosted-player demand for 5 minutes**, subject to existing server slot limits. Validate the run and finish on the server before granting the boost. Show the active boost and time remaining. A new verified finish refreshes the timer without stacking. Playtest the base and upgraded obby, expiry, and that quitting early or playing the simulator grants no reward.
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
