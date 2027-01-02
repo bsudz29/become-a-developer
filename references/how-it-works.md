@@ -10,6 +10,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Placement choice](#placement-choice)
 - [Dev Sprint](#dev-sprint)
 - [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
+- [Launch Events plan](#launch-events-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -111,6 +112,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **2x Coin Zone (Simulator):** Mark a coin-collecting area in the world and double the value of coins collected there. Keep the simulator's existing sell flow and show the multiplier inside the zone.
 - **Starter Pet (Simulator):** Start the run with a basic pet and show it following the player. Reuse the existing pet system so a starter pet and the same unlocked pet count once, and stronger unlocked pets still work.
 - Verify that switches are independent, their effects reset appropriately on Restart, and settings survive a rejoin or clear when the owner replaces the published game. Keep any hosting cash and appeal tradeoffs tunable separately from in-run coin values and pet effects.
+
+## Launch Events Plan
+
+- Add a **Launch** panel to both dev PCs. Let owners either queue two or three completed updates and ship them together, or start a timed event for their published game. Show what's queued, the launch countdown, and the remaining event time after launch.
+- Hold queued updates and their placements until the countdown reaches zero, then publish the whole bundle together. Validate offers, dependencies, version limits, and placements against the growing bundle. Keep the regular single-update flow available and save queued work so rejoining does not lose paid updates.
+- Start with **2× Coins** for Simulator and **Obby Race** for Obby. Double coin pickups during the active Simulator event, with a total 2× multiplier inside an enabled 2× Coin Zone. Give the Obby Race a timed start and finish on the current playable course. Use server timestamps for eligibility and expiry.
+- On launch, send one burst of simulated players through `HostingService` and keep demand elevated briefly. Show available slots next to the countdown, then show how many NPCs got in and how many are waiting. Admit players through the existing server-capacity checks and use the existing queue cap.
+- Playtest two- and three-update launches, both timed events, rejoining with queued work, repeated launch clicks at the countdown boundary, and the same spike with enough available slots and with the server already full.
 
 ## PC Building and Models
 
