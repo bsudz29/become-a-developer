@@ -14,6 +14,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Custom Cover Snaps plan](#custom-cover-snaps-plan)
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
 - [Office PC Ordering plan](#office-pc-ordering-plan)
+- [Live NPC Diorama plan](#live-npc-diorama-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -147,6 +148,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Validate office access, catalog IDs, quantities, ownership limits, and cash on the server before accepting the entire order. Keep the existing in-store purchase flow available. A rejected cart leaves cash and inventory as they were.
 - Deliver completed orders to the owner's studio. Use an office pickup crate as the first delivery method. Put small parts into the existing parts inventory and let players collect bulky devices one at a time through the existing carry and placement flow. Save paid inventory, including unclaimed equipment, across rejoins. Use an owner-only pickup point away from entrances and placement space.
 - Verify bulk and mixed orders, insufficient cash, invalid quantities, repeated checkout requests, and rejoining before collecting a delivery. In a two-player test, confirm that one office cannot claim the other's hardware.
+
+## Live NPC Diorama Plan
+
+- Start with a floating miniature above each plot that nearby visitors can watch with the PC closed. Use the same rendering path if the studio later uses a live screen. Show one published game at a time, with its current layout and skin. Once the portfolio exists, use the title the owner has selected on the PC.
+- Reuse the existing world builders and preview runners. In Obby, NPCs jump gaps, ride platforms, and dodge hazards. In Simulator, NPCs run to coins and visibly collect them. Use the live hosted-player count to determine how many runners appear, within a small display cap.
+- Mix miniature versions of the owner's Roblox friends' avatars with generic NPCs. Use the owner's friend list for casting and fall back to generic rigs whenever an avatar is unavailable. All figures are simulated players.
+- Render and animate locally for nearby viewers, and release the scene when the plot unloads or changes owner. Check both game types, empty plots, multiple nearby plots, changes in hosted players, and fallback avatars.
 
 ## PC Building and Models
 
