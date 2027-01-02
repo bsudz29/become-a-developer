@@ -12,7 +12,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | – | – |
+| Coder | Brian | Multi-Game Portfolio |
 | Builder | – | – |
 | Connected to Rojo (one person at a time) | – | – |
 
