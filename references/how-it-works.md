@@ -14,7 +14,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Cover Snaps](#cover-snaps)
 - [Multi-Game Portfolio](#multi-game-portfolio)
 - [Office PC Ordering](#office-pc-ordering)
-- [Live NPC Diorama plan](#live-npc-diorama-plan)
+- [Live NPC Diorama](#live-npc-diorama)
 - [Neighbor Play Kiosks plan](#neighbor-play-kiosks-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
@@ -151,12 +151,12 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Where boxes appear:** `DeliveryPile.luau` stacks up to four boxes on a pallet in the back left corner (`Config.DELIVERY_OFFSET`). To move it, tag a flat part `DeliverySpot` in the office template and the boxes stand there instead. Keep it clear of the entrance and `PlacementBounds`.
 - **Saving:** Save version 4. Servers still running older code can't load it, so restart all servers when publishing this.
 
-## Live NPC Diorama Plan
+## Live NPC Diorama
 
-- Start with a floating miniature above each plot that nearby visitors can watch with the PC closed. Use the same rendering path if the studio later uses a live screen. Show one published game at a time, with its current layout and skin. Once the portfolio exists, use the title the owner has selected on the PC.
-- Reuse the existing world builders and preview runners. In Obby, NPCs jump gaps, ride platforms, and dodge hazards. In Simulator, NPCs run to coins and visibly collect them. Use the live hosted-player count to determine how many runners appear, within a small display cap.
-- Mix miniature versions of the owner's Roblox friends' avatars with generic NPCs. Use the owner's friend list for casting and fall back to generic rigs whenever an avatar is unavailable. All figures are simulated players.
-- Render and animate locally for nearby viewers, and release the scene when the plot unloads or changes owner. Check both game types, empty plots, multiple nearby plots, changes in hosted players, and fallback avatars.
+- **What others can see:** `HostingService` writes the game selected on the PC to the plot's Model as `ShownGame` (type, skin, and updates with their spots) and `ShownPlayers`. `src/shared/ShownGame.luau` writes and reads that text. The game's title isn't included, because player-written titles have to be filtered before other players see them.
+- **When it shows:** `MiniatureController.luau` runs on each client. It builds a miniature for every studio within 130 studs of the camera, rebuilds it when `ShownGame` changes, and removes it out of range. They move 30 times a second, and only while on screen.
+- **Building it:** `GameMiniature.luau` uses the same world builders as the PC preview, then shrinks the result to fit 44 x 20 x 28 studs. Size, lean, and height above the roof are at the top of the file. It starts 17.5 studs up, so a taller roof would need `BOTTOM` raised.
+- **Who plays:** `GameCrowd.MakeWalkers` moves everyone, the same as the crowd in the playable games. `FriendAvatars.luau` loads three of the owner's friends at random. Plain runners stand in until they load, or if they can't.
 
 ## Neighbor Play Kiosks Plan
 
