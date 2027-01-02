@@ -12,13 +12,13 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | Brian | Custom Cover Snaps (PC side) |
+| Coder | – | – |
 | Builder | – | – |
 | Connected to Rojo (one person at a time) | – | – |
 
 ## Coder To-Do
 
-- [ ] **Next after Launch Events: Custom Cover Snaps.** Frame a shot of your published game, stamp a badge, and display the cover in a PC app and on a studio sign or frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)
+- [ ] **Show covers in the studio:** Once the display setup is agreed, draw each owner's saved cover on their sign or frame for everyone to see. The PC side is done. [Notes](references/how-it-works.md#cover-snaps)
 - [ ] **Next after Custom Cover Snaps: Multi-Game Portfolio.** Use the office PC to switch between published games, manage updates, and play each title. [Full plan](references/how-it-works.md#multi-game-portfolio-plan)
 - [ ] **Next after Multi-Game Portfolio: Office PC Ordering.** Order servers, parts, and accessories in bulk from the office PC and receive them at the studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)
 - [ ] **Next after Office PC Ordering: Live NPC Diorama.** Show miniature NPCs and friends' avatars playing the published game above the owner's plot. [Full plan](references/how-it-works.md#live-npc-diorama-plan)
@@ -29,7 +29,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 ## Builder To-Do
 
 - [ ] **Neighbor kiosk mounts:** Once the Builder and Coder agree on the kiosk tag and placement, add a small arcade sign at each studio entrance clear of the doorway.
-- [ ] **Cover Snap displays:** Once the Coder and Builder agree on the display tag and sizing, add a sign or frame mount to each studio template where the cover is readable from the room.
+- [ ] **Cover Snap displays:** Agree on the display setup, then add a sign or frame to each studio template where the cover is readable from the room. Coder's suggestion: one flat part tagged `CoverDisplay`, 16:9 (such as 6.4 x 3.6 studs), with its Front face toward the room.
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
 - [ ] **Try the PC upgrades:** Fit each GPU, CPU, and RAM, then look at the PC preview and play your game. Note any scenery or glow to change; it is all in `src/client/GameGraphics.luau`.
 - [ ] **Try the 12 skins:** Pick each one on the PC and play it. Compare with the [palette sheet](references/theme-palettes.md) and note anything to change; every color and sky is in `src/shared/Themes.luau`.
