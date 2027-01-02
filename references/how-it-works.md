@@ -11,7 +11,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Dev Sprint](#dev-sprint)
 - [In-Game Extras](#in-game-extras)
 - [Launches](#launches)
-- [Custom Cover Snaps plan](#custom-cover-snaps-plan)
+- [Cover Snaps](#cover-snaps)
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
 - [Office PC Ordering plan](#office-pc-ordering-plan)
 - [Live NPC Diorama plan](#live-npc-diorama-plan)
@@ -128,12 +128,12 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Race:** The server times each run, allows for the three-second start, and only counts one finished before the event ends. Skip signs are off during a race. The best time lasts until the next race or until the player leaves.
 - **2x Coins:** Doesn't stack with a 2x Coin Zone.
 
-## Custom Cover Snaps Plan
+## Cover Snaps
 
-- Add a Cover Snaps app to the dev PC. Let owners frame a shot of their published Obby or Simulator with orbit, pan, and zoom controls that work with mouse and touch. Preview a badge such as `NEW!`, `UPDATE`, `2× COINS`, or `MEGA` before saving the cover.
-- Save one cover per published game. Reuse the game world builders and the `StagePictures` viewport setup. Store the game version, layout, skin, camera framing, and badge as a shot that can be rendered again after rejoining. Keep the captured look until the owner retakes the shot.
-- Show the same cover in the PC app and on a sign or wall frame in the owner's studio. The Builder and Coder should agree on a display tag and size for the shack and office templates. The Coder should bind the cover to the owning plot so visitors see that studio's cover.
-- Verify that both game types can save and retake a cover, that the badge and framing stay legible in the PC app and physical display, and that the cover survives rejoining and stays scoped to its published game.
+- **What's saved:** `src/shared/Covers.luau` holds the cover's type, badges, and camera rules. A cover keeps the version, updates, layout, extras, skin, and GPU tier from when it was taken, so it can be drawn again after the game changes. Badge IDs are saved, so never rename one.
+- **Server:** `SaveCover(framing, badge)` takes only the camera angle and badge from the player and records the rest from the live game. Replacing the game clears the cover.
+- **Drawing:** `CoverPicture.Build(parent)` returns a picture with `show(gameType, cover)`. Keep it 16:9 so the whole shot fits. `CoverWindow` is the editor on both PCs.
+- **Still to build:** the cover on a sign or wall frame in the studio, visible to visitors. Suggested setup, not agreed yet: one flat 16:9 part in each studio template tagged `CoverDisplay`, with its Front face toward the room. The code would find the tagged part in each plot and show that owner's cover on it. Other players don't receive anyone else's cover yet, so that needs adding too.
 
 ## Multi-Game Portfolio Plan
 
