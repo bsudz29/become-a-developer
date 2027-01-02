@@ -22,11 +22,13 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 - [ ] **Next after Custom Cover Snaps: Multi-Game Portfolio.** Use the office PC to switch between published games, manage updates, and play each title. [Full plan](references/how-it-works.md#multi-game-portfolio-plan)
 - [ ] **Next after Multi-Game Portfolio: Office PC Ordering.** Order servers, parts, and accessories in bulk from the office PC and receive them at the studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)
 - [ ] **Next after Office PC Ordering: Live NPC Diorama.** Show miniature NPCs and friends' avatars playing the published game above the owner's plot. [Full plan](references/how-it-works.md#live-npc-diorama-plan)
+- [ ] **Next after Live NPC Diorama: Neighbor Play Kiosks.** Let visitors play a plot's published Obby or Simulator, leave a thumbs-up, or tip the owner. [Full plan](references/how-it-works.md#neighbor-play-kiosks-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
 ## Builder To-Do
 
+- [ ] **Neighbor kiosk mounts:** Once the Builder and Coder agree on the kiosk tag and placement, add a small arcade sign at each studio entrance clear of the doorway.
 - [ ] **Cover Snap displays:** Once the Coder and Builder agree on the display tag and sizing, add a sign or frame mount to each studio template where the cover is readable from the room.
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
 - [ ] **Try the PC upgrades:** Fit each GPU, CPU, and RAM, then look at the PC preview and play your game. Note any scenery or glow to change; it is all in `src/client/GameGraphics.luau`.

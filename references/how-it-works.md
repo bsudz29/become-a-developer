@@ -15,6 +15,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
 - [Office PC Ordering plan](#office-pc-ordering-plan)
 - [Live NPC Diorama plan](#live-npc-diorama-plan)
+- [Neighbor Play Kiosks plan](#neighbor-play-kiosks-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -155,6 +156,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Reuse the existing world builders and preview runners. In Obby, NPCs jump gaps, ride platforms, and dodge hazards. In Simulator, NPCs run to coins and visibly collect them. Use the live hosted-player count to determine how many runners appear, within a small display cap.
 - Mix miniature versions of the owner's Roblox friends' avatars with generic NPCs. Use the owner's friend list for casting and fall back to generic rigs whenever an avatar is unavailable. All figures are simulated players.
 - Render and animate locally for nearby viewers, and release the scene when the plot unloads or changes owner. Check both game types, empty plots, multiple nearby plots, changes in hosted players, and fallback avatars.
+
+## Neighbor Play Kiosks Plan
+
+- Place a **Play Now** kiosk outside each occupied plot. Show the published game's title, type, and cover if one exists. Once the portfolio is available, let the visitor choose among the owner's published games.
+- Reuse the playtest flow with the server supplying the target game's published version, skin, custom placements, and enabled extras. Start a separate visitor run and return the visitor to the kiosk on exit when it is still available. Handle the owner leaving or replacing the game during a run.
+- After playing, offer **Thumbs Up** and **Tip** as optional actions. Store one thumbs-up per visitor per published game and allow it to be removed. Keep the total attached to that game ID.
+- Use in-game cash for the first version of tips. Show a few fixed amounts and confirm the recipient and price before charging. Apply the debit and credit once per confirmed tip and validate the visitor, owner, game, and available cash on the server.
+- Test with two players in the same server. Verify that the visitor sees the owner's custom game, visitor runs have their own state, repeat likes and tip requests do not duplicate credit, and owner-only Launch Hype and update progress stay tied to the owner's playtests.
 
 ## PC Building and Models
 
