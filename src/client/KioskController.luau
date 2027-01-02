@@ -10,10 +10,12 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Visits = require(ReplicatedStorage.Shared.Visits)
 local KioskFace = require(script.Parent.KioskFace)
 local KioskWindows = require(script.Parent.KioskWindows)
 local Paper = require(script.Parent.Paper)
 local PlaytestController = require(script.Parent.PlaytestController)
+local WallCovers = require(script.Parent.WallCovers)
 
 type Entry = { face: KioskFace.Face, prompt: ProximityPrompt?, revision: number, kiosk: Types.Kiosk? }
 
@@ -186,6 +188,13 @@ local function checkAll()
 			remove(sign)
 		end
 	end
+	local kiosks: { [Instance]: Types.Kiosk } = {} -- by plot
+	for sign, entry in entries do
+		if sign.Parent and entry.kiosk then
+			kiosks[sign.Parent] = entry.kiosk
+		end
+	end
+	WallCovers.Update(eye, kiosks)
 	local sign = openSign
 	local character = localPlayer.Character
 	if sign and windows and (not character or (character:GetPivot().Position - sign:GetPivot().Position).Magnitude > WINDOW_DISTANCE) then
@@ -202,6 +211,9 @@ function KioskController.Init()
 	windows = KioskWindows.Build(localPlayer:WaitForChild("PlayerGui"))
 	Remotes.Get().KioskNotice.OnClientEvent:Connect(function(name: string, amount: number)
 		notify(`{name} tipped you {Paper.Money(amount)}!`)
+	end)
+	Remotes.Get().PlaqueEarned.OnClientEvent:Connect(function(milestone: number)
+		notify(`{Visits.Format(milestone)} visits! There's a new plaque on your wall.`)
 	end)
 	task.spawn(function()
 		while true do

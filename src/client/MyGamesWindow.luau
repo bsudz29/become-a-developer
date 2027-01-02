@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Visits = require(ReplicatedStorage.Shared.Visits)
 local CoverPicture = require(script.Parent.CoverPicture)
 local Paper = require(script.Parent.Paper)
 
@@ -202,7 +203,7 @@ function MyGamesWindow.Build(parent: GuiObject, style: Style, actions: Actions):
 		end
 		card.picture.show(summary.gameType, Covers.GetPicture(summary, snapshot.pcTiers.gpu))
 		card.title.Text = summary.title
-		card.kind.Text = `{GameTypes.Get(summary.gameType).name} {GameTypes.FormatVersion(summary.version)}`
+		card.kind.Text = `{GameTypes.Get(summary.gameType).name} {GameTypes.FormatVersion(summary.version)}  •  {Visits.Describe(Visits.Format(summary.visits))}`
 		card.players.Text = `{summary.activePlayers} playing{if summary.queuedPlayers > 0 then `, {summary.queuedPlayers} in line` else ""}`
 		local secondsLeft = summary.updateSecondsLeft
 		card.status.Text = if secondsLeft then `Building an update, {math.ceil(secondsLeft)}s`

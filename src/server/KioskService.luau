@@ -135,7 +135,11 @@ local function handleStartVisit(player: Player, ownerUserId: any, gameId: any): 
 	local visit = HostingService.GetVisit(owner, gameId, player.UserId)
 	if visit.ok and visit.game then
 		visit.game.title = getTitle(owner, visit.game.title, visit.game.gameType)
-		visits[getVisitKey(owner, gameId)] = true
+		local key = getVisitKey(owner, gameId)
+		if not visits[key] then
+			visits[key] = true
+			HostingService.CountVisitor(owner, gameId)
+		end
 	end
 	return visit
 end

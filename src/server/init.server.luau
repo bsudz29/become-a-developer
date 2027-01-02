@@ -10,6 +10,7 @@ local EconomyService = require(script.EconomyService)
 local HostingService = require(script.HostingService)
 local KioskService = require(script.KioskService)
 local OrderService = require(script.OrderService)
+local PlaqueService = require(script.PlaqueService)
 local PlayerDataService = require(script.PlayerDataService)
 local PlotService = require(script.PlotService)
 local StoreService = require(script.StoreService)
@@ -23,6 +24,7 @@ StoreService.Init()
 BuildService.Init()
 OrderService.Init()
 KioskService.Init()
+PlaqueService.Init()
 
 Remotes.Get().RebirthStudio.OnServerInvoke = function(player: Player, confirmed: any): Types.ActionResult
 	if confirmed ~= true then

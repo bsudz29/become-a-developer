@@ -72,6 +72,14 @@ local Config = {
 	TREND_SECONDS = 86400, -- a new skin each day at midnight UTC
 	TREND_BONUS_PERCENT = 20,
 
+	-- Visits, framed covers, and plaques
+	VISIT_SECONDS = 10, -- each player in a game adds one visit this often (placeholder number)
+	COVER_DISPLAY_TAG = "CoverDisplay", -- a part in a studio template; its Front shows one game's cover
+	ATTR_SLOT = "Slot", -- on that part: which game, by its place in My games
+	VISIT_PLAQUE_TAG = "VisitPlaque", -- a model in a studio template; see PlaqueService
+	ATTR_VISITS = "Visits", -- on that model: how many visits earn it
+	ATTR_GAME_VISITS = "GameVisits", -- on the plot's Model: each game's visits as written, separated by semicolons
+
 	-- Hired developers, office only (placeholder numbers; prices are in Team)
 	TEAM_DESK_TAG = "TeamDesk", -- on each desk's Model in the office template
 	ATTR_ROLE_ID = "RoleId", -- whose desk it is

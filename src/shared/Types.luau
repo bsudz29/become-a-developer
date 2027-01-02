@@ -66,6 +66,7 @@ export type GameSummary = {
 	activePlayers: number,
 	queuedPlayers: number,
 	cashPerTick: number,
+	visits: number,
 	updateSecondsLeft: number?,
 	isLaunching: boolean,
 }

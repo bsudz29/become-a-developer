@@ -45,6 +45,7 @@ export type RemoteSet = {
 	SetLike: RemoteFunction,
 	SendTip: RemoteFunction,
 	KioskNotice: RemoteEvent,
+	PlaqueEarned: RemoteEvent,
 }
 
 local cachedRemotes: RemoteSet? = nil
@@ -122,6 +123,7 @@ local function getRemotes(): RemoteSet
 		SetLike = getOrCreateChild(folder, "RemoteFunction", "SetLike") :: RemoteFunction,
 		SendTip = getOrCreateChild(folder, "RemoteFunction", "SendTip") :: RemoteFunction,
 		KioskNotice = getOrCreateChild(folder, "RemoteEvent", "KioskNotice") :: RemoteEvent,
+		PlaqueEarned = getOrCreateChild(folder, "RemoteEvent", "PlaqueEarned") :: RemoteEvent,
 	}
 
 	cachedRemotes = remotes

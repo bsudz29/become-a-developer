@@ -19,6 +19,7 @@ local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Visits = require(ReplicatedStorage.Shared.Visits)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
@@ -61,6 +62,7 @@ type GameState = {
 	hypeEndsAt: number,
 	likes: { [number]: boolean }, -- by the user ID of whoever liked it
 	likeCount: number,
+	visits: number, -- can hold part of a visit
 }
 
 -- A run through one of the studio's own obbies.
@@ -76,6 +78,7 @@ type Studio = {
 	games: { GameState }, -- in slot order
 	selected: GameState?, -- the one open on the PC; nil only when there are no games
 	nextId: number,
+	totalVisits: number, -- to every game it has ever had
 	hasPoweredComputer: boolean,
 	totalCapacity: number,
 	onlineServers: number,
@@ -119,6 +122,7 @@ local function newGame(id: number): GameState
 		hypeEndsAt = 0,
 		likes = {},
 		likeCount = 0,
+		visits = 0,
 	}
 end
 
@@ -128,6 +132,7 @@ local function newStudio(): Studio
 	return {
 		games = {},
 		nextId = 1,
+		totalVisits = 0,
 		hasPoweredComputer = false,
 		totalCapacity = 0,
 		onlineServers = 0,
@@ -245,6 +250,7 @@ local function summarize(state: GameState): Types.GameSummary
 		activePlayers = state.activePlayers,
 		queuedPlayers = state.queuedPlayers,
 		cashPerTick = state.lastCashPerTick,
+		visits = math.floor(state.visits),
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		isLaunching = state.launchKind ~= nil,
 	}
@@ -334,6 +340,12 @@ local function broadcast(player: Player)
 		local state = studio.selected
 		plot.model:SetAttribute(Config.ATTR_SHOWN_GAME, if state then ShownGame.Write(state) else nil)
 		plot.model:SetAttribute(Config.ATTR_SHOWN_PLAYERS, if state then state.activePlayers else nil)
+		-- For the framed covers on the wall.
+		local visits: { string } = {}
+		for _, each in studio.games do
+			table.insert(visits, Visits.Format(each.visits))
+		end
+		plot.model:SetAttribute(Config.ATTR_GAME_VISITS, table.concat(visits, ";"))
 		-- For the hired developers at their desks. They work on any of the studio's games, this one first.
 		local task = if state then state.buildingId else nil
 		for _, each in studio.games do
@@ -841,6 +853,11 @@ local function stepDemand(state: GameState, studioDemand: number, now: number)
 	end
 end
 
+local function addVisits(studio: Studio, state: GameState, count: number)
+	state.visits += count
+	studio.totalVisits += count
+end
+
 local function stepPlayer(player: Player, now: number)
 	local studio = studioByUserId[player.UserId]
 	if not studio or #studio.games == 0 then
@@ -854,6 +871,7 @@ local function stepPlayer(player: Player, now: number)
 	local payout = 0
 	for _, state in studio.games do
 		payout += state.lastCashPerTick
+		addVisits(studio, state, state.activePlayers * Config.HOSTING_TICK_SECONDS / Config.VISIT_SECONDS)
 	end
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)
@@ -917,6 +935,20 @@ function HostingService.GetVisit(owner: Player, gameId: any, visitorId: number):
 	}
 end
 
+-- A real player came to play. KioskService calls this once for each visitor and game.
+function HostingService.CountVisitor(owner: Player, gameId: number)
+	local studio = studioByUserId[owner.UserId]
+	local state = if studio then findGame(studio, gameId) else nil
+	if studio and state then
+		addVisits(studio, state, 1)
+	end
+end
+
+function HostingService.GetTotalVisits(player: Player): number
+	local studio = studioByUserId[player.UserId]
+	return if studio then math.floor(studio.totalVisits) else 0
+end
+
 -- One thumbs-up for each player. Asking for the same thing twice changes nothing.
 function HostingService.SetLike(owner: Player, gameId: any, visitorId: number, isLiked: boolean): Types.LikeResult
 	local studio = studioByUserId[owner.UserId]
@@ -969,6 +1001,7 @@ local function getSavedGame(state: GameState): SaveData.SavedGame
 		cover = state.cover,
 		version = version,
 		upgradeLevel = state.upgradeLevel,
+		visits = math.floor(state.visits),
 		likes = likes,
 	}
 end
@@ -983,6 +1016,7 @@ function HostingService.GetSavePortfolio(player: Player): SaveData.Portfolio
 		games = games,
 		selectedId = if studio.selected then studio.selected.id else 0,
 		nextId = studio.nextId,
+		totalVisits = math.floor(studio.totalVisits),
 	}
 end
 
@@ -1006,12 +1040,14 @@ local function restoreGame(saved: SaveData.SavedGame): GameState
 		state.likes[userId] = true
 	end
 	state.likeCount = #saved.likes
+	state.visits = saved.visits
 	return state
 end
 
 function HostingService.StartPlayer(player: Player, portfolio: SaveData.Portfolio)
 	local studio = newStudio()
 	studio.nextId = portfolio.nextId
+	studio.totalVisits = portfolio.totalVisits
 	for _, saved in portfolio.games do
 		table.insert(studio.games, restoreGame(saved))
 	end
@@ -1026,7 +1062,9 @@ function HostingService.StopPlayer(player: Player)
 end
 
 function HostingService.ResetProgress(player: Player)
-	HostingService.StartPlayer(player, SaveData.New().portfolio)
+	local portfolio = SaveData.New().portfolio
+	portfolio.totalVisits = HostingService.GetTotalVisits(player) -- plaques are kept through a rebirth
+	HostingService.StartPlayer(player, portfolio)
 end
 
 function HostingService.Init()
