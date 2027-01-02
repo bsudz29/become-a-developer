@@ -14,6 +14,7 @@ local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Portfolio = require(ReplicatedStorage.Shared.Portfolio)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -319,6 +320,13 @@ local function broadcast(player: Player)
 	end
 	local snapshot = buildSnapshot(player, studio)
 	player:SetAttribute(Config.ATTR_PLAYERS_HOSTED, snapshot.studioPlayers)
+	local plot = PlotService.GetPlot(player)
+	if plot then
+		-- For the miniature every nearby player sees above the studio.
+		local state = studio.selected
+		plot.model:SetAttribute(Config.ATTR_SHOWN_GAME, if state then ShownGame.Write(state) else nil)
+		plot.model:SetAttribute(Config.ATTR_SHOWN_PLAYERS, if state then state.activePlayers else nil)
+	end
 	Remotes.Get().HostingStateUpdated:FireClient(player, snapshot)
 end
 

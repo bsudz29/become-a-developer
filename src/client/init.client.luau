@@ -2,6 +2,7 @@
 
 local BuildController = require(script.BuildController)
 local ComputerScreenController = require(script.ComputerScreenController)
+local MiniatureController = require(script.MiniatureController)
 local OfficeSkin = require(script.OfficeSkin)
 local PartsShopController = require(script.PartsShopController)
 local PlacementController = require(script.PlacementController)
@@ -23,5 +24,6 @@ SpinnerController.Init()
 PlaytestController.Init()
 SpotPicker.Init()
 OfficeSkin.Init()
+MiniatureController.Init()
 
 print("[Client] Become a Developer Phase 1 controllers initialized.")

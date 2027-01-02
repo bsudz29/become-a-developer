@@ -87,6 +87,10 @@ local Config = {
 	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },
 	CASH_BONUS_PER_UPGRADE = 1,
 
+	-- The live miniature above each studio; on the plot's Model
+	ATTR_SHOWN_GAME = "ShownGame", -- see ShownGame
+	ATTR_SHOWN_PLAYERS = "ShownPlayers", -- how many people are playing it
+
 	-- Dev Sprint: one quick challenge per update
 	SPRINT_TIME_CUT = 0.3, -- the share of the time left that it takes off
 

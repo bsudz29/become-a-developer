@@ -13,6 +13,7 @@ export type Rig = {
 	rightArm: Part,
 	leftLeg: Part,
 	rightLeg: Part,
+	scale: number,
 }
 
 export type Look = { skin: Color3, shirt: Color3, pants: Color3 }
@@ -25,7 +26,7 @@ local MAIN_LOOK: Look = {
 
 local RunnerRig = {}
 
-function RunnerRig.Build(parent: Instance, look: Look?): Rig
+function RunnerRig.Build(parent: Instance, look: Look?, scale: number?): Rig
 	local model = Instance.new("Model")
 	model.Name = "Runner"
 	model.Parent = parent
@@ -33,8 +34,9 @@ function RunnerRig.Build(parent: Instance, look: Look?): Rig
 	local colors = look or MAIN_LOOK
 	local skin, shirt, pants = colors.skin, colors.shirt, colors.pants
 
-	local function limb(name: string, size: Vector3, color: Color3): Part
-		local part = makePart(model, name, size, CFrame.identity, color)
+	local size = scale or 1
+	local function limb(name: string, fullSize: Vector3, color: Color3): Part
+		local part = makePart(model, name, fullSize * size, CFrame.identity, color)
 		part.CanQuery = false -- never in the way of a click
 		part.CanTouch = false
 		return part
@@ -47,25 +49,30 @@ function RunnerRig.Build(parent: Instance, look: Look?): Rig
 		rightArm = limb("RightArm", Vector3.new(0.85, 1.9, 0.85), skin),
 		leftLeg = limb("LeftLeg", Vector3.new(0.9, 2.0, 0.9), pants),
 		rightLeg = limb("RightLeg", Vector3.new(0.9, 2.0, 0.9), pants),
+		scale = size,
 	}
 end
 
 -- `feet` is where the runner stands. The runner faces its +X.
 function RunnerRig.Pose(rig: Rig, feet: CFrame, legSwing: number, celebrate: boolean)
-	rig.torso.CFrame = feet * CFrame.new(0, 3.0, 0)
-	rig.head.CFrame = feet * CFrame.new(0, 4.6, 0)
+	local scale = rig.scale
+	local function offset(x: number, y: number, z: number): CFrame
+		return CFrame.new(x * scale, y * scale, z * scale)
+	end
+	rig.torso.CFrame = feet * offset(0, 3.0, 0)
+	rig.head.CFrame = feet * offset(0, 4.6, 0)
 
-	local legPivotL = feet * CFrame.new(0, 2.0, -0.5) * CFrame.Angles(0, 0, legSwing)
-	rig.leftLeg.CFrame = legPivotL * CFrame.new(0, -1.0, 0)
-	local legPivotR = feet * CFrame.new(0, 2.0, 0.5) * CFrame.Angles(0, 0, -legSwing)
-	rig.rightLeg.CFrame = legPivotR * CFrame.new(0, -1.0, 0)
+	local legPivotL = feet * offset(0, 2.0, -0.5) * CFrame.Angles(0, 0, legSwing)
+	rig.leftLeg.CFrame = legPivotL * offset(0, -1.0, 0)
+	local legPivotR = feet * offset(0, 2.0, 0.5) * CFrame.Angles(0, 0, -legSwing)
+	rig.rightLeg.CFrame = legPivotR * offset(0, -1.0, 0)
 
 	local armAngleL = if celebrate then math.rad(155) else -legSwing
 	local armAngleR = if celebrate then math.rad(155) else legSwing
-	local armPivotL = feet * CFrame.new(0, 3.85, -1.42) * CFrame.Angles(0, 0, armAngleL)
-	rig.leftArm.CFrame = armPivotL * CFrame.new(0, -0.8, 0)
-	local armPivotR = feet * CFrame.new(0, 3.85, 1.42) * CFrame.Angles(0, 0, armAngleR)
-	rig.rightArm.CFrame = armPivotR * CFrame.new(0, -0.8, 0)
+	local armPivotL = feet * offset(0, 3.85, -1.42) * CFrame.Angles(0, 0, armAngleL)
+	rig.leftArm.CFrame = armPivotL * offset(0, -0.8, 0)
+	local armPivotR = feet * offset(0, 3.85, 1.42) * CFrame.Angles(0, 0, armAngleR)
+	rig.rightArm.CFrame = armPivotR * offset(0, -0.8, 0)
 end
 
 function RunnerRig.SetTransparency(rig: Rig, transparency: number)

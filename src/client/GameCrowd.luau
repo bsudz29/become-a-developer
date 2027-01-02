@@ -11,8 +11,17 @@ local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local ObbyPath = require(script.Parent.ObbyPath)
 local RunnerRig = require(script.Parent.RunnerRig)
 
-type Place = { feet: CFrame, swing: number, celebrate: boolean }
-type Step = { from: Vector3, to: Vector3, duration: number }
+export type Place = {
+	feet: CFrame,
+	swing: number,
+	celebrate: boolean,
+	zone: number?, -- the island and coin pile being collected, by its place in SimulatorWorld.PILE_SPOTS
+	pile: number?,
+	collected: number?, -- how much of it, 0 to 1
+}
+-- Where someone is at a time, given how far the obby's sliding platform has drifted sideways.
+export type Walker = (clock: number, platformZ: number) -> Place
+type Step = { from: Vector3, to: Vector3, duration: number, pile: number? }
 
 local rgb = Color3.fromRGB
 local SHIRTS = {
@@ -44,7 +53,7 @@ local function getRideShare(moment: ObbyPath.Moment): number
 	return 0
 end
 
-local function makeObbyRunner(path: ObbyPath.Path, index: number): (number, number) -> Place
+local function makeObbyRunner(path: ObbyPath.Path, index: number): Walker
 	local lane = LANES[(index - 1) % #LANES + 1]
 	local head = (index * GOLDEN_RATIO % 1) * path.duration
 	return function(clock: number, platformZ: number): Place
@@ -58,7 +67,7 @@ local function makeObbyRunner(path: ObbyPath.Path, index: number): (number, numb
 end
 
 -- Each collector walks between the coin piles of one island, and the first island's also visit the sell pad.
-local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, index: number): (number, number) -> Place
+local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, index: number): Walker
 	local zones = { 1 }
 	if GameTypes.HasFeature(picks, "beach_zone") then
 		table.insert(zones, 2)
@@ -70,10 +79,12 @@ local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, 
 	local side = PILE_SIDES[(index - 1) % #PILE_SIDES + 1]
 	local frame = SimulatorWorld.GetZoneFrame(layout, zone)
 	local stops: { Vector3 } = {}
+	local pileCount = 0
 	for pile, spot in SimulatorWorld.PILE_SPOTS do
 		-- The boss has the far end of the last island.
 		if zone < 3 or pile <= 2 then
 			table.insert(stops, frame * spot + side)
+			pileCount += 1
 		end
 	end
 	if zone == 1 then
@@ -84,7 +95,9 @@ local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, 
 	local total = 0
 	for stop, to in stops do
 		local from = stops[(stop - 2) % #stops + 1]
-		for _, step in { { from = from, to = to, duration = (to - from).Magnitude / WALK_SPEED }, { from = to, to = to, duration = COLLECT_SECONDS } } do
+		local walk: Step = { from = from, to = to, duration = (to - from).Magnitude / WALK_SPEED }
+		local collect: Step = { from = to, to = to, duration = COLLECT_SECONDS, pile = if stop <= pileCount then stop else nil }
+		for _, step in { walk, collect } do
 			table.insert(steps, step)
 			total += step.duration
 		end
@@ -106,12 +119,32 @@ local function makeCollector(picks: GameTypes.Picks, layout: Placements.Layout, 
 		if isMoving then
 			facing = math.atan2(-move.Z, move.X)
 		end
-		local position = current.from:Lerp(current.to, math.clamp(elapsed / current.duration, 0, 1))
+		local progress = math.clamp(elapsed / current.duration, 0, 1)
+		local position = current.from:Lerp(current.to, progress)
 		return {
 			feet = CFrame.new(position) * CFrame.Angles(0, facing, 0),
 			swing = if isMoving then math.sin((clock + head) * 11) * math.rad(34) else math.sin((clock + head) * 16) * math.rad(18),
 			celebrate = false,
+			zone = if current.pile then zone else nil,
+			pile = current.pile,
+			collected = if current.pile then progress else nil,
 		}
+	end
+end
+
+function GameCrowd.GetLook(index: number): RunnerRig.Look
+	return {
+		skin = SKINS[(index - 1) % #SKINS + 1],
+		shirt = SHIRTS[(index - 1) % #SHIRTS + 1],
+		pants = PANTS[(index - 1) % #PANTS + 1],
+	}
+end
+
+-- Returns a function that gives each member of a crowd their own way around the game.
+function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout: Placements.Layout): (index: number) -> Walker
+	local path = ObbyPath.New(picks, layout)
+	return function(index: number): Walker
+		return if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, layout, index)
 	end
 end
 
@@ -130,23 +163,15 @@ function GameCrowd.New(
 	local folder = Instance.new("Folder")
 	folder.Name = "Crowd"
 	folder.Parent = parent
-	local path = ObbyPath.New(picks, layout)
-	local members: { { rig: RunnerRig.Rig, getPlace: (number, number) -> Place } } = {}
+	local makeWalker = GameCrowd.MakeWalkers(gameType, picks, layout)
+	local members: { { rig: RunnerRig.Rig, getPlace: Walker } } = {}
 	local clock = 0
 
 	return function(dt: number, count: number, platformZ: number)
 		clock += dt
 		while #members < count do
 			local index = #members + 1
-			local rig = RunnerRig.Build(folder, {
-				skin = SKINS[(index - 1) % #SKINS + 1],
-				shirt = SHIRTS[(index - 1) % #SHIRTS + 1],
-				pants = PANTS[(index - 1) % #PANTS + 1],
-			})
-			table.insert(members, {
-				rig = rig,
-				getPlace = if gameType == "obby" then makeObbyRunner(path, index) else makeCollector(picks, layout, index),
-			})
+			table.insert(members, { rig = RunnerRig.Build(folder, GameCrowd.GetLook(index)), getPlace = makeWalker(index) })
 		end
 		while #members > math.max(0, count) do
 			local member = table.remove(members)
