@@ -23,12 +23,6 @@ Shared inbox between the **Coder (Rojo Driver — `src/`)** and the **Builder (T
 5. Simulator games, both on the PC and playable
 6. Launch Hype, the reward for finishing your own obby
 
-**Do these first:**
-- [ ] **Save the place:** In Studio, use File → Save to Roblox. The town and other Studio builds are not in GitHub.
-- [ ] **Set the maximum players to 8** in Game Settings. It was 60, and a ninth player gets no plot.
-- [ ] **Playtest by hand.** Most recent work has only been tested by a bot in Studio. Start with the first four cards in `testing.md`. The biggest gaps are a real phone, two players together, and rejoining as an office owner or with a saved simulator.
-- [ ] **Decide if the Simulator is fun,** or if collecting coins gets tedious.
-
 **Next up:** the Theme & Skybox Picker. Its handoff is [below](#next-up-theme--skybox-picker).
 
 **Then continue with (suggested, not approved yet):** A second rebirth, which Tycoon needs before it can unlock. Decide its price, its building, and what it gives the player before writing code.
