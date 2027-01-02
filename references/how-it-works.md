@@ -12,6 +12,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
 - [Launch Events plan](#launch-events-plan)
 - [Custom Cover Snaps plan](#custom-cover-snaps-plan)
+- [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -128,6 +129,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Save one cover per published game. Reuse the game world builders and the `StagePictures` viewport setup. Store the game version, layout, skin, camera framing, and badge as a shot that can be rendered again after rejoining. Keep the captured look until the owner retakes the shot.
 - Show the same cover in the PC app and on a sign or wall frame in the owner's studio. The Builder and Coder should agree on a display tag and size for the shack and office templates. The Coder should bind the cover to the owning plot so visitors see that studio's cover.
 - Verify that both game types can save and retake a cover, that the badge and framing stay legible in the PC app and physical display, and that the cover survives rejoining and stays scoped to its published game.
+
+## Multi-Game Portfolio Plan
+
+- Add a **My Games** switcher to the office PC. Show each published title, game type, version, and cover if it has one. Selecting a title opens its preview, play button, and update controls. Follow the existing office-slot idea as the starting scope: two or three published titles at once.
+- Let **New Game** publish into an empty slot and select the new title. When slots are full, keep the existing games available and require an explicit choice and confirmation before replacing a title. Use stable game IDs so two titles can share a name.
+- Keep each title's version, updates, layout, skin, loop toggles, launch events, and cover attached to its own ID. Migrate the existing single `gameProgress` into the first slot and restore the last selected title on rejoin. Bind playtests and in-progress actions to their game ID so switching titles cannot move an update or reward to another game.
+- Keep published games running when the owner browses the portfolio. Track each title's demand, active NPCs, queue, and earnings against the studio's shared powered server capacity. The combined active count must stay within available slots.
+- Playtest publishing and switching between an Obby and Simulator, an update finishing while a different title is selected, a full portfolio, and rejoining both an older single-game save and a new portfolio save.
 
 ## PC Building and Models
 

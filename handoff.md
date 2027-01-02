@@ -21,6 +21,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 - [ ] **Next after Dev Sprint: In-Game Loop Toggles.** Add Skip Stage, 2x Coin Zone, and Starter Pet as optional features in players' published games. [Full plan](references/how-it-works.md#in-game-loop-toggles-plan)
 - [ ] **Next after In-Game Loop Toggles: Launch Events.** Ship 2–3 updates together or run a timed 2× Coins event or Obby Race, with a countdown and an NPC traffic spike. [Full plan](references/how-it-works.md#launch-events-plan)
 - [ ] **Next after Launch Events: Custom Cover Snaps.** Frame a shot of your published game, stamp a badge, and display the cover in a PC app and on a studio sign or frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)
+- [ ] **Next after Custom Cover Snaps: Multi-Game Portfolio.** Use the office PC to switch between published games, manage updates, and play each title. [Full plan](references/how-it-works.md#multi-game-portfolio-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
