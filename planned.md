@@ -7,6 +7,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 ## Core Loop
 
 - [ ] **Launch events & "SHIP IT" hype moments:** After In-Game Loop Toggles, let owners ship 2–3 updates together or start timed 2× Coins or Obby Race events. A launch countdown ends in a rush of NPC players that fills available server slots and puts overflow in the queue. [Full plan](references/how-it-works.md#launch-events-plan)
+- [ ] **Multiple games (game portfolio):** After Custom Cover Snaps, let owners publish and switch between multiple live titles from the office PC. Keep progress and settings per game and share the studio's server capacity across the portfolio. [Full plan](references/how-it-works.md#multi-game-portfolio-plan)
 - [ ] **Realistic part models:** All Basic server parts, both servers, and the dev PC with every upgrade tier are done. So are the network switch, power strip, and carried boxes. Next: the monitor, keyboard, and wall panels.
 - [ ] **PC building 5 — Pro/Elite tiers:** Add the higher part tiers at placeholder prices. Keep update costs and the 10,000-coin rebirth unchanged.
 - [ ] **PC building 6 — Time savers:** Pre-assembled servers and selling spare parts.

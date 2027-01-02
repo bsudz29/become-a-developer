@@ -14,7 +14,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Daily return hook:** Give players one new decision each day, not just a daily reward. For example, the PC could offer a choice of three "trending today" themes, and the pick boosts the matching update or game type until the next reset. Show a "Tomorrow" teaser on the PC before players leave. Could pair with offline earnings, dev events, and the junkyard's rotating stock. From [The Return Hook](references/README.md#the-return-hook-a-reason-to-come-back-tomorrow).
 - [ ] **Junkyard / used parts bargain bin:** (The yard is built in town; it needs stock and buying.) Rotating discount bin outside the hardware store. New players start too broke for brand-new store gear, so they hunt cheap used parts (louder, hotter, flickering) while saving up for reliable store hardware.
 - [ ] **Side-gig / freelance tech tickets:** Small starter jobs on the PC (*"Fix a friend's PC"*, *"Build a basic script"*) so brand-new players can actively grind early cash between revenue ticks.
-- [ ] **Multiple games (game portfolio):** Instead of **New game** replacing your current game, unlock 2–3 published game slots in the office so players can manage a catalog of games — each earning, tracking fans/themes/updates, and offering update, sequel, or sunset choices.
 
 ## UI & UX
 
