@@ -1,7 +1,7 @@
 --!strict
 
 -- Lets players try their own game, or visit someone else's from its kiosk. The world exists only on their screen,
--- high above the owner's plot, while hosting keeps running. Finishing your own obby asks the server for Launch Hype,
+-- far away from the map, while hosting keeps running. Finishing your own obby asks the server for Launch Hype,
 -- which also finishes the update being built. Other game types and visits give no reward.
 
 local Players = game:GetService("Players")
@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
@@ -20,6 +21,7 @@ local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GameCrowd = require(script.Parent.GameCrowd)
 local GameGraphics = require(script.Parent.GameGraphics)
+local JoinScreen = require(script.Parent.JoinScreen)
 local ObbyRun = require(script.Parent.ObbyRun)
 local Paper = require(script.Parent.Paper)
 local PlaytestTools = require(script.Parent.PlaytestTools)
@@ -35,6 +37,7 @@ export type Game = {
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
 	toggles: GameToggles.Toggles,
+	cover: Covers.Cover?,
 }
 -- Someone else's game.
 export type Visit = {
@@ -56,6 +59,7 @@ type Session = {
 	stepCrowd: (number, number, number) -> (),
 	getCrowdStep: (number) -> number, -- moves the crowd at the CPU's speed
 	returnCFrame: CFrame,
+	returnView: CFrame, -- where the camera was
 	connections: { RBXScriptConnection },
 	givesReward: boolean,
 	attempt: number, -- goes up on every restart
@@ -72,15 +76,21 @@ local RUNS: { [string]: (PlaytestTools.Playtest) -> PlaytestTools.Run } = {
 	tycoon = TycoonRun,
 }
 
-local INK_TEXT = Paper.INK
-local GREEN_BTN = Paper.GREEN_TAG
-local RED_BTN = Paper.RED_TAG
+-- The game's own look, so nothing on screen belongs to the studio.
+local CARD_COLOR = Color3.fromRGB(20, 22, 28)
+local INK_TEXT = Color3.fromRGB(214, 218, 226)
+local GOOD_TEXT = Color3.fromRGB(122, 224, 142)
+local GREEN_BTN = Color3.fromRGB(38, 128, 66)
+local RED_BTN = Color3.fromRGB(176, 52, 46)
+local JOIN_SECONDS = 1.1 -- long enough to read the joining screen
+local LEAVE_SECONDS = 0.5
+local LOAD_SECONDS = 2 -- the longest to wait for the town to load again
 
 local PlaytestController = {}
 
 local localPlayer = Players.LocalPlayer
 local session: Session? = nil
-local starting = false
+local starting = false -- on the way in or out
 local hosting: Types.HostingSnapshot? = nil
 
 local gui: ScreenGui? = nil
@@ -112,7 +122,7 @@ local function findOwnPlot(): Model?
 	return nil
 end
 
-local function getOriginAbove(plot: Model): CFrame
+local function getOriginFor(plot: Model): CFrame
 	return CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET)
 end
 
@@ -157,7 +167,7 @@ local function getRewardText(current: Session): (string, Color3)
 	if visit then
 		local left = visit.eventEndsAt - os.clock()
 		if left > 0 and current.playtest.isEventOn() then
-			return `{eventName}! {Paper.Clock(left)} left`, Paper.GREEN
+			return `{eventName}! {Paper.Clock(left)} left`, GOOD_TEXT
 		end
 		return `Made by {visit.ownerName}`, INK_TEXT
 	end
@@ -167,32 +177,39 @@ local function getRewardText(current: Session): (string, Color3)
 	end
 	local eventLeft = snapshot.eventSecondsLeft
 	if not current.givesReward then
-		return if eventLeft then `{eventName}! {Paper.Clock(eventLeft)} left` else "", Paper.GREEN
+		return if eventLeft then `{eventName}! {Paper.Clock(eventLeft)} left` else "", GOOD_TEXT
 	elseif current.raceText then
-		return current.raceText, Paper.GREEN
+		return current.raceText, GOOD_TEXT
 	elseif current.isRace and not current.hasClaimed then
 		return if eventLeft then `Obby Race: {Paper.Clock(eventLeft)} left` else "The race is over", INK_TEXT
 	end
 	local hypeLeft = snapshot.hypeSecondsLeft
 	if current.finishedUpdate then
-		return "Update finished, with Launch Hype!", Paper.GREEN
+		return "Update finished, with Launch Hype!", GOOD_TEXT
 	elseif snapshot.buildingId and not current.hasClaimed then
 		return "Reach the finish to finish your update", INK_TEXT
 	elseif hypeLeft and current.hasClaimed then
 		local bonus = math.round((Config.HYPE_DEMAND_MULTIPLIER - 1) * 100)
-		return `Launch Hype! +{bonus}% players, {Paper.Clock(hypeLeft)}`, Paper.GREEN
+		return `Launch Hype! +{bonus}% players, {Paper.Clock(hypeLeft)}`, GOOD_TEXT
 	elseif hypeLeft then
 		return `Finish to restart Launch Hype ({Paper.Clock(hypeLeft)})`, INK_TEXT
 	end
 	return if current.hasClaimed then "Play again for Launch Hype" else "Reach the finish for Launch Hype", INK_TEXT
 end
 
+-- Yields behind a short screen, unless something else already moved the player.
 local function stop(goBack: boolean)
 	local current = session
 	if not current then
 		return
 	end
 	session = nil
+	starting = true
+	local isDead = current.playtest.humanoid.Health <= 0
+	if goBack or isDead then
+		current.playtest.root.Anchored = true
+		JoinScreen.Show({ title = "Leaving game", detail = "Back to your studio" })
+	end
 	ThemeSky.Restore()
 	for _, connection in current.connections do
 		connection:Disconnect()
@@ -202,12 +219,30 @@ local function stop(goBack: boolean)
 		playtest.humanoid.WalkSpeed = playtest.walkSpeed
 	end
 	if goBack and playtest.character.Parent and playtest.root.Parent then
+		-- Most of the town unloaded while the player was away. Studios never do; see PlotService.
+		pcall(function()
+			localPlayer:RequestStreamAroundAsync(current.returnCFrame.Position, LOAD_SECONDS)
+		end)
 		PlaytestTools.MoveTo(playtest, current.returnCFrame)
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.CFrame = current.returnView
+		end
 	end
+	playtest.root.Anchored = false
 	playtest.folder:Destroy()
 	if gui then
 		gui.Enabled = false
 	end
+	if goBack then
+		task.wait(LEAVE_SECONDS)
+	elseif isDead and localPlayer.Character == playtest.character then
+		localPlayer.CharacterAdded:Wait()
+		task.wait(LEAVE_SECONDS)
+	end
+	starting = false
+	JoinScreen.ShowStudio()
+	JoinScreen.Hide()
 	local visit = current.visit
 	if visit then
 		visit.onEnd(visit.plot.Parent == nil)
@@ -251,10 +286,10 @@ local function step(current: Session, dt: number)
 	end
 end
 
--- Where the player's floating game goes. Nil until they have a plot.
+-- Where the player's game goes. Nil until they have a plot.
 function PlaytestController.GetOrigin(): CFrame?
 	local plot = findOwnPlot()
-	return if plot then getOriginAbove(plot) else nil
+	return if plot then getOriginFor(plot) else nil
 end
 
 function PlaytestController.IsPlaying(): boolean
@@ -262,7 +297,8 @@ function PlaytestController.IsPlaying(): boolean
 end
 
 -- Returns false with a reason when the player can't start right now. `pcTiers` is the PC of whoever made the game.
-function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit: Visit?): (boolean, string?)
+-- `onJoin` runs once the joining screen covers the studio, to close whatever was open.
+function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit: Visit?, onJoin: (() -> ())?): (boolean, string?)
 	local gameType, picks, layout = playable.gameType, playable.picks, playable.layout
 	if session or starting then
 		return false, nil
@@ -271,15 +307,40 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 	local ok, carried = pcall(function()
 		return Remotes.Get().GetCarriedItem:InvokeServer()
 	end)
-	starting = false
 	if ok and carried then
+		starting = false
 		return false, "Place the box you're carrying first."
 	end
-	local character, root, humanoid = getParts()
-	local origin = if visit then getOriginAbove(visit.plot) else PlaytestController.GetOrigin()
-	if not character or not root or not humanoid or not origin then
-		return false, "Your character isn't ready yet."
+	JoinScreen.Show({
+		title = playable.title,
+		detail = `By {if visit then visit.ownerName else localPlayer.DisplayName}`,
+		gameType = gameType,
+		cover = Covers.GetPicture({
+			cover = playable.cover,
+			gameType = gameType,
+			version = #picks + 1,
+			picks = picks,
+			layout = layout,
+			toggles = playable.toggles,
+			theme = playable.theme,
+		}, pcTiers.gpu),
+	})
+	local joinedAt = os.clock()
+	local function giveUp(reason: string): (boolean, string?)
+		starting = false
+		JoinScreen.ShowStudio()
+		JoinScreen.Hide()
+		return false, reason
 	end
+	local character, root, humanoid = getParts()
+	local origin = if visit then getOriginFor(visit.plot) else PlaytestController.GetOrigin()
+	if not character or not root or not humanoid or not origin then
+		return giveUp("Your character isn't ready yet.")
+	end
+	if onJoin then
+		onJoin()
+	end
+	JoinScreen.HideStudio()
 
 	local everything = GameToggles.AddTo(picks, playable.toggles)
 	local folder = Instance.new("Folder")
@@ -314,6 +375,7 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 		stepCrowd = GameCrowd.New(folder, gameType, everything, layout, origin, root),
 		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
+		returnView = if Workspace.CurrentCamera then Workspace.CurrentCamera.CFrame else character:GetPivot(),
 		connections = {},
 		givesReward = gameType == "obby" and not visit,
 		attempt = 0,
@@ -322,7 +384,13 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 		isRace = false,
 		raceText = nil,
 	}
+	task.wait(JOIN_SECONDS - (os.clock() - joinedAt))
+	if humanoid.Health <= 0 or not character.Parent or (visit and not visit.plot.Parent) then
+		folder:Destroy()
+		return giveUp("That game didn't load. Try again.")
+	end
 	session = current
+	starting = false
 	ThemeSky.Apply(playtest.theme, pcTiers.gpu)
 	table.insert(current.connections, humanoid.Died:Connect(function()
 		stop(false)
@@ -340,12 +408,13 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 		titleLabel.Text = `{playable.title} ({GameTypes.FormatVersion(#picks + 1)})`
 	end
 	if backButton then
-		backButton.Text = if visit then "Leave game" else "Back to PC"
+		backButton.Text = "Leave game"
 	end
 	if gui then
 		gui.Enabled = true
 	end
 	startRun(current)
+	JoinScreen.Hide()
 	return true, nil
 end
 
@@ -369,10 +438,13 @@ local function makeButton(parent: Instance, text: string, color: Color3, x: numb
 	button.Size = UDim2.new(0.5, -14, 0, 40)
 	button.BackgroundColor3 = color
 	button.BorderSizePixel = 0
-	button.Font = Paper.MARKER
+	button.Font = Enum.Font.GothamBold
 	button.Text = text
 	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextSize = 18
+	button.TextSize = 16
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = button
 	button.Parent = parent
 	button.Activated:Connect(onClick)
 	return button
@@ -392,19 +464,23 @@ function PlaytestController.Init()
 	card.AnchorPoint = Vector2.new(0.5, 0)
 	card.Position = UDim2.new(0.5, 0, 0, 14)
 	card.Size = UDim2.fromOffset(290, 128)
-	Paper.StylePanel(card, Paper.CARD)
-	Paper.Tape(card, UDim2.fromScale(0.5, 0), 1.5, 90)
+	card.BackgroundColor3 = CARD_COLOR
+	card.BackgroundTransparency = 0.15
+	card.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = card
 	card.Parent = screenGui
 
-	titleLabel = makeLabel(card, 8, 22, Paper.MARKER, 18)
-	statusLabel = makeLabel(card, 30, 22, Paper.HAND, 20)
-	rewardLabel = makeLabel(card, 52, 22, Paper.HAND, 18)
+	titleLabel = makeLabel(card, 8, 22, Enum.Font.GothamBold, 16)
+	statusLabel = makeLabel(card, 30, 22, Enum.Font.GothamMedium, 15)
+	rewardLabel = makeLabel(card, 52, 22, Enum.Font.Gotham, 14)
 	againButton = makeButton(card, "Restart", GREEN_BTN, 0, function()
 		if session then
 			startRun(session)
 		end
 	end)
-	backButton = makeButton(card, "Back to PC", RED_BTN, 0.5, function()
+	backButton = makeButton(card, "Leave game", RED_BTN, 0.5, function()
 		stop(true)
 	end)
 

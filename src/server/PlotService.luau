@@ -135,6 +135,8 @@ local function mountPlot(player: Player, plotId: string, marker: BasePart, clone
 	}
 	plotsByUserId[player.UserId] = record
 	ownerByPlotId[plotId] = player.UserId
+	-- Stays loaded while players are far away in a game.
+	clone.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	clone.Parent = getOrCreateActivePlotsFolder()
 	if player.Character then
 		teleportCharacterToPlot(player.Character, record)

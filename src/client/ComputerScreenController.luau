@@ -372,10 +372,11 @@ local function buildScreens()
 				picks = snapshot.picks,
 				layout = snapshot.layout,
 				toggles = snapshot.toggles,
-			}, snapshot.pcTiers)
-			if started then
+				cover = snapshot.cover,
+			}, snapshot.pcTiers, nil, function()
 				setOSOpen(false)
-			elseif problem then
+			end)
+			if not started and problem then
 				setFeedback(problem, true)
 			end
 		end,

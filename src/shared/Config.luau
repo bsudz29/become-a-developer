@@ -99,7 +99,7 @@ local Config = {
 
 	-- Interactive computer monitor: publish, updates, and slower-paced update curve
 	COMPUTER_INTERACT_DISTANCE = 14,
-	PLAYTEST_OFFSET = Vector3.new(-45, 150, 0), -- from the plot; low enough that the plot stays loaded
+	PLAYTEST_OFFSET = Vector3.new(-45, 1000, 10000), -- from the plot; far enough that the map is out of sight
 	BASE_UPDATE_COST = 45,
 	UPDATE_COST_STEP = 900,
 	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },

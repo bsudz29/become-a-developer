@@ -37,6 +37,10 @@ end
 
 function ThemeSky.Apply(theme: Themes.Theme, gpuTier: number)
 	ThemeSky.Restore()
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky then
+		set(sky, "MoonAngularSize", 0) -- no ground hides it here, so it would show below the game
+	end
 	if gpuTier >= 3 then
 		local bloom = Instance.new("BloomEffect")
 		bloom.Intensity = 0.15
