@@ -229,9 +229,20 @@ Unlocked by the glass office. Walk into an old house at night, find the keys, an
 - **Lighting:** Always night, in every skin. `ThemeSky.Apply` has an `isNight` option.
 - **Sounds:** None yet.
 
+## Motion Capture
+
+Built into the production studio. The player picks a move on the stage, their avatar performs it for 6 seconds, and the people in that game do it from then on. Each game can have one move, worth +$5 per player. Recording is free and can be redone at any time.
+
+- **Moves:** `Moves.luau` lists all six. Avatars play Roblox's own animations, so nothing was uploaded. Blocky people and friends' avatars in games follow the poses in the same file, which are close to the real animations. A new move needs both.
+- **Where people do them:** In the playable game and the floating miniature, including for visitors. In an obby they do it at the finish, because they could be in the middle of a jump. In other games everyone stops for it now and then. The PC preview doesn't show moves.
+- **Server:** `MocapService.luau` checks the stage, the distance, and the game, then `HostingService.SetMove` saves it. While recording, the plot has a `MocapMove` attribute, so everyone nearby sees the lights and the screen.
+- **Client:** `MocapController.luau` runs the stage and the camera, `MocapWindow.luau` is the window, and `MocapScreen.luau` draws the stick figure from where the avatar's joints really are.
+- **Stage model:** `MocapStage` has the `MocapStage` tag. Keep the parts named `Spot` (where the player stands, facing its Front), `Screen` (the picture goes on its Front), `CameraRing`, and `Beacon`. Later buildings need a copy of it, or their players can't change their moves.
+- **Saving:** `move`, with each game. The save version didn't change, because a missing or unknown one just means no move.
+
 ## Ten Buildings
 
-**Plan, approved by the user.** Buildings 1 to 6 are built. Costs for 7 to 10 are placeholders, to tune as each one is built.
+**Plan, approved by the user.** Buildings 1 to 7 are built. Costs for 8 to 10 are placeholders, to tune as each one is built.
 
 | # | Building | What's new there | Cost |
 | --- | --- | --- | --- |
@@ -241,20 +252,21 @@ Unlocked by the glass office. Walk into an old house at night, find the keys, an
 | 4 | Loft | Tycoon, fourth game | $400,000 |
 | 5 | Warehouse | Server racks, 50% more players want to join | $1.5 million |
 | 6 | Glass office | Horror, four more people to hire | $5 million |
-| 7 | Production studio | Motion capture stage, fifth game | $15 million |
-| 8 | High-rise | FPS | $40 million |
+| 7 | Production studio | Motion capture stage, fifth game | $10 million |
+| 8 | High-rise | FPS | $30 million |
 | 9 | Downtown tower | First floors bought with cash | $120 million |
 | 10 | Tech campus | A skyscraper in the middle, with buildings around it to buy in any order | $400 million |
 
 - **Moving up (built):** Finish the building's goals, then pay the cost. Games, team, cash, and hardware come along. Placed hardware arrives as a delivery, and a hand-built server keeps its parts inside its box. Cables don't come along, so the server needs plugging in again.
 - **Where things are:** `Buildings.luau` lists every building's template, cost, wording, and goals. `GoalService.luau` measures goals and keeps the best each has reached, as `Goal_` attributes on the player. `GoalPanel.luau` is the checklist, and its hints are the starter guide. Small screens show only the next goal.
-- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft, 4 warehouse, 5 glass office. The PC gets its software at the garage. Team and hardware orders start at the office.
+- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft, 4 warehouse, 5 glass office, 6 production studio. The PC gets its software at the garage. Team and hardware orders start at the office.
 - **Saving:** Save version 9. Older saves move from rebirth levels to buildings when they load, so office owners stay in the office. Servers still running older code can't load it, so restart all servers when publishing.
 - **Garage template:** `GaragePlot` has the `OfficePlot` contract and prewires, two `CoverDisplay` frames, and its own `DeliverySpot`. The building itself is the `Garage` model, which can be restyled freely.
 - **Town lots (built):** All eight lots are 104 x 92 studs, so every building up to the downtown tower fits on the plot a player starts with. The town island and main road run farther west for them. Small buildings stand near the street with a yard behind. The marker is 51 studs from the middle of the road, so a deep building sits farther back from its own pivot, as `WarehousePlot` does.
 - **Front fence:** Each lot's `FrontFence` model is hidden while its building has the `OpenFront` attribute. `MiniatureOffset` on a template moves the floating game above a taller roof.
 - **Warehouse template:** `WarehousePlot` has the `StudioPlot` contract: tags, prewires, four `CoverDisplay` frames, and a `DeliverySpot`. The building itself is the `Warehouse` model, which can be restyled freely.
 - **Glass office template:** `GlassPlot` is `WarehousePlot` with a new building, so equipment positions, prewires, and wall frames are the same. The building is the `GlassOffice` model, which can be restyled freely. The first four team desks are downstairs on the right, and the four new ones are on the balcony above them, up the stairs at the back. The lounge and meeting room are only decoration.
+- **Production studio template:** `ProductionPlot` is `GlassPlot` with a new building, a fifth `CoverDisplay` frame, and the `MocapStage`. The building is the `ProductionStudio` model, which can be restyled freely: an office on the right and a soundstage on the left. It is 86 studs wide, close to the most a lot can hold. `PlacementBounds` is a little narrower, to keep equipment out of the soundstage.
 - **Server racks (built):** The `server_rack` ($5,000) holds 6 servers of any kind. The `rack_server` ($12,000) holds 40 players and only goes in a rack. Both are ordered on the PC from the warehouse on, which `unlockLevel` in `Catalog.luau` sets.
   - **Using one:** Point at a rack while carrying a server, or moving one in Edit Layout, and it snaps to the nearest free slot. On touch, stand near the rack. Moving a rack takes its servers along.
   - **Cables:** A rack needs one power and one network cable, and its servers share them. The second socket of each kind leads to the next rack.
@@ -289,15 +301,15 @@ Unlocked by the glass office. Walk into an old house at night, find the keys, an
 
 In the loft, meeting the goals and saving for the warehouse takes about 18, 25, and 37 minutes.
 
-**Second pass, for buildings 5 and 6.** Estimated time, from moving in to being ready for the next building:
+**Second pass, for buildings 5 to 7.** Estimated time, from moving in to being ready for the next building:
 
-| Player | Warehouse | Glass office, everything finished |
-| --- | --- | --- |
-| Quick | 27 min | 17 min |
-| Average | 31 min | 22 min |
-| Relaxed | 38 min | 28 min |
+| Player | Warehouse | Glass office | Production studio, everything finished |
+| --- | --- | --- | --- |
+| Quick | 27 min | 34 min | 20 min |
+| Average | 31 min | 39 min | 23 min |
+| Relaxed | 38 min | 45 min | 48 min |
 
-An average player gets to the glass office after about 1 hour 50 minutes of play. The warehouse asks for 225 players at once, because demand there tops out at about 270. Horror updates cost 150 times an Obby update. With everything finished, the glass office earns about $10,000 a second, which building 7's cost should follow.
+An average player gets to the glass office after about 1 hour 50 minutes of play. The warehouse asks for 225 players at once, because demand there tops out at about 270. Horror updates cost 150 times an Obby update. With everything finished, the glass office earns about $10,000 a second and the production studio about $18,000, which building 8's cost should follow.
 
 - **Before:** An average player spent 3 minutes in the garage, then 51 in the office buying 17 identical servers.
 - **Demand:** GPUs bring +2, +5, and +9 players to each game, down from +4, +12, and +26. They multiplied with every game, so they made all other upgrades pointless.
