@@ -38,4 +38,5 @@ See [`WORKFLOW.md`](WORKFLOW.md) for full step-by-step guides (including how to 
 - `references/` → categorized inspiration links and visual/mechanic breakdowns
 - `ideas.md` / `planned.md` / `testing.md` / `done.md` → status-split planning files (run `python3 board.py` for the local Kanban view via `board.html`)
 - `handoff.md` → shared Coder ↔ Builder handoff inbox
+- `references/how-it-works.md` → Studio names, system notes, and plans
 - `AGENTS.md` / `CLAUDE.md` → shared project rules for AI coding assistants

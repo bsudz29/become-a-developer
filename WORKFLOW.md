@@ -37,7 +37,7 @@ A practical day-to-day guide for collaborating on **Become a Developer** across 
 **Builder (maps, terrain, 3D models, lighting, UI):**
 1. Build freely in Team Create — you do **not** need Rojo connected.
 2. Do not edit scripts inside `ReplicatedStorage.Shared`, `ServerScriptService.Server`, or `StarterPlayer.StarterPlayerScripts.Client`.
-3. If a UI button or 3D model needs a specific name/tag for a script, agree on the exact name in chat or log it in [`handoff.md`](handoff.md).
+3. If a UI button or 3D model needs a specific name/tag for a script, agree on the exact name in chat or add it to the other person's to-do list in [`handoff.md`](handoff.md). Current names are in [`references/how-it-works.md`](references/how-it-works.md).
 
 ---
 

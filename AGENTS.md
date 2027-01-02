@@ -46,7 +46,7 @@ Work that exists only in Team Create or on one computer can be overwritten by th
   - **When handing off:** Commit and push (`git push`), disconnect Rojo in Studio, and let your collaborator know Rojo is free.
   - **Working in parallel:** The non-driver can still build maps, terrain, 3D assets, lighting, and UI in Team Create freely, and edit `.luau` scripts locally on a branch (or test against a separate local/dev place via `rojo build -o dev.rbxlx`, which is gitignored).
 - **Parallel workflow guide:** Read `WORKFLOW.md` whenever guiding developers on working together simultaneously, switching the Rojo Driver, branching/merging, or troubleshooting sync/Git issues.
-- **Agent handoff board:** Read `handoff.md` when asked to check what's next, hand off to the other developer's AI, or sync Studio ↔ code contracts. Update the appropriate queue in `handoff.md`, commit, and `git push` when completing or handing off tasks.
+- **Agent handoff board:** Read `handoff.md` when asked to check what's next, hand off to the other developer's AI, or sync Studio ↔ code contracts. Update the appropriate queue in `handoff.md`, commit, and `git push` when completing or handing off tasks. Keep it to one screen: exact Studio names, system notes, and long plans go in `references/how-it-works.md`, which you should read by section, only when needed.
 - **Toolchain consistency:** Use Rokit (`rokit.toml`) so macOS and Windows collaborators run the same Rojo version.
 - **Cross-platform line endings:** `.gitattributes` enforces LF line endings (`* text=auto eol=lf`).
 
