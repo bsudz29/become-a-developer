@@ -347,9 +347,11 @@ local function buildHUD()
 	viral.Visible = false
 	viral.Parent = header
 	addCorner(viral, 4)
-	viral:GetPropertyChangedSignal("Visible"):Connect(function()
-		title.Size = UDim2.new(1, if viral.Visible then -88 else -36, 1, 0)
-	end)
+	local function fitTitle()
+		title.Size = UDim2.new(1, if viral.Visible then -40 - viral.Size.X.Offset else -36, 1, 0)
+	end
+	viral:GetPropertyChangedSignal("Visible"):Connect(fitTitle)
+	viral:GetPropertyChangedSignal("Size"):Connect(fitTitle)
 	viralBadge = viral
 
 	serversLabel = makeStatRow(card, "servers", "0", 3)
@@ -551,7 +553,9 @@ local function applyHostingSnapshot(snapshot: Types.HostingSnapshot)
 	end
 	OfficeHud.Update(snapshot)
 	if viralBadge then
-		viralBadge.Text = if snapshot.hypeSecondsLeft then "Hype" else "Viral"
+		local hypeLeft = snapshot.hypeSecondsLeft
+		viralBadge.Text = if hypeLeft then `Hype {Paper.Clock(hypeLeft)}` else "Viral"
+		viralBadge.Size = UDim2.fromOffset(if hypeLeft then 68 else 48, 16)
 		viralBadge.Visible = snapshot.isViral or snapshot.hypeSecondsLeft ~= nil
 	end
 	if computerPromptLabel then

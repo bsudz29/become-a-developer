@@ -20,15 +20,6 @@ local function getCourseKey(picks: GameTypes.Picks): string
 	return table.concat(sorted, ",")
 end
 
-local function getFinish(picks: GameTypes.Picks): (number, number)
-	if GameTypes.HasFeature(picks, "crown_island") then
-		return ObbyCourse.CROWN_X - 1.5, ObbyCourse.CROWN_Y
-	elseif GameTypes.HasFeature(picks, "elevated_stairs") then
-		return ObbyCourse.UPPER_X1 - 2, ObbyCourse.UPPER_Y
-	end
-	return ObbyCourse.FINISH_X0 + 3, 0
-end
-
 local function getStage(picks: GameTypes.Picks, x: number): (number, number)
 	local total = if GameTypes.HasFeature(picks, "elevated_stairs") then 5 else 3
 	local stage = if x < ObbyCourse.MOVING_X then 1
@@ -43,7 +34,7 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local picks, origin = playtest.picks, playtest.origin
 	local course = ObbyCourse.Build(playtest.folder, picks, origin)
 	local courseKey = getCourseKey(picks)
-	local finishX, finishY = getFinish(picks)
+	local finishX, finishY = ObbyCourse.GetFinish(picks)
 	local respawnX = START_X
 	local startedAt = 0
 	local finishedIn: number? = nil
@@ -147,12 +138,5 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		return getStatus(position.X), finishedIn ~= nil
 	end
 
-	return {
-		goal = "Reach the finish",
-		isGoalMet = function(): boolean
-			return finishedIn ~= nil
-		end,
-		restart = restart,
-		step = step,
-	}
+	return { restart = restart, step = step }
 end

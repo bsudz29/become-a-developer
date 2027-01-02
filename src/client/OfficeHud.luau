@@ -206,7 +206,7 @@ function OfficeHud.Update(snapshot: Types.HostingSnapshot)
 		status ..= `, {snapshot.queuedPlayers} in line`
 	end
 	if snapshot.hypeSecondsLeft then
-		status ..= ", Launch Hype!"
+		status ..= `, Launch Hype {Paper.Clock(snapshot.hypeSecondsLeft)}`
 	elseif snapshot.isViral then
 		status ..= ", going viral!"
 	end

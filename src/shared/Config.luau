@@ -68,18 +68,16 @@ local Config = {
 	VIRAL_DEMAND_MULTIPLIER = 2.5,
 	MAX_QUEUED_PLAYERS = 24,
 
-	-- Launch Hype: the reward for beating your own game (placeholder numbers)
-	HYPE_SECONDS = 30,
-	HYPE_COOLDOWN_SECONDS = 90, -- counted from when the hype starts
-	HYPE_CASH_MULTIPLIER = 1.5, -- so it still pays when servers are full
-	HYPE_DEMAND_MULTIPLIER = 2,
+	-- Launch Hype: the reward for finishing your own obby
+	HYPE_SECONDS = 300, -- finishing again restarts this; it never stacks
+	HYPE_DEMAND_MULTIPLIER = 1.3,
 	PLAYTEST_MIN_SECONDS = 1.5, -- the shortest obby takes about 2 seconds at a sprint
 
 	STATUS_INDICATOR_MAX_DISTANCE = 32,
 
 	-- Interactive computer monitor: publish, updates, and slower-paced update curve
 	COMPUTER_INTERACT_DISTANCE = 14,
-	PLAYTEST_HEIGHT = 150, -- studs above the plot; low enough that the plot stays loaded
+	PLAYTEST_OFFSET = Vector3.new(-45, 150, 0), -- from the plot; low enough that the plot stays loaded
 	BASE_UPDATE_COST = 45,
 	UPDATE_COST_STEP = 900,
 	UPDATE_COSTS = { 45, 110, 220, 380, 620, 950, 1400, 2000, 2800 },

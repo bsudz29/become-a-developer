@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.Parent.BuildService)
@@ -33,8 +34,8 @@ type PlayerHostingState = {
 	updateEndsAt: number?, -- os.clock() time; the update is already paid for
 	buildingId: string?,
 	playtestStartedAt: number?,
+	playtestPicks: GameTypes.Picks, -- the updates in the course being run
 	hypeEndsAt: number,
-	hypeReadyAt: number,
 }
 
 local HostingService = {}
@@ -61,8 +62,8 @@ local function newState(): PlayerHostingState
 		viralEndsAt = 0,
 		nextViralAllowedAt = 0,
 		lastCashPerTick = 0,
+		playtestPicks = {},
 		hypeEndsAt = 0,
-		hypeReadyAt = 0,
 	}
 end
 
@@ -81,11 +82,6 @@ end
 
 local function isHyped(state: PlayerHostingState): boolean
 	return os.clock() < state.hypeEndsAt
-end
-
-local function getPayout(state: PlayerHostingState): number
-	local payout = state.activePlayers * getCashPerPlayer(state)
-	return if isHyped(state) then math.floor(payout * Config.HYPE_CASH_MULTIPLIER) else payout
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -155,7 +151,6 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		buildingId = state.buildingId,
 		hypeSecondsLeft = if isHyped(state) then state.hypeEndsAt - os.clock() else nil,
-		hypeReadyIn = math.max(0, state.hypeReadyAt - os.clock()),
 	}
 end
 
@@ -200,7 +195,7 @@ local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
 		state.queuedPlayers -= admitted
 	end
 
-	state.lastCashPerTick = getPayout(state)
+	state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
 	broadcast(player)
 end
 
@@ -275,6 +270,7 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 		state.activePlayers = 0
 		state.queuedPlayers = Config.BASE_DEMAND_MIN
 		state.isViral = false
+		state.hypeEndsAt = 0
 
 		local plotSnapshot = WiringService.GetSnapshot(player)
 		if plotSnapshot then
@@ -343,40 +339,48 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 	end)
 end
 
-local function handleStartPlaytest(player: Player)
+-- `updateCount` is how many updates the course has. It can be behind the live game if an update landed mid-playtest.
+local function handleStartPlaytest(player: Player, updateCount: any)
 	local state = hostingByUserId[player.UserId]
-	if state and state.hasPublishedGame then
+	if not state then
+		return
+	end
+	state.playtestStartedAt = nil
+	if state.hasPublishedGame and state.gameType == "obby" and typeof(updateCount) == "number"
+		and updateCount >= 0 and updateCount <= #state.picks and updateCount % 1 == 0
+	then
 		state.playtestStartedAt = os.clock()
+		state.playtestPicks = table.move(state.picks, 1, updateCount, 1, {})
 	end
 end
 
--- Playtests run on the client, so the server can't see the run itself. It checks that the player is up
--- at their game and took a believable time; the cooldown limits what a cheater could gain.
+local function isAtFinish(player: Player, picks: GameTypes.Picks): boolean
+	local plot = PlotService.GetPlot(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not plot or not (root and root:IsA("BasePart")) then
+		return false
+	end
+	local position = root.Position - plot.model:GetPivot().Position - Config.PLAYTEST_OFFSET
+	local finishX, finishY = ObbyCourse.GetFinish(picks)
+	-- Loose, because the server sees a moving player slightly late.
+	return math.abs(position.X - finishX) < 12 and math.abs(position.Y - finishY) < 12 and math.abs(position.Z) < 12
+end
+
+-- The course exists only on the client, so the server checks the time taken and that the player is at the finish.
 local function handleFinishPlaytest(player: Player): Types.PlaytestResult
 	local state = hostingByUserId[player.UserId]
 	local startedAt = if state then state.playtestStartedAt else nil
 	if not state or not startedAt then
-		return { ok = false, error = "Start a playtest first." }
+		return { ok = false, error = "Start your obby first." }
 	end
 	state.playtestStartedAt = nil
 	local now = os.clock()
-	local plot = PlotService.GetPlot(player)
-	local character = player.Character
-	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
-	if now - startedAt < Config.PLAYTEST_MIN_SECONDS
-		or not plot
-		or not (root and root:IsA("BasePart"))
-		or root.Position.Y - plot.model:GetPivot().Position.Y < Config.PLAYTEST_HEIGHT / 2
-	then
+	if now - startedAt < Config.PLAYTEST_MIN_SECONDS or not isAtFinish(player, state.playtestPicks) then
 		return { ok = false, error = "That run didn't count. Try again." }
 	end
 
-	-- Without a server online nobody could join, so the hype waits instead of being wasted.
-	if now >= state.hypeReadyAt and state.onlineServers > 0 then
-		state.hypeEndsAt = now + Config.HYPE_SECONDS
-		state.hypeReadyAt = now + Config.HYPE_COOLDOWN_SECONDS
-		state.lastCashPerTick = getPayout(state)
-	end
+	state.hypeEndsAt = now + Config.HYPE_SECONDS
 	local endsAt = state.updateEndsAt
 	if endsAt then
 		finishUpdate(player, state, endsAt)
@@ -407,17 +411,16 @@ local function stepPlayer(player: Player, now: number)
 
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
 		+ GameTypes.Get(state.gameType).demand + updateBonus + BuildService.GetPcStats(player).demand
-	local hyped = isHyped(state)
-	local demandMultiplier = math.max(
-		if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1,
-		if hyped then Config.HYPE_DEMAND_MULTIPLIER else 1
+	local targetDemand = math.round(
+		baseDemand
+			* (if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1)
+			* (if isHyped(state) then Config.HYPE_DEMAND_MULTIPLIER else 1)
 	)
-	local targetDemand = math.ceil(baseDemand * demandMultiplier)
 
 	-- Drift total interest (active + queued) toward target demand
 	local currentTotal = state.activePlayers + state.queuedPlayers
 	if currentTotal < targetDemand then
-		local arrivals = math.min(if state.isViral or hyped then 3 else 1, targetDemand - currentTotal)
+		local arrivals = math.min(if state.isViral then 3 else 1, targetDemand - currentTotal)
 		state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, state.queuedPlayers + arrivals)
 	elseif currentTotal > targetDemand then
 		if state.queuedPlayers > 0 then
@@ -435,7 +438,7 @@ local function stepPlayer(player: Player, now: number)
 		state.queuedPlayers -= admitted
 	end
 
-	local payout = getPayout(state)
+	local payout = state.activePlayers * getCashPerPlayer(state)
 	state.lastCashPerTick = payout
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)

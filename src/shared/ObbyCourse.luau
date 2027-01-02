@@ -145,4 +145,14 @@ function ObbyCourse.Build(parent: Instance, picks: GameTypes.Picks, origin: CFra
 	return course
 end
 
+-- Returns how far along the course the finish starts, and how high it is.
+function ObbyCourse.GetFinish(picks: GameTypes.Picks): (number, number)
+	if GameTypes.HasFeature(picks, "crown_island") then
+		return ObbyCourse.CROWN_X - 1.5, ObbyCourse.CROWN_Y
+	elseif GameTypes.HasFeature(picks, "elevated_stairs") then
+		return ObbyCourse.UPPER_X1 - 2, ObbyCourse.UPPER_Y
+	end
+	return ObbyCourse.FINISH_X0 + 3, 0
+end
+
 return ObbyCourse

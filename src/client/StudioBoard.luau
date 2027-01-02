@@ -499,7 +499,7 @@ function StudioBoard.Render(state: State)
 	local queue = if snapshot.queuedPlayers > 0
 		then `<font color="#B02A1C">{snapshot.queuedPlayers}</font>`
 		else "0"
-	noteLabel.Text = `playing: {snapshot.activePlayers} of {snapshot.totalCapacity}\nin line: {queue}{if snapshot.isViral then " (viral!)" elseif snapshot.hypeSecondsLeft then " (hype!)" else ""}\nmaking: {Paper.Money(snapshot.cashPerTick)} a sec\nservers: {snapshot.onlineServers} running`
+	noteLabel.Text = `playing: {snapshot.activePlayers} of {snapshot.totalCapacity}\nin line: {queue}{if snapshot.isViral then " (viral!)" elseif snapshot.hypeSecondsLeft then ` (hype {Paper.Clock(snapshot.hypeSecondsLeft)})` else ""}\nmaking: {Paper.Money(snapshot.cashPerTick)} a sec\nservers: {snapshot.onlineServers} running`
 	healthLabel.Text = if layout.isCompact then state.healthTitle else `{state.healthTitle}. {state.healthDetail}`
 	healthLabel.TextColor3 = state.healthColor
 
@@ -518,7 +518,7 @@ function StudioBoard.Render(state: State)
 	local needsRam = snapshot.version + 1 > snapshot.maxVersion
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	headingLabel.Text = if building
-		then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s, or beat your game`
+		then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s{if snapshot.gameType == "obby" then ", or beat your game" else ""}`
 		elseif needsRam then `Your PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} to add more`
 		else `What do we add next? <font color="#B02A1C">({Paper.Money(snapshot.updateCost)}{if canAfford then ", pick one" else ", keep saving"})</font>`
 	renderCards(snapshot, not building and not needsRam and canAfford and snapshot.hasPoweredComputer and not state.busy)

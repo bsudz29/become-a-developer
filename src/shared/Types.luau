@@ -68,7 +68,6 @@ export type HostingSnapshot = {
 	updateSecondsLeft: number?, -- set while an update is being built
 	buildingId: string?, -- the update being built
 	hypeSecondsLeft: number?, -- set while Launch Hype is on
-	hypeReadyIn: number, -- seconds until beating the game can start Launch Hype again; 0 when ready
 }
 
 export type CarriedItemSnapshot = {

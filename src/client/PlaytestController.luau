@@ -1,8 +1,8 @@
 --!strict
 
 -- Lets players try their own game. Its world exists only on their screen, high above their plot,
--- while hosting keeps running. Beating it once per run asks the server for Launch Hype, which also
--- finishes the update being built.
+-- while hosting keeps running. Finishing an obby asks the server for Launch Hype, which also finishes
+-- the update being built. Simulators give no reward.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +23,7 @@ type Session = {
 	run: PlaytestTools.Run,
 	returnCFrame: CFrame,
 	connections: { RBXScriptConnection },
+	givesReward: boolean,
 	attempt: number, -- goes up on every restart
 	hasClaimed: boolean, -- this attempt already asked for its reward
 	finishedUpdate: boolean,
@@ -80,7 +81,9 @@ local function startRun(current: Session)
 	current.attempt += 1
 	current.hasClaimed = false
 	current.finishedUpdate = false
-	Remotes.Get().StartPlaytest:FireServer()
+	if current.givesReward then
+		Remotes.Get().StartPlaytest:FireServer(#current.playtest.picks)
+	end
 	current.run.restart()
 end
 
@@ -99,25 +102,21 @@ end
 
 local function getRewardText(current: Session): (string, Color3)
 	local snapshot = hosting
-	if not snapshot then
+	if not snapshot or not current.givesReward then
 		return "", INK_TEXT
 	end
 	local hypeLeft = snapshot.hypeSecondsLeft
 	if current.finishedUpdate then
-		return if hypeLeft then "Update is live, with Launch Hype!" else "Your update is live!", Paper.GREEN
+		return "Update is live, with Launch Hype!", Paper.GREEN
 	elseif snapshot.buildingId and not current.hasClaimed then
-		return `{current.run.goal} to finish your update`, INK_TEXT
+		return "Reach the finish to finish your update", INK_TEXT
+	elseif hypeLeft and current.hasClaimed then
+		local bonus = math.round((Config.HYPE_DEMAND_MULTIPLIER - 1) * 100)
+		return `Launch Hype! +{bonus}% players, {Paper.Clock(hypeLeft)}`, Paper.GREEN
 	elseif hypeLeft then
-		local bonus = math.round((Config.HYPE_CASH_MULTIPLIER - 1) * 100)
-		return `Launch Hype! +{bonus}% cash, {math.ceil(hypeLeft)}s`, Paper.GREEN
-	elseif snapshot.onlineServers == 0 then
-		return "Launch Hype needs a server online", Paper.RED
-	elseif snapshot.hypeReadyIn > 0 then
-		return `Launch Hype is back in {math.ceil(snapshot.hypeReadyIn)}s`, Paper.MUTED
-	elseif current.hasClaimed then
-		return "Play again for Launch Hype", INK_TEXT
+		return `Finish to restart Launch Hype ({Paper.Clock(hypeLeft)})`, INK_TEXT
 	end
-	return `{current.run.goal} for Launch Hype`, INK_TEXT
+	return if current.hasClaimed then "Play again for Launch Hype" else "Reach the finish for Launch Hype", INK_TEXT
 end
 
 local function stop(goBack: boolean)
@@ -155,7 +154,7 @@ local function step(current: Session, dt: number)
 	if againButton then
 		againButton.Text = if isBeaten then "Play again" else "Restart"
 	end
-	if not current.hasClaimed and current.run.isGoalMet() then
+	if isBeaten and current.givesReward and not current.hasClaimed then
 		claimReward(current)
 	end
 	if rewardLabel then
@@ -185,7 +184,7 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 	local folder = Instance.new("Folder")
 	folder.Name = "Playtest"
 	folder.Parent = Workspace
-	local origin = CFrame.new(plot:GetPivot().Position + Vector3.new(-45, Config.PLAYTEST_HEIGHT, 0))
+	local origin = CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET)
 	local playtest: PlaytestTools.Playtest = {
 		folder = folder,
 		picks = picks,
@@ -200,6 +199,7 @@ function PlaytestController.Start(gameType: string, picks: GameTypes.Picks, titl
 		run = RUNS[gameType](playtest),
 		returnCFrame = character:GetPivot(),
 		connections = {},
+		givesReward = gameType == "obby",
 		attempt = 0,
 		hasClaimed = false,
 		finishedUpdate = false,
