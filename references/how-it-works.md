@@ -8,6 +8,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Trending Themes](#trending-themes)
 - [Dev PC upgrade effects](#dev-pc-upgrade-effects)
 - [Lite Placement Choice plan](#lite-placement-choice-plan)
+- [Optional Dev Sprint plan](#optional-dev-sprint-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -93,6 +94,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Start with preset spots for the Obby Speed Pad and laser or spinner hazards, and for the Simulator sell pad, Beach Zone, and Lava Zone. Every spot should keep the existing course route or zone progression playable. Zone placement includes its entrance, gate, and return path.
 - Pass the selected slot ID with `ReleaseUpdate`. Validate it against the current game type, update offer, and existing layout before charging. Save the placement with the update, including when an in-progress update is finalized on rejoin. Use the original placement for older saves.
 - Have the animated preview and playable worlds use the same saved layout and update their routes and gameplay checks together. Check mouse and touch placement, cancellation, stacking conflicting updates, and rejoining with a custom layout.
+
+## Optional Dev Sprint Plan
+
+- Show **Dev Sprint** beside the update countdown on both PC layouts while an Obby or Simulator update is building. Keep the countdown running when the player skips, opens, or closes the sprint.
+- Offer two quick ways to complete a sprint. **Logic blocks:** snap two or three Scratch-style blocks into order, such as `[Touch Pad] → [Add 10 Coins]`. Support tap-to-select and tap-to-place. **Key burst:** follow a short displayed sequence with keys or matching on-screen buttons.
+- Suggested starting balance is one successful sprint per update that removes **30% of the time remaining**. Use the countdown already adjusted by the installed CPU and broadcast the new time immediately on success.
+- Associate the challenge and reward with the player's active update on the server. Validate the submitted sequence and claim the sprint atomically. Reschedule `HostingService.finishUpdate` for the new deadline and preserve its stale-timer check so the update releases once if a sprint, obby finish, or countdown completion overlaps.
+- Playtest both inputs on desktop and touch, plus skipping, closing the PC mid-sprint, and completing the update before a sprint submission arrives.
 
 ## PC Building and Models
 
