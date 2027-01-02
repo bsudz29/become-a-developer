@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
@@ -72,6 +73,7 @@ local SUCCESS_TEXT: { [string]: string } = {
 	Skin = "New look!",
 	Sprint = "Nice work, that's faster!",
 	Hold = "Got it!",
+	Cover = "Cover saved!",
 	Launch = "Counting down!",
 }
 
@@ -306,6 +308,11 @@ local function buildScreens()
 		setToggle = function(id: string, isOn: boolean)
 			invokeAction("Extra", function()
 				return Remotes.Get().SetToggle:InvokeServer(id, isOn) :: Types.ActionResult
+			end)
+		end,
+		saveCover = function(framing: Covers.Framing, badge: string?): boolean
+			return invokeAction("Cover", function()
+				return Remotes.Get().SaveCover:InvokeServer(framing, badge) :: Types.ActionResult
 			end)
 		end,
 		setHolding = function(isHolding: boolean)

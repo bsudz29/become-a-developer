@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
@@ -37,6 +38,7 @@ export type GameProgress = {
 	eventReadyAt: number,
 	toggles: GameToggles.Toggles,
 	theme: string,
+	cover: Covers.Cover?,
 }
 export type Profile = {
 	version: number,
@@ -196,6 +198,7 @@ function SaveData.Read(raw: any): Profile?
 		eventReadyAt = readTime(progress.eventReadyAt, Config.EVENT_SECONDS + Config.EVENT_COOLDOWN_SECONDS),
 		toggles = GameToggles.Read(gameType.id, progress.toggles),
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
+		cover = Covers.Read(gameType.id, progress.cover, progress.version),
 	}
 
 	local seenItems: { [string]: boolean } = {}

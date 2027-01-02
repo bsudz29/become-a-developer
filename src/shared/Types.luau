@@ -1,5 +1,6 @@
 --!strict
 
+local Covers = require(script.Parent.Covers)
 local DevSprints = require(script.Parent.DevSprints)
 
 export type PortType = "Power" | "Ethernet"
@@ -63,6 +64,7 @@ export type HostingSnapshot = {
 	layout: { [string]: string }, -- where they were put (see Placements)
 	toggles: { [string]: boolean }, -- the extras switched on (see GameToggles)
 	upgradeLevel: number,
+	cover: Covers.Cover?, -- the saved cover shot
 	builtPicks: { string }, -- the live updates plus any held for a launch; the next one is added to these
 	builtLayout: { [string]: string },
 	heldCount: number,

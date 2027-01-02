@@ -7,10 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CoverWindow = require(script.Parent.CoverWindow)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local LaunchWindow = require(script.Parent.LaunchWindow)
@@ -24,6 +26,7 @@ export type Handlers = {
 	publish: (title: string, gameType: string, replace: boolean, theme: string) -> boolean, -- true once it is live
 	setTheme: (theme: string) -> (),
 	setToggle: (id: string, isOn: boolean) -> (),
+	saveCover: (framing: Covers.Framing, badge: string?) -> boolean, -- true once it is saved
 	setHolding: (isHolding: boolean) -> (),
 	startLaunch: (kind: Launches.Kind) -> (),
 	play: () -> (),
@@ -68,6 +71,7 @@ type Layout = {
 	skin: Box,
 	extras: Box,
 	launch: Box,
+	cover: Box,
 	trend: Box,
 	publishTrend: Box, -- where it sits while the publish sheet is up
 	note: Box,
@@ -86,9 +90,10 @@ local WIDE: Layout = {
 	size = Vector2.new(1370, 650),
 	photo = { 30, 34, 470, 306 },
 	play = { 386, 270, 140, 54 },
-	skin = { 14, 50, 104, 42 },
-	extras = { 14, 102, 104, 42 },
-	launch = { 14, 154, 124, 42 },
+	skin = { 14, 46, 104, 40 },
+	extras = { 14, 94, 104, 40 },
+	cover = { 14, 142, 104, 40 },
+	launch = { 14, 190, 124, 40 },
 	trend = { 536, 42, 180, 288 },
 	publishTrend = { 958, 176, 180, 288 },
 	note = { 744, 40, 256, 292 },
@@ -110,7 +115,8 @@ local COMPACT: Layout = {
 	play = { 190, 126, 100, 42 },
 	skin = { 6, 24, 72, 36 },
 	extras = { 82, 24, 72, 36 },
-	launch = { 548, 216, 128, 40 },
+	launch = { 548, 216, 118, 40 },
+	cover = { 680, 216, 86, 40 },
 	trend = { 14, 184, 274, 28 },
 	publishTrend = { 170, 336, 440, 30 },
 	note = { 304, 14, 226, 196 },
@@ -138,6 +144,8 @@ local skinButton: TextButton
 local extrasButton: TextButton
 local extrasWindow: ExtrasWindow.Window
 local launchButton: TextButton
+local coverButton: TextButton
+local coverWindow: CoverWindow.Window
 local launchWindow: LaunchWindow.Window
 local picker: ThemePicker.Picker
 local titleLabel: TextLabel
@@ -189,6 +197,7 @@ local function applyLayout()
 	place(skinButton, layout.skin)
 	place(extrasButton, layout.extras)
 	place(launchButton, layout.launch)
+	place(coverButton, layout.cover)
 	place(note.holder, layout.note)
 	place(cash.holder, layout.cash)
 	place(list.holder, layout.list)
@@ -207,6 +216,7 @@ local function applyLayout()
 	playButton.TextSize = if compact then 20 else 27
 	skinButton.TextSize = if compact then 17 else 22
 	extrasButton.TextSize = skinButton.TextSize
+	coverButton.TextSize = skinButton.TextSize
 	launchButton.TextSize = if compact then 18 else 20
 	noteLabel.TextSize = if compact then 21 else 28
 	noteLabel.Size = UDim2.new(1, -28, 0, if compact then 104 else 150)
@@ -446,6 +456,15 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		end
 	end)
 
+	coverButton = Paper.Button(canvas, "CoverButton", "Cover", 22, Paper.BLUE)
+	coverButton.Rotation = -3
+	coverButton.ZIndex = 4
+	coverButton.Activated:Connect(function()
+		if coverButton.Active then
+			coverWindow.open()
+		end
+	end)
+
 	launchButton = Paper.Button(canvas, "LaunchButton", "Launch", 20, Paper.RED_TAG)
 	launchButton.Rotation = -2
 	launchButton.ZIndex = 4
@@ -560,6 +579,20 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		bodyFont = Paper.HAND,
 		dims = false,
 	}, handlers.setToggle)
+	coverWindow = CoverWindow.Build(canvas, {
+		panel = Paper.TAPE,
+		ink = Paper.INK,
+		muted = Paper.MUTED,
+		edge = Paper.CARDBOARD,
+		chosen = Paper.INK,
+		plain = Paper.BLUE,
+		go = Paper.GREEN_TAG,
+		off = Paper.OFF_TAG,
+		close = Paper.RED_TAG,
+		font = Paper.MARKER,
+		bodyFont = Paper.HAND,
+		dims = false,
+	}, handlers.saveCover)
 	launchWindow = LaunchWindow.Build(canvas, {
 		panel = Paper.TAPE,
 		tile = Paper.PHOTO,
@@ -605,6 +638,7 @@ function StudioBoard.SetOpen(open: boolean)
 		sprintWindow.close()
 		extrasWindow.close()
 		launchWindow.close()
+		coverWindow.close()
 	end
 	if gui then
 		gui.Enabled = open
@@ -655,6 +689,7 @@ function StudioBoard.Render(state: State)
 	skinButton.Visible = isPublished
 	extrasButton.Visible = isPublished
 	launchButton.Visible = isPublished
+	coverButton.Visible = isPublished
 	playButton.Visible = isPublished
 	note.holder.Visible = isPublished
 	list.holder.Visible = isPublished and not layout.isCompact
@@ -665,6 +700,7 @@ function StudioBoard.Render(state: State)
 	sprintWindow.render(snapshot)
 	extrasWindow.render(snapshot, state.busy)
 	launchWindow.render(snapshot, state.busy)
+	coverWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 
 	messageLabel.Text = state.message
@@ -692,6 +728,8 @@ function StudioBoard.Render(state: State)
 	skinButton.Active = snapshot.hasPoweredComputer and not state.busy
 	extrasButton.Active = skinButton.Active
 	launchButton.Active = skinButton.Active
+	coverButton.Active = skinButton.Active
+	coverButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	launchButton.BackgroundColor3 = if skinButton.Active then Paper.RED_TAG else Paper.OFF_TAG
 	launchButton.Text = LaunchWindow.GetButtonText(snapshot)
 	extrasButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG

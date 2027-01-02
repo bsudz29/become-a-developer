@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Covers = require(ReplicatedStorage.Shared.Covers)
 local DevSprints = require(ReplicatedStorage.Shared.DevSprints)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
@@ -30,6 +31,7 @@ type PlayerHostingState = {
 	version: number, -- 0 before publish, 1 = v1.0, 2 = v1.1, ...
 	picks: GameTypes.Picks,
 	layout: Placements.Layout,
+	cover: Covers.Cover?,
 	held: GameTypes.Picks, -- finished updates waiting for a launch
 	heldLayout: Placements.Layout,
 	isHolding: boolean,
@@ -193,6 +195,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		picks = state.picks,
 		layout = state.layout,
 		toggles = state.toggles,
+		cover = state.cover,
 		builtPicks = builtPicks,
 		builtLayout = builtLayout,
 		heldCount = #state.held,
@@ -339,6 +342,7 @@ local function handlePublishGame(player: Player, rawTitle: any, gameType: any, r
 		state.picks = {}
 		state.layout = {}
 		state.toggles = {}
+		state.cover = nil
 		state.held = {}
 		state.heldLayout = {}
 		state.isHolding = false
@@ -504,6 +508,31 @@ local function handleSetToggle(player: Player, id: any, isOn: any): Types.Action
 		end
 		state.toggles[id] = if isOn then true else nil
 		state.lastCashPerTick = getPayout(state)
+		broadcast(player)
+		return { ok = true }
+	end)
+end
+
+-- The player chooses the angle and the badge. Everything else in the shot is their live game right now.
+local function handleSaveCover(player: Player, rawFraming: any, badgeId: any): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		if not state.hasPublishedGame then
+			return { ok = false, error = "Publish your game first." }
+		end
+		local framing = Covers.ReadFraming(rawFraming)
+		if not framing or (badgeId ~= nil and not Covers.GetBadge(state.gameType, badgeId)) then
+			return { ok = false, error = "That cover didn't work. Try again." }
+		end
+		state.cover = {
+			version = state.version,
+			picks = table.clone(state.picks),
+			layout = table.clone(state.layout),
+			toggles = table.clone(state.toggles),
+			theme = state.theme,
+			gpuTier = BuildService.GetPcStats(player).tiers.gpu,
+			framing = framing,
+			badge = badgeId,
+		}
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -751,6 +780,7 @@ function HostingService.GetSaveProgress(player: Player): SaveData.GameProgress
 		eventEndsAt = state.eventEndsAt,
 		eventReadyAt = state.eventReadyAt,
 		toggles = table.clone(state.toggles),
+		cover = state.cover,
 		version = version,
 		upgradeLevel = state.upgradeLevel,
 	}
@@ -770,6 +800,7 @@ function HostingService.StartPlayer(player: Player, progress: SaveData.GameProgr
 	state.eventEndsAt = progress.eventEndsAt
 	state.eventReadyAt = progress.eventReadyAt
 	state.toggles = table.clone(progress.toggles)
+	state.cover = progress.cover
 	state.upgradeLevel = progress.upgradeLevel
 	state.hasPublishedGame = progress.version > 0
 	if state.hasPublishedGame then
@@ -805,6 +836,7 @@ function HostingService.Init()
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
 	remotes.FinishSprint.OnServerInvoke = handleFinishSprint
 	remotes.SetToggle.OnServerInvoke = handleSetToggle
+	remotes.SaveCover.OnServerInvoke = handleSaveCover
 	remotes.SetHolding.OnServerInvoke = handleSetHolding
 	remotes.StartLaunch.OnServerInvoke = handleStartLaunch
 	remotes.SetTheme.OnServerInvoke = handleSetTheme

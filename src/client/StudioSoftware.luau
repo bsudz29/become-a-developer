@@ -12,6 +12,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local CoverWindow = require(script.Parent.CoverWindow)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
 local LaunchWindow = require(script.Parent.LaunchWindow)
@@ -123,6 +124,8 @@ local newGameButton: TextButton
 local skinButton: TextButton
 local extrasButton: TextButton
 local extrasWindow: ExtrasWindow.Window
+local coverButton: TextButton -- on the game view
+local coverWindow: CoverWindow.Window
 local launchButton: TextButton -- in the ribbon, or under the toolbox on small screens
 local launchWindow: LaunchWindow.Window
 local newGameSkinButton: TextButton
@@ -685,6 +688,17 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	clearLabel.Size = UDim2.fromOffset(130, 24)
 	clearLabel.Visible = false
 
+	coverButton = makeButton(gameView, "CoverButton", "Cover", 15, HEADER, INK)
+	coverButton.AnchorPoint = Vector2.new(1, 1)
+	coverButton.Position = UDim2.new(1, -10, 1, -10)
+	coverButton.Size = UDim2.fromOffset(84, 38)
+	coverButton.ZIndex = 3
+	coverButton.Activated:Connect(function()
+		if coverButton.Active then
+			coverWindow.open()
+		end
+	end)
+
 	local trendTitle: TextLabel
 	trend, trendTitle = makePanel("WhatsHot", "What's hot")
 	trendHeader = trendTitle.Parent :: Frame
@@ -730,6 +744,20 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		bodyFont = PLAIN,
 		dims = true,
 	}, handlers.setToggle)
+	coverWindow = CoverWindow.Build(root, {
+		panel = PANEL,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		chosen = INK,
+		plain = Color3.fromRGB(88, 96, 108),
+		go = GREEN,
+		off = Color3.fromRGB(128, 134, 142),
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+		dims = true,
+	}, handlers.saveCover)
 	launchWindow = LaunchWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -775,6 +803,7 @@ function StudioSoftware.SetOpen(open: boolean)
 		sprintWindow.close()
 		extrasWindow.close()
 		launchWindow.close()
+		coverWindow.close()
 		setReplacing(false)
 	end
 	if gui then
@@ -896,6 +925,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	sprintWindow.render(snapshot)
 	extrasWindow.render(snapshot, state.busy)
 	launchWindow.render(snapshot, state.busy)
+	coverWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
 	toolboxNote.Size = UDim2.new(1, if not isCompact then -20 elseif sprintButton.Visible then -252 else -132, 0, 36)
@@ -904,6 +934,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
 	setEnabled(skinButton, isPublished and powered and not state.busy, HEADER, INK)
+	setEnabled(coverButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
 	local isLaunching = snapshot ~= nil and snapshot.launch ~= nil
 	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
