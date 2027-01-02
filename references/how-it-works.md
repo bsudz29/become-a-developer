@@ -242,6 +242,8 @@ All numbers are placeholders.
   - **Narrow sides:** Large bronze diamond braces over dark glass.
   - **Top:** Five tiers step in as they rise. The top two glow warm gold at night.
   - **Night:** Floors light up warm as they're bought, and thin lines of light run up the fins.
+- **Skyscraper model (built):** `ServerStorage.CampusTower`, about 370 studs tall on a 170 x 134 stud plaza, with about 2,000 parts. Nothing places it in the game yet. Its pivot is at the middle of the lobby floor, and the entrance faces -Z. The lobby is open to walk into. `StudioNameSign` is over the front entrance and `BackNameSign` is its copy at the back, which `PlotService` doesn't fill in yet. Each `WindowLight` has a `Floor` number, for lighting floors as they're bought.
+- **Where the campus goes:** The town is an island, so the campus is planned as a second island across a bridge, with the towers as a skyline over the water.
 - **Stages:** 1. Goals, moving without resets, and the garage. 2. The campus district and the skyscraper's outside. 3. Buildings 5 to 9. 4. Campus buildings and skyscraper floors. Balance after stage 1 and again at the end.
 - **Playing a game is its own place (built):** `JoinScreen.luau` covers the trip each way and hides every studio window until the player is back. The town unloads while they're away, but studios don't, because `PlotService` marks them `Persistent`. Don't use `ReplicationFocus` for this: it stops the server seeing where the player is, which breaks Launch Hype.
 

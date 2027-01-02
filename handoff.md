@@ -25,6 +25,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 - [ ] **Look at the four team desks:** They are new in `OfficePlot`, along the left wall as you walk in, and `PlacementBounds` is narrower to make room. Restyle them freely, but keep each `TeamDesk` tag, its `RoleId`, and the parts named `Seat` and `Screen`. [Notes](references/how-it-works.md#hire-dev-roles)
 - [ ] **Look at the garage and the loft:** `GaragePlot` and `StudioPlot` are new in `ServerStorage`. Restyle the `Garage` and `Loft` models freely, but keep the tags, attributes, and equipment. [Notes](references/how-it-works.md#ten-buildings)
+- [ ] **Look at the skyscraper:** `CampusTower` is new in `ServerStorage`. Restyle it freely, but keep its name signs and the `Floor` numbers on its windows. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Look at the Play Now signs:** They work now, as a wooden sign outside the fence by each path. To move one, tag a part `KioskSpot` in the studio template. If you want to model a nicer sign, agree on the board size with the Coder first. [Notes](references/how-it-works.md#neighbor-play-kiosks)
 - [ ] **Look at the wall frames and plaques:** New in `StarterPlot` and `OfficePlot`, in a model named `WallDisplays` on the back wall. Move or restyle them freely, but keep the tags and attributes. [Notes](references/how-it-works.md#wall-covers-and-plaques)
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
