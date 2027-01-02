@@ -18,3 +18,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 ## Systems & Mechanics
 
 - [ ] **PC hardware ordering / delivery (office tier):** After Multi-Game Portfolio, unlock bulk purchases from the office PC with quantity controls, mixed carts, and delivery to the owner's studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)
+
+## Studio & Visuals
+
+- [ ] **Live NPCs playing your game (studio diorama / screen):** After Office PC Ordering, show miniature NPCs and friends' avatars jumping through the Obby or collecting Simulator coins on a live floating display above the plot. [Full plan](references/how-it-works.md#live-npc-diorama-plan)
