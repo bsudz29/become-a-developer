@@ -175,14 +175,18 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 
 ## Hire Dev Roles
 
-Office only. Prices and bonuses are placeholders.
+The first four can be hired from the office on, and the rest from the glass office on. `unlockLevel` in `Team.luau` sets this, and the Team window shows only unlocked roles.
 
 | Role | Price | Bonus |
 | --- | --- | --- |
-| Scripter | $2,500 | Updates take 25% less time, on top of the CPU |
-| Builder | $4,000 | Four updates to choose from instead of three |
-| Artist | $6,000 | The hot skin earns +35% cash instead of +20% |
-| Sound Designer | $8,000 | 3 more players want to join each game |
+| Scripter | $8,000 | Updates take 25% less time, on top of the CPU |
+| Builder | $12,000 | Four updates to choose from instead of three |
+| Artist | $18,000 | The hot skin earns +35% cash instead of +20% |
+| Sound Designer | $25,000 | 3 more players want to join each game |
+| Game Designer (glass office) | $500,000 | Every game earns $3 more per player |
+| Marketer (glass office) | $800,000 | 15% more players want to join every game |
+| Community Manager (glass office) | $1.2 million | The rush after a launch lasts 50% longer |
+| Server Engineer (glass office) | $1.5 million | Servers hold 10% more players |
 
 - **Where to change them:** Prices and wording are in `src/shared/Team.luau`, and the bonus sizes are in `Config`.
 - **Hiring:** The Team button is under Properties on the office PC. `HostingService` checks the PC, then `TeamService` checks the office and the cash. Hiring someone twice charges once.
@@ -212,9 +216,22 @@ All numbers are placeholders.
 - **Choices:** The Brick Upgrader and Golden Statue each have three spots. The extras are Starter Cash and a 2x Cash Pad. The event is Brick Rush.
 - **Visitors:** Someone already playing when an event starts has to leave and come back to get it. The Simulator works the same way.
 
+## Horror
+
+Unlocked by the glass office. Walk into an old house at night, find the keys, and leave by the back door.
+
+- **Files:** `HorrorPlan.luau` has the room layout, key spots, and the paths monsters walk. `HorrorWorld.luau` builds the house: without a roof for the PC and the floating miniature, and closed in for playing. `HorrorFigures.luau` has the Lurker, doll, and ghost. `HorrorRun.luau` is the playable game, and `HorrorPreview.luau` is the one on the PC.
+- **Keys:** Three, or four with the East Wing. They're in different rooms each run.
+- **Updates:** The Lurker chases players it sees, and gives up on ones hiding in a closet. The Creepy Doll moves only while nobody is looking. The Haunted Portrait jumps out. The Fuse Box must be switched on before the door opens. The Secret Room is behind a bookcase. Flickering Lights, Thunderstorm, and East Wing change the house itself.
+- **Getting caught:** The monster's face fills the screen for a moment, then the player is back at the front door with their keys. Nothing is lost.
+- **Camera during a scare:** It is set last in every frame with `BindToRenderStep`. Setting it once doesn't work, because the normal camera takes over again.
+- **Extras:** Glowing Keys and Nightmare Mode. The launch event is Lights Out.
+- **Lighting:** Always night, in every skin. `ThemeSky.Apply` has an `isNight` option.
+- **Sounds:** None yet.
+
 ## Ten Buildings
 
-**Plan, approved by the user.** Buildings 1 to 5 are built. Costs for 6 to 10 are placeholders, and need raising to match the balancing pass.
+**Plan, approved by the user.** Buildings 1 to 6 are built. Costs for 7 to 10 are placeholders, to tune as each one is built.
 
 | # | Building | What's new there | Cost |
 | --- | --- | --- | --- |
@@ -223,20 +240,21 @@ All numbers are placeholders.
 | 3 | Office | Simulator, team, third game | $75,000 |
 | 4 | Loft | Tycoon, fourth game | $400,000 |
 | 5 | Warehouse | Server racks, 50% more players want to join | $1.5 million |
-| 6 | Glass office | Horror, bigger team | $1.5 million |
-| 7 | Production studio | Motion capture stage, fifth game | $5 million |
-| 8 | High-rise | FPS | $15 million |
-| 9 | Downtown tower | First floors bought with cash | $50 million |
-| 10 | Tech campus | A skyscraper in the middle, with buildings around it to buy in any order | $200 million |
+| 6 | Glass office | Horror, four more people to hire | $5 million |
+| 7 | Production studio | Motion capture stage, fifth game | $15 million |
+| 8 | High-rise | FPS | $40 million |
+| 9 | Downtown tower | First floors bought with cash | $120 million |
+| 10 | Tech campus | A skyscraper in the middle, with buildings around it to buy in any order | $400 million |
 
 - **Moving up (built):** Finish the building's goals, then pay the cost. Games, team, cash, and hardware come along. Placed hardware arrives as a delivery, and a hand-built server keeps its parts inside its box. Cables don't come along, so the server needs plugging in again.
 - **Where things are:** `Buildings.luau` lists every building's template, cost, wording, and goals. `GoalService.luau` measures goals and keeps the best each has reached, as `Goal_` attributes on the player. `GoalPanel.luau` is the checklist, and its hints are the starter guide. Small screens show only the next goal.
-- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft, 4 warehouse. The PC gets its software at the garage. Team and hardware orders start at the office.
+- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft, 4 warehouse, 5 glass office. The PC gets its software at the garage. Team and hardware orders start at the office.
 - **Saving:** Save version 9. Older saves move from rebirth levels to buildings when they load, so office owners stay in the office. Servers still running older code can't load it, so restart all servers when publishing.
 - **Garage template:** `GaragePlot` has the `OfficePlot` contract and prewires, two `CoverDisplay` frames, and its own `DeliverySpot`. The building itself is the `Garage` model, which can be restyled freely.
 - **Town lots (built):** All eight lots are 104 x 92 studs, so every building up to the downtown tower fits on the plot a player starts with. The town island and main road run farther west for them. Small buildings stand near the street with a yard behind. The marker is 51 studs from the middle of the road, so a deep building sits farther back from its own pivot, as `WarehousePlot` does.
 - **Front fence:** Each lot's `FrontFence` model is hidden while its building has the `OpenFront` attribute. `MiniatureOffset` on a template moves the floating game above a taller roof.
 - **Warehouse template:** `WarehousePlot` has the `StudioPlot` contract: tags, prewires, four `CoverDisplay` frames, and a `DeliverySpot`. The building itself is the `Warehouse` model, which can be restyled freely.
+- **Glass office template:** `GlassPlot` is `WarehousePlot` with a new building, so equipment positions, prewires, and wall frames are the same. The building is the `GlassOffice` model, which can be restyled freely. The first four team desks are downstairs on the right, and the four new ones are on the balcony above them, up the stairs at the back. The lounge and meeting room are only decoration.
 - **Server racks (built):** The `server_rack` ($5,000) holds 6 servers of any kind. The `rack_server` ($12,000) holds 40 players and only goes in a rack. Both are ordered on the PC from the warehouse on, which `unlockLevel` in `Catalog.luau` sets.
   - **Using one:** Point at a rack while carrying a server, or moving one in Edit Layout, and it snaps to the nearest free slot. On touch, stand near the rack. Moving a rack takes its servers along.
   - **Cables:** A rack needs one power and one network cable, and its servers share them. The second socket of each kind leads to the next rack.
@@ -270,6 +288,16 @@ All numbers are placeholders.
 | Relaxed | 25 min | 13 min | 31 min | 51 min |
 
 In the loft, meeting the goals and saving for the warehouse takes about 18, 25, and 37 minutes.
+
+**Second pass, for buildings 5 and 6.** Estimated time, from moving in to being ready for the next building:
+
+| Player | Warehouse | Glass office, everything finished |
+| --- | --- | --- |
+| Quick | 27 min | 17 min |
+| Average | 31 min | 22 min |
+| Relaxed | 38 min | 28 min |
+
+An average player gets to the glass office after about 1 hour 50 minutes of play. The warehouse asks for 225 players at once, because demand there tops out at about 270. Horror updates cost 150 times an Obby update. With everything finished, the glass office earns about $10,000 a second, which building 7's cost should follow.
 
 - **Before:** An average player spent 3 minutes in the garage, then 51 in the office buying 17 identical servers.
 - **Demand:** GPUs bring +2, +5, and +9 players to each game, down from +4, +12, and +26. They multiplied with every game, so they made all other upgrades pointless.
