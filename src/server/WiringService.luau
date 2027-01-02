@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CableGeometry = require(ReplicatedStorage.Shared.CableGeometry)
 local CablePlugs = require(ReplicatedStorage.Shared.CablePlugs)
 local CableRope = require(ReplicatedStorage.Shared.CableRope)
+local CableRoute = require(ReplicatedStorage.Shared.CableRoute)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -33,6 +34,7 @@ type PortRecord = {
 
 type CableVisual = {
 	folder: Folder,
+	points: { Vector3 },
 }
 
 type PlotWiringState = {
@@ -67,6 +69,7 @@ local function isValidDeviceType(value: any): boolean
 		or value == "Outlet"
 end
 
+local CABLE_MOVE_MARGIN = 0.6 -- cables this close to equipment are laid again when it moves away
 local SETTLE_STEPS = 110 -- how long a new cable falls before it is shown
 
 local function makePortKey(deviceId: string, portId: string): string
@@ -178,6 +181,7 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 	local jacketColor = CableGeometry.GetJacketColor(conn.portType)
 	local rope = CableRope.New(socketA, socketB, diameter, state.surfaceParams, attA, attB)
 	CableRope.Step(rope, socketA, socketB, SETTLE_STEPS)
+	CableRope.Finish(rope)
 	local points = CableRope.GetPoints(rope)
 
 	for i = 1, #points - 1 do
@@ -207,6 +211,7 @@ local function buildCableVisual(state: PlotWiringState, conn: Types.CableConnect
 
 	state.cableVisuals[conn.id] = {
 		folder = cableFolder,
+		points = points,
 	}
 end
 
@@ -217,6 +222,17 @@ local function destroyCableVisual(state: PlotWiringState, connectionId: string)
 	end
 	visual.folder:Destroy()
 	state.cableVisuals[connectionId] = nil
+end
+
+local function isNearBox(points: { Vector3 }, frame: CFrame, size: Vector3): boolean
+	local half = size * 0.5 + Vector3.one * CABLE_MOVE_MARGIN
+	for _, point in points do
+		local offset = frame:PointToObjectSpace(point):Abs()
+		if offset.X < half.X and offset.Y < half.Y and offset.Z < half.Z then
+			return true
+		end
+	end
+	return false
 end
 
 local function recomputeAndBroadcast(state: PlotWiringState)
@@ -688,6 +704,28 @@ function WiringService.DisconnectDeviceCables(player: Player, deviceId: string):
 		recomputeAndBroadcast(state)
 	end
 	return removed
+end
+
+-- Lays cables again after equipment is placed or moved: any that now run through it,
+-- and any that were resting on or going around the spot it left.
+function WiringService.RefreshCables(player: Player, oldFrame: CFrame?, oldSize: Vector3?)
+	local state = statesByUserId[player.UserId]
+	if not state then
+		return
+	end
+	for id, conn in state.connections do
+		local visual = state.cableVisuals[id]
+		local portA = getPortFromState(state, conn.a.deviceId, conn.a.portId)
+		local portB = getPortFromState(state, conn.b.deviceId, conn.b.portId)
+		if not visual or not portA or not portB then
+			continue
+		end
+		if (oldFrame and oldSize and isNearBox(visual.points, oldFrame, oldSize))
+			or CableRoute.IsBlocked(visual.points, state.surfaceParams) then
+			destroyCableVisual(state, id)
+			buildCableVisual(state, conn, portA.attachment, portB.attachment)
+		end
+	end
 end
 
 function WiringService.RemoveDevice(player: Player, deviceId: string)

@@ -6,6 +6,7 @@
 local Workspace = game:GetService("Workspace")
 
 local CableGeometry = require(script.Parent.CableGeometry)
+local CableRoute = require(script.Parent.CableRoute)
 
 local CableRope = {}
 
@@ -14,13 +15,14 @@ export type Rope = {
 	previous: { Vector3 },
 	spacing: number,
 	radius: number,
+	detour: number, -- extra length needed to go around things
 	surfaceParams: RaycastParams?,
 }
 
 local NODE_SPACING = 0.28
 local STRAIGHT_LENGTH = 0.12 -- how far the cable keeps the plug's direction
 local MIN_NODES = 14
-local MAX_NODES = 52
+local MAX_NODES = 80
 local GRAVITY = Vector3.new(0, -0.014, 0)
 local AIR_DAMPING = 0.92
 local FLOOR_FRICTION = 0.35
@@ -30,6 +32,10 @@ local BEND_LIMITS = { { reach = 2, ratio = 0.965, stiffness = 0.3 }, { reach = 5
 local FLOOR_SEARCH = 12
 local WALL_CLEARANCE = 0.3
 local WALL_CHECK_INTERVAL = 5 -- steps between wall checks, to save raycasts
+local EDGE_CHECK_INTERVAL = 2 -- steps between checks that no piece cuts a corner
+local EDGE_CLEARANCE = 0.03 -- leaves room for the smooth curve drawn through the points
+local FINISH_PASSES = 12
+local PANEL_EDGE_REACH = 0.7 -- a cable this close to a thin panel's edge slipped through while wrapped around it
 local WALL_DIRECTIONS = { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis }
 local MAX_BEND = math.rad(5)
 local MAX_SEGMENT_LENGTH = 1.5
@@ -44,9 +50,9 @@ local function getDropToFloor(position: Vector3, params: RaycastParams?): number
 end
 
 -- Long enough to reach the floor and lie there, but never a tangle.
-local function getCableLength(tipA: Vector3, tipB: Vector3, params: RaycastParams?): number
-	local distance = (tipB - tipA).Magnitude
-	local horizontal = Vector3.new(tipB.X - tipA.X, 0, tipB.Z - tipA.Z).Magnitude
+local function getCableLength(tipA: Vector3, tipB: Vector3, detour: number, params: RaycastParams?): number
+	local distance = (tipB - tipA).Magnitude + detour
+	local horizontal = Vector3.new(tipB.X - tipA.X, 0, tipB.Z - tipA.Z).Magnitude + detour
 	local drops = getDropToFloor(tipA, params) + getDropToFloor(tipB, params)
 	return math.max(distance * 1.08 + 0.2, math.min(horizontal * 1.03 + drops * 0.75, distance * 1.6 + 0.6))
 end
@@ -96,17 +102,19 @@ function CableRope.New(
 	startAttachment: Attachment?,
 	endAttachment: Attachment?
 ): Rope
-	local path = CableGeometry.GetPoints(
+	local path, isRerouted = CableGeometry.GetPoints(
 		startFrame, endFrame.Position, endFrame, diameter, surfaceParams, startAttachment, endAttachment
 	)
-	local length = math.max(getLength(path) * 1.03, getCableLength(path[1], path[#path], surfaceParams))
+	local pathLength = getLength(path)
+	local detour = if isRerouted then pathLength - (path[#path] - path[1]).Magnitude else 0
+	local length = math.max(pathLength * 1.03, getCableLength(path[1], path[#path], detour, surfaceParams))
 	local count = math.clamp(math.ceil(length / NODE_SPACING), MIN_NODES, MAX_NODES)
 	local positions = resample(path, count)
 
 	-- A slight side-to-side start makes spare cable settle in a loose S instead of a straight line.
 	local across = path[#path] - path[1]
 	local side = Vector3.new(-across.Z, 0, across.X)
-	if side.Magnitude > 0.01 then
+	if side.Magnitude > 0.01 and not isRerouted then
 		side = side.Unit * math.min(0.12 + across.Magnitude * 0.03, 0.5)
 		for i = 3, count - 2 do
 			local t = (i - 1) / (count - 1)
@@ -124,6 +132,7 @@ function CableRope.New(
 		previous = table.clone(positions),
 		spacing = length / (count - 1),
 		radius = diameter * 0.5,
+		detour = detour,
 		surfaceParams = surfaceParams,
 	}
 	pinEnds(rope, startFrame, endFrame)
@@ -164,6 +173,90 @@ local function collide(rope: Rope, index: number, from: Vector3, checkWalls: boo
 		rope.previous[index] = position:Lerp(rope.previous[index], FLOOR_FRICTION)
 	end
 	rope.positions[index] = position
+end
+
+-- Moves the piece so the point a share `t` of the way along it travels by `move`. False if its ends are plugged in.
+local function shiftPiece(rope: Rope, index: number, t: number, move: Vector3): boolean
+	local shareA = if index > 2 then 1 - t else 0
+	local shareB = if index + 1 < #rope.positions - 1 then t else 0
+	local total = shareA * (1 - t) + shareB * t
+	if total < 0.05 then
+		return false
+	end
+	rope.positions[index] += move * (shareA / total)
+	rope.positions[index + 1] += move * (shareB / total)
+	return true
+end
+
+-- The way out past the nearest edge of a panel, from a point inside it.
+local function getPanelExit(part: BasePart, point: Vector3, normal: Vector3): (Vector3, number)
+	local offset, half = part.CFrame:PointToObjectSpace(point), part.Size * 0.5
+	local best, distance = Vector3.zero, math.huge
+	for _, side in { { part.CFrame.RightVector, offset.X, half.X }, { part.CFrame.UpVector, offset.Y, half.Y }, { -part.CFrame.LookVector, offset.Z, half.Z } } :: { { any } } do
+		local axis: Vector3, at: number, reach: number = side[1], side[2], side[3]
+		if math.abs(axis:Dot(normal)) < 0.5 and reach - math.abs(at) < distance then
+			best, distance = axis * (if at >= 0 then 1 else -1), reach - math.abs(at)
+		end
+	end
+	return best, distance
+end
+
+-- Two points can be clear of a corner while the piece between them cuts through it. Lifts the piece off.
+-- Returns whether it had to move.
+local function collidePiece(rope: Rope, index: number): boolean
+	local params = rope.surfaceParams
+	local positions = rope.positions
+	local a, b = positions[index], positions[index + 1]
+	local line = b - a
+	local enter = if params then Workspace:Raycast(a, line, params) else nil
+	local leave = if params then Workspace:Raycast(b, -line, params) else nil
+	if not enter and not leave then
+		return false
+	end
+	local clearance = rope.radius + EDGE_CLEARANCE
+	if enter and leave then
+		if math.abs(enter.Normal:Dot(leave.Normal)) < 0.9 then
+			-- The corner is where the two faces meet. Move the nearest point of the piece just outside it.
+			local alongFace = leave.Normal - enter.Normal * leave.Normal:Dot(enter.Normal)
+			local depth = (leave.Position - enter.Position):Dot(leave.Normal) / alongFace:Dot(leave.Normal)
+			local corner = enter.Position + alongFace * depth
+			local t = math.clamp((corner - a):Dot(line) / line:Dot(line), 0, 1)
+			local target = corner + (enter.Normal + leave.Normal).Unit * clearance
+			if shiftPiece(rope, index, t, target - (a + line * t)) then
+				return true
+			end
+		elseif enter.Instance:IsA("BasePart") then
+			local middle = (enter.Position + leave.Position) * 0.5
+			local direction, distance = getPanelExit(enter.Instance, middle, enter.Normal)
+			local t = math.clamp((middle - a):Dot(line) / line:Dot(line), 0, 1)
+			if distance < PANEL_EDGE_REACH and shiftPiece(rope, index, t, direction * (distance + clearance)) then
+				return true
+			end
+		end
+	end
+
+	-- Otherwise back out the shorter way.
+	local newA = if leave and index > 2 then keepClear(a, leave, clearance) else nil
+	local newB = if enter and index + 1 < #positions - 1 then keepClear(b, enter, clearance) else nil
+	if newA and (not newB or (newA - a).Magnitude < (newB - b).Magnitude) then
+		positions[index] = newA
+	elseif newB then
+		positions[index + 1] = newB
+	end
+	return true
+end
+
+-- Clears any corner the last step left cut. Call it once a cable has finished falling.
+function CableRope.Finish(rope: Rope)
+	for _ = 1, FINISH_PASSES do
+		local moved = false
+		for i = 2, #rope.positions - 2 do
+			moved = collidePiece(rope, i) or moved
+		end
+		if not moved then
+			return
+		end
+	end
 end
 
 function CableRope.Step(rope: Rope, startFrame: CFrame, endFrame: CFrame, steps: number)
@@ -218,14 +311,24 @@ function CableRope.Step(rope: Rope, startFrame: CFrame, endFrame: CFrame, steps:
 		for i = 3, count - 2 do
 			collide(rope, i, before[i], (steps - step) % WALL_CHECK_INTERVAL == 0)
 		end
+		if (steps - step) % EDGE_CHECK_INTERVAL == 0 then
+			for i = 2, count - 2 do
+				collidePiece(rope, i)
+			end
+		end
 	end
 end
 
 -- Stretches or shortens a held cable to suit where its loose end is.
 function CableRope.Refit(rope: Rope, startFrame: CFrame, endFrame: CFrame)
-	local length = getCableLength(startFrame.Position, endFrame.Position, rope.surfaceParams)
+	local length = getCableLength(startFrame.Position, endFrame.Position, rope.detour, rope.surfaceParams)
 	local target = length / (#rope.positions - 1)
 	rope.spacing += (target - rope.spacing) * 0.25
+end
+
+-- Whether the cable is stuck through something, such as after it is dragged past a desk.
+function CableRope.IsBlocked(rope: Rope): boolean
+	return CableRoute.IsBlocked(rope.positions, rope.surfaceParams)
 end
 
 -- A smooth line through the rope, using extra points only where it bends.

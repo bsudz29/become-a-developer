@@ -12,4 +12,3 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## UI & UX
 
-- [ ] **Cable routing around obstacles:** Extend the shared sag and floor clearance to route around desks, walls, and racks. Verify the same route in the preview and connected cable, and refine bend and sway before adding cable ratings.

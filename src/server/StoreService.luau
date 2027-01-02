@@ -320,6 +320,7 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 	local placedModel = makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
 	carried.location = "Placed"
 	WiringService.RegisterDevice(player, placedModel)
+	WiringService.RefreshCables(player)
 	for _, callback in devicePlacedCallbacks do
 		callback(player, carried)
 	end
@@ -402,7 +403,9 @@ local function handleMoveDeviceRequest(
 
 	-- The player reconnects cables after moving the device.
 	local disconnected = WiringService.DisconnectDeviceCables(player, deviceId)
+	local oldFrame, oldSize = deviceModel:GetBoundingBox()
 	placeOnFloor(plot, deviceModel, targetPosition, getYaw(rotationSteps))
+	WiringService.RefreshCables(player, oldFrame, oldSize)
 
 	if disconnected > 0 then
 		return { ok = true, error = `Disconnected {disconnected} cable(s). Reconnect to bring it online.` }

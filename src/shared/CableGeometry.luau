@@ -2,6 +2,7 @@
 
 local Workspace = game:GetService("Workspace")
 
+local CableRoute = require(script.Parent.CableRoute)
 local Types = require(script.Parent.Types)
 
 local CableGeometry = {}
@@ -11,6 +12,7 @@ CableGeometry.PLUG_LENGTH = 0.42
 
 local MAX_GUIDES = 3
 local GUIDE_STEPS = 4
+local EXIT_LENGTH = 0.3 -- how far a rerouted cable runs straight out of its plug before it turns
 
 function CableGeometry.GetDiameter(portType: Types.PortType): number
 	return if portType == "Power" then 0.095 else 0.062
@@ -37,6 +39,11 @@ function CableGeometry.GetSocketFrame(attachment: Attachment): CFrame
 		elseif y <= z then Vector3.yAxis * (if localPosition.Y >= 0 then 1 else -1)
 		else Vector3.zAxis * (if localPosition.Z >= 0 then 1 else -1)
 	local direction = host.CFrame:VectorToWorldSpace(normal)
+	-- A port turned to face out of its machine knows the exact angle, even on a round or slanted one.
+	local facing = attachment.WorldCFrame.LookVector
+	if facing:Dot(direction) > 0.7 then
+		direction = facing
+	end
 	return CFrame.lookAlong(position, direction, if math.abs(direction.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis)
 end
 
@@ -80,6 +87,7 @@ local function getLead(socket: CFrame, attachment: Attachment?): ({ Vector3 }, V
 	return points, (points[#points] - points[#points - 1]).Unit
 end
 
+-- Also returns true if the cable had to go around something.
 function CableGeometry.GetPoints(
 	startSocket: CFrame,
 	endPosition: Vector3,
@@ -88,7 +96,7 @@ function CableGeometry.GetPoints(
 	surfaceParams: RaycastParams?,
 	startAttachment: Attachment?,
 	endAttachment: Attachment?
-): { Vector3 }
+): ({ Vector3 }, boolean)
 	local startLead, startDirection = getLead(startSocket, startAttachment)
 	local endLead: { Vector3 } = { endPosition }
 	local endDirection = Vector3.zero
@@ -105,8 +113,7 @@ function CableGeometry.GetPoints(
 	local controlB = if endSocket then finish + endDirection * handle else finish:Lerp(start, 0.2)
 	local count = math.clamp(math.ceil(span * 1.5), 8, CableGeometry.MAX_SEGMENTS - (#startLead - 1) - (#endLead - 1))
 	local clearance = diameter * 0.5 + 0.02
-	local points = startLead
-	local offset = #points
+	local middle = { start }
 	for i = 1, count - 1 do
 		local t = i / count
 		local u = 1 - t
@@ -120,12 +127,35 @@ function CableGeometry.GetPoints(
 				height = math.max(height, hit.Position.Y + clearance)
 			end
 		end
-		points[offset + i] = Vector3.new(baseline.X, height, baseline.Z)
+		table.insert(middle, Vector3.new(baseline.X, height, baseline.Z))
+	end
+	table.insert(middle, finish)
+
+	local isRerouted = false
+	if surfaceParams and CableRoute.IsBlocked(middle, surfaceParams) then
+		local function getExit(from: Vector3, direction: Vector3): Vector3
+			local exit = from + direction * EXIT_LENGTH
+			return if CableRoute.IsBlocked({ from, exit }, surfaceParams) then from else exit
+		end
+		local route = CableRoute.Find(getExit(start, startDirection), getExit(finish, endDirection), diameter * 0.5, surfaceParams)
+		if route then
+			middle = route
+			isRerouted = true
+		end
+	end
+
+	local points = startLead
+	for _, point in middle do
+		if (point - points[#points]).Magnitude > 0.001 then
+			table.insert(points, point)
+		end
 	end
 	for i = #endLead, 1, -1 do
-		table.insert(points, endLead[i])
+		if (endLead[i] - points[#points]).Magnitude > 0.001 then
+			table.insert(points, endLead[i])
+		end
 	end
-	return points
+	return points, isRerouted
 end
 
 function CableGeometry.PositionSegment(segment: Part, a: Vector3, b: Vector3, diameter: number): boolean

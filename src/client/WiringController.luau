@@ -24,6 +24,8 @@ type PortTarget = {
 
 local PREVIEW_SEGMENTS = 160
 local PREVIEW_STEPS = 2
+local REROUTE_STEPS = 12 -- lets a cable drop a little before its new path is shown
+local BLOCKED_CHECK_INTERVAL = 0.2
 
 local WiringController = {}
 
@@ -313,6 +315,9 @@ local function startDragging(port: PortTarget)
 	end
 
 	local rope: CableRope.Rope? = nil
+	local snappedTo: Attachment? = nil
+	local wasBlocked = false
+	local nextBlockedCheck = 0
 	local elapsed = math.huge
 	renderConn = RunService.RenderStepped:Connect(function(dt)
 		elapsed += dt
@@ -343,9 +348,25 @@ local function startDragging(port: PortTarget)
 				else CFrame.lookAlong(endpoint, sourceFrame.LookVector)
 		end
 
-		local cable = rope or CableRope.New(sourceFrame, endFrame, diameter, surfaceParams, port.attachment)
+		-- Lay the cable again when it reaches a port, so it takes the path it will keep once connected,
+		-- or when dragging has left it stuck through something.
+		local endAttachment = if targetFrame and snapTarget then snapTarget.attachment else nil
+		local needsRoute = rope == nil or (endAttachment ~= nil and endAttachment ~= snappedTo)
+		snappedTo = endAttachment
+		if rope and os.clock() >= nextBlockedCheck then
+			nextBlockedCheck = os.clock() + BLOCKED_CHECK_INTERVAL
+			local isBlocked = CableRope.IsBlocked(rope)
+			needsRoute = needsRoute or (isBlocked and wasBlocked)
+			wasBlocked = isBlocked and not needsRoute
+		end
+		local cable = rope
+		if not cable or needsRoute then
+			cable = CableRope.New(sourceFrame, endFrame, diameter, surfaceParams, port.attachment, endAttachment)
+			CableRope.Step(cable, sourceFrame, endFrame, REROUTE_STEPS)
+		elseif not endAttachment then
+			CableRope.Refit(cable, sourceFrame, endFrame)
+		end
 		rope = cable
-		CableRope.Refit(cable, sourceFrame, endFrame)
 		CableRope.Step(cable, sourceFrame, endFrame, PREVIEW_STEPS)
 		local points = CableRope.GetPoints(cable)
 		for i, segment in previewSegments do
