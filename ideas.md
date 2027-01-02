@@ -53,7 +53,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Free Daily Chest extra:** One more switch for the PC's **Extras** window: a chest in the player's game that opens once a day. It was part of the in-game toggles idea but not in the plan that got built.
 - [ ] **Studio rebirth progression:** Define which equipment and unlocks carry over at rebirth, introducing each property's new infrastructure through a placement and wiring task.
 - [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
-- [ ] **Hire game dev roles:** In the office and beyond, hire a **Builder**, **Scripter**, **Artist**, and **Sound Designer** who sit at desks, visibly work, speed up updates, pitch update ideas, and unlock extra themes or features.
 
 ## Monetization
 

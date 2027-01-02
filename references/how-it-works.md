@@ -16,6 +16,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Office PC Ordering](#office-pc-ordering)
 - [Live NPC Diorama](#live-npc-diorama)
 - [Neighbor Play Kiosks](#neighbor-play-kiosks)
+- [Hire Dev Roles plan](#hire-dev-roles-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -167,6 +168,25 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Likes:** Saved with the game as a list of user IDs, up to `Config.MAX_LIKES`. Replacing a game starts again from zero. Players can like or tip only games they have played in this server.
 - **Tips:** `SendTip` uses numbers that go up by one, like hardware orders, so sending one again after a lost reply doesn't pay twice. Amounts and the wait between tips are in `Config`. The two players' saves are separate, so a server crash right after a tip could keep one side of it and not the other.
 - **Saving:** Save version 5. Servers still running older code can't load it, so restart all servers when publishing this.
+
+## Hire Dev Roles Plan
+
+Office only. Prices and bonuses are placeholders.
+
+| Role | Price | What they do |
+| --- | --- | --- |
+| Scripter | $2,500 | Updates finish 25% faster, on top of the CPU |
+| Builder | $4,000 | Four updates to choose from instead of three |
+| Artist | $6,000 | The hot skin earns +35% cash instead of +20% |
+| Sound Designer | $8,000 | 3 more players want to join each game |
+
+- **Hiring:** A **Team** button on the office PC shows the four people, their prices, and their bonuses. One click hires someone for good, in any order. There are no wages, moods, or levels.
+- **Desks:** Four desks in a row along the left wall, each about 4.5 studs long. All four are there from the start, empty and with the computer off. A hired person sits down and their screen turns on.
+- **Working:** They type while an update is being built, with a small bubble saying what it is, such as "Scripting Laser Sweeper". Otherwise they lean back. Each client animates only nearby offices, and neighbors see them too.
+- **Floor space:** `OfficePlot.PlacementBounds` loses about 3.5 studs on the left, leaving about 21 x 19 studs for servers. Equipment already standing there goes back into delivery boxes, so nothing is lost.
+- **Server:** Check the office, the PC, the role, and the cash. Hiring someone twice charges once. Save who is hired, which needs save version 6.
+- **Studio work:** Build the desk, chair, and computer once in `OfficePlot`, then repeat it four times with something different on each: a second monitor, building blocks, a drawing tablet, and headphones with speakers.
+- **Not included:** Locking skins that are already free, and IT technicians, which are a separate idea.
 
 ## PC Building and Models
 

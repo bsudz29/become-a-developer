@@ -12,13 +12,14 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | – | – |
-| Builder | – | – |
+| Coder | Brian | Hire Dev Roles (plan waiting for approval) |
+| Builder | Brian, while Dom is away | Hire Dev Roles desks |
 | Connected to Rojo (one person at a time) | – | – |
 
 ## Coder To-Do
 
 - [ ] **Show covers in the studio:** Once the display setup is agreed, draw each owner's saved cover on their sign or frame for everyone to see. The PC side is done. [Notes](references/how-it-works.md#cover-snaps)
+- [ ] **Next: Hire Dev Roles.** Four people to hire for the office, each with a desk and one bonus. [Full plan](references/how-it-works.md#hire-dev-roles-plan)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
