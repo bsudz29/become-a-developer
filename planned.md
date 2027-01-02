@@ -19,4 +19,3 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Studio & Visuals
 
-- [ ] **Playable neighbor kiosks ("Play Now" sign):** Let visitors launch the owner's customized Obby or Simulator and leave a thumbs-up or an in-game cash tip. [Full plan](references/how-it-works.md#neighbor-play-kiosks-plan)

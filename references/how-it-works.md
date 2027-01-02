@@ -15,7 +15,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Multi-Game Portfolio](#multi-game-portfolio)
 - [Office PC Ordering](#office-pc-ordering)
 - [Live NPC Diorama](#live-npc-diorama)
-- [Neighbor Play Kiosks plan](#neighbor-play-kiosks-plan)
+- [Neighbor Play Kiosks](#neighbor-play-kiosks)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -41,6 +41,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 | Server part models | `ReplicatedStorage.PartTemplates.<partId>` | One model per part in `PartsCatalog` except the chassis. Pivot is the point that touches the slot; same facing as the case. |
 | Part shelves | `HardwareStore.Shelves` | Each product's `ShelfSpot` is tagged `PartsShelf` with a `PartId` or `KitId`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
+| Optional spots | Tags: `DeliverySpot`, `KioskSpot` on a part in a studio template | Move the delivery boxes or the Play Now sign. Without them, each uses its offset in `Config`. |
 
 ---
 
@@ -158,13 +159,14 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Building it:** `GameMiniature.luau` uses the same world builders as the PC preview, then shrinks the result to fit 44 x 20 x 28 studs. Size, lean, and height above the roof are at the top of the file. It starts 17.5 studs up, so a taller roof would need `BOTTOM` raised.
 - **Who plays:** `GameCrowd.MakeWalkers` moves everyone, the same as the crowd in the playable games. `FriendAvatars.luau` loads three of the owner's friends at random. Plain runners stand in until they load, or if they can't.
 
-## Neighbor Play Kiosks Plan
+## Neighbor Play Kiosks
 
-- Place a **Play Now** kiosk outside each occupied plot. Show the published game's title, type, and cover if one exists. Once the portfolio is available, let the visitor choose among the owner's published games.
-- Reuse the playtest flow with the server supplying the target game's published version, skin, custom placements, and enabled extras. Start a separate visitor run and return the visitor to the kiosk on exit when it is still available. Handle the owner leaving or replacing the game during a run.
-- After playing, offer **Thumbs Up** and **Tip** as optional actions. Store one thumbs-up per visitor per published game and allow it to be removed. Keep the total attached to that game ID.
-- Use in-game cash for the first version of tips. Show a few fixed amounts and confirm the recipient and price before charging. Apply the debit and credit once per confirmed tip and validate the visitor, owner, game, and available cash on the server.
-- Test with two players in the same server. Verify that the visitor sees the owner's custom game, visitor runs have their own state, repeat likes and tip requests do not duplicate credit, and owner-only Launch Hype and update progress stay tied to the owner's playtests.
+- **The sign:** `KioskService.luau` puts one up while a studio has a published game. `KioskSign.luau` builds it just outside the fence, left of the path when facing out (`Config.KIOSK_OFFSET`). To move it, tag a part `KioskSpot` in the studio template. The sign stands on the ground below that part and faces the way its Front does.
+- **What it shows:** The server raises `KioskRevision` on the sign when something on it changes, and nearby clients ask for the details with `GetKiosk`. `KioskFace.luau` draws the cover, or the game as it looks now if it has none. Titles go through Roblox's text filter first. Until that answers, the sign shows the game type's default title.
+- **Visiting:** `StartVisit` sends the owner's live version, skin, spots, extras, and PC tiers. `PlaytestController` runs the visit on the visitor's client, above the owner's plot. It never calls `StartPlaytest` or `FinishPlaytest`, so visits give no Launch Hype and never finish updates. It ends if the owner leaves or rebirths.
+- **Likes:** Saved with the game as a list of user IDs, up to `Config.MAX_LIKES`. Replacing a game starts again from zero. Players can like or tip only games they have played in this server.
+- **Tips:** `SendTip` uses numbers that go up by one, like hardware orders, so sending one again after a lost reply doesn't pay twice. Amounts and the wait between tips are in `Config`. The two players' saves are separate, so a server crash right after a tip could keep one side of it and not the other.
+- **Saving:** Save version 5. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## PC Building and Models
 
