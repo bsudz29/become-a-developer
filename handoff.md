@@ -175,6 +175,7 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 ### Builder → Coder Queue (`src/` / Rojo)
 
+- [ ] **Obby completion reward:** Finishing the published obby from the PC grants its owner **30% more hosted-player demand for 5 minutes**, subject to existing server slot limits. Validate the run and finish on the server before granting the boost. Show the active boost and time remaining. A new verified finish refreshes the timer without stacking. Playtest the base and upgraded obby, expiry, and that quitting early or playing the simulator grants no reward.
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 - [ ] **Cable routing polish:** Test the rubber cords around the desk and use the rear attachments' outward direction to seat molded plugs squarely before the cable turns toward the other endpoint.
