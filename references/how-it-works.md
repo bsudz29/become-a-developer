@@ -214,6 +214,29 @@ All numbers are placeholders.
 - **Visitors:** Someone already playing when an event starts has to leave and come back to get it. The Simulator works the same way.
 - **Saving:** Save version 8. Servers still running older code can't load it, so restart all servers when publishing this.
 
+## Ten Buildings
+
+**Plan, approved by the user.** Costs, goals, and names are placeholders. Only the shack, office, and loft exist so far.
+
+| # | Building | What's new there | Cost |
+| --- | --- | --- | --- |
+| 1 | Shack | Obby, one game | Free |
+| 2 | Garage | Second game | $10,000 |
+| 3 | Office | Simulator, team, third game | $40,000 |
+| 4 | Loft | Tycoon, fourth game | $150,000 |
+| 5 | Warehouse | Server racks | $500,000 |
+| 6 | Glass office | Horror, bigger team | $1.5 million |
+| 7 | Production studio | Motion capture stage, fifth game | $5 million |
+| 8 | High-rise | FPS | $15 million |
+| 9 | Downtown tower | First floors bought with cash | $50 million |
+| 10 | Tech campus | A skyscraper in the middle, with buildings around it to buy in any order | $200 million |
+
+- **Moving up:** Finish the building's goals, then pay the cost. Nothing resets: games, team, and hardware come along, with the equipment boxed up.
+- **Campus:** Skyscraper (floors light up as they're bought), server hall, power and cooling plant, game studios, motion capture stage, esports arena, visitor center, and a park. It goes in a new district outside town with eight large lots. Far-away campuses show as simple versions.
+- **Skyscraper look:** Inspired by 270 Park Avenue in New York: fanned columns at the street, a tall glass lobby, bronze and glass tiers that step in, and a lit crown. Our own design, with the player's studio name and no real company's name or logo.
+- **Stages:** 1. Goals, moving without resets, and the garage. 2. The campus district and the skyscraper's outside. 3. Buildings 5 to 9. 4. Campus buildings and skyscraper floors. Balance after stage 1 and again at the end.
+- **Playing a game is its own place:** No studio, town, or studio UI in view, with a short joining screen on the way in.
+
 ## PC Building and Models
 
 **Read first:** [`pc-server-building.md`](pc-server-building.md) (design, code risks, build order). Cards are in `planned.md`.

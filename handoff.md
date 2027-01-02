@@ -12,9 +12,9 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | – | – |
-| Builder | Brian, while Dom is away | – |
-| Connected to Rojo (one person at a time) | – | – |
+| Coder | Brian | Separate game worlds, then stage 1 of the ten buildings. [Plan](references/how-it-works.md#ten-buildings) |
+| Builder | Brian, while Dom is away | The garage, `GaragePlot` |
+| Connected to Rojo (one person at a time) | Brian | – |
 
 ## Coder To-Do
 
@@ -33,7 +33,6 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Questions to Decide
 
-- **Building progression:** Brian wants each building finished before the next unlocks, and office floors bought with cash instead of more rebirths. The order and costs are being agreed. The starter guide and balancing wait for it.
 - **Leaderboard and donation boards:** Waiting for reference pictures. Don't build any before then.
 - **Furniture store:** Keep or remove the "some assembly required" and arrow stickers?
 
