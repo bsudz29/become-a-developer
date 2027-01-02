@@ -5,7 +5,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Studio ↔ code contract](#studio--code-contract): exact names, tags, and attributes
 - [Core game systems](#core-game-systems)
 - [Game skins](#game-skins)
-- [Trending Themes plan](#trending-themes-plan)
+- [Trending Themes](#trending-themes)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -54,7 +54,7 @@ Model work is paused; the focus is now the core loop. Rebirth stays at 10,000 co
 
 ## Game Skins
 
-The 12 skins change only how a game looks, never sizes, positions, or earnings.
+The 12 skins change only how a game looks, never sizes or positions. The one that's trending also pays extra (see below).
 
 - **The list:** `Themes.luau` holds every skin's colors, materials, edging, picture background, and sky. To add one, add an entry there; the picker shows it by itself, but has room for 12 before it needs a third row.
 - **Worlds:** `ObbyCourse.Build` and `SimulatorWorld.Build` take the skin, so the PC preview, update pictures, and playable game always match. `ThemeDetails.luau` draws the edging (stripes, studs, cracks, spikes, lanterns). Players can't touch those parts.
@@ -66,12 +66,14 @@ The 12 skins change only how a game looks, never sizes, positions, or earnings.
 
 ---
 
-## Trending Themes Plan
+## Trending Themes
 
-- Add a **What's Hot** panel beside the animated preview on both the shack corkboard and office PC. Show the featured skin, the cash bonus, the time until rotation, and whether the player's published game qualifies. Place the panel below the preview on narrow screens.
-- Feature one of the 12 skins at a time, using the same server-calculated rotation in every server. Suggested starting balance is **+20% hosting cash** and a **daily rotation at midnight UTC**. Cycle through all 12 skins before repeating.
-- Apply the bonus to live hosting payouts in `HostingService` while the published Obby or Simulator uses the featured skin. Reevaluate eligibility when the skin changes or the rotation advances. Use the same effective payout for the PC earnings display and cash awards.
-- Verify that matching Obby and Simulator games earn the displayed bonus, a different skin earns the base payout, and the sidebar and earnings update at rollover without requiring a rejoin.
+- **Rotation:** `Trending.luau` picks the hot skin from the server clock alone, so every server agrees and nothing is saved. All 12 take a turn before any repeats. If the number of skins changes, `STRIDE` must share no factor with it.
+- **Bonus:** `HostingService.getPayout` applies it, for both the PC's number and the cash paid. The bonus rounds up, because 20% of a few dollars would otherwise disappear.
+- **Panel:** `TrendPanel.luau` is used by both PCs, with a one-line version below the preview on small screens.
+- **Numbers:** `TREND_*` in `Config.luau`, all placeholders. To test a changeover, set `TREND_SECONDS` to 60, and don't commit it.
+
+---
 
 ## PC Building and Models
 

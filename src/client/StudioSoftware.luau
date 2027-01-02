@@ -15,6 +15,7 @@ local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
 local ThemePicker = require(script.Parent.ThemePicker)
+local TrendPanel = require(script.Parent.TrendPanel)
 
 type Item = {
 	frame: Frame,
@@ -97,6 +98,9 @@ local toolbox: Frame
 local toolboxHeader: TextLabel
 local toolboxNote: TextLabel
 local gameView: Frame
+local trend: Frame
+local trendHeader: Frame
+local trendPanel: TrendPanel.Panel
 local explorer: Frame
 local explorerList: ScrollingFrame
 local properties: Frame
@@ -217,6 +221,10 @@ local function applyLayout()
 			setBox(panel, 6, top, width - 12, bodyHeight)
 			panel.Visible = name == activePanel
 		end
+		-- One line below the game view.
+		gameView.Size = UDim2.fromOffset(width - 12, bodyHeight - 34)
+		setBox(trend, 6, top + bodyHeight - 28, width - 12, 28)
+		trend.Visible = activePanel == "Game"
 		explorer.Visible = false
 	else
 		local left, right = 330, 270
@@ -224,14 +232,18 @@ local function applyLayout()
 		local upper = bodyHeight - logHeight - 6
 		local propertiesHeight = 26 + 26 * #PROPERTIES + 20
 		setBox(toolbox, 6, top, left, upper)
-		setBox(gameView, left + 12, top, width - left - right - 24, upper)
+		local hot = 180
+		setBox(gameView, left + 12, top, width - left - right - hot - 30, upper)
+		setBox(trend, width - right - hot - 12, top, hot, upper)
 		setBox(explorer, width - right - 6, top, right, upper - propertiesHeight - 6)
 		setBox(properties, width - right - 6, top + upper - propertiesHeight, right, propertiesHeight)
 		setBox(output, 6, top + upper + 6, width - 12, logHeight)
-		for _, panel in { toolbox, gameView, explorer, properties, output } do
+		for _, panel in { toolbox, gameView, trend, explorer, properties, output } do
 			panel.Visible = true
 		end
 	end
+	trendHeader.Visible = not isCompact
+	trendPanel.setCompact(isCompact)
 	-- The New game window: one picture for each kind of game.
 	local pictureHeight = if isCompact then 60 else 116
 	newGame.Size = UDim2.fromOffset(500, pictureHeight + 236)
@@ -637,6 +649,18 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	clearLabel.Size = UDim2.fromOffset(130, 24)
 	clearLabel.Visible = false
 
+	local trendTitle: TextLabel
+	trend, trendTitle = makePanel("WhatsHot", "What's hot")
+	trendHeader = trendTitle.Parent :: Frame
+	trendPanel = TrendPanel.Build(trend, 36, {
+		font = BOLD,
+		bodyFont = PLAIN,
+		ink = INK,
+		muted = MUTED,
+		good = GREEN,
+		bodySize = 14,
+	})
+
 	explorer = makePanel("Explorer", "Explorer")
 	explorerList = makeList(explorer)
 	buildProperties()
@@ -774,7 +798,9 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	local isPublished = snapshot ~= nil and snapshot.hasPublishedGame
 	newGame.Visible = not isPublished or replacing
 	cancelButton.Visible = isPublished
+	trend.Visible = not newGame.Visible and (not isCompact or activePanel == "Game") -- the window would half cover it
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
+	trendPanel.render(snapshot)
 	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.cashPerTick)} / sec` else ""
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
@@ -787,7 +813,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 		else nil
 	newGameStatus.Text = if state.message ~= "" then state.message
 		elseif not powered then "The PC has no power. Plug it in first."
-		else warning or "Players show up once a server is running."
+		else warning or `{TrendPanel.GetLine()}.\nPlayers show up once a server is running.`
 	newGameStatus.TextColor3 = if state.message ~= "" and not state.messageIsError then GREEN
 		elseif powered and not state.messageIsError and not warning then MUTED
 		else RED

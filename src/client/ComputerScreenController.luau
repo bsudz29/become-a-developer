@@ -554,6 +554,16 @@ function ComputerScreenController.Init()
 		end
 	end)
 
+	-- Keeps the hot skin's countdown moving, even before there is a game to send updates.
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if isOSOpen then
+				refreshUI()
+			end
+		end
+	end)
+
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		if isOSOpen and input.KeyCode == Enum.KeyCode.Escape then
 			setOSOpen(false)

@@ -1,6 +1,6 @@
 --!strict
 
--- The skins a player can put on their game. They change only how it looks, never sizes, positions, or earnings.
+-- The skins a player can put on their game. They change only how it looks, never sizes or positions. See Trending for the one that pays extra.
 -- Hazards, coins, and pads keep their own colors in every skin, so players can always read them.
 
 export type Detail = {

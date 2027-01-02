@@ -13,6 +13,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local ThemePicker = require(script.Parent.ThemePicker)
+local TrendPanel = require(script.Parent.TrendPanel)
 
 export type Handlers = {
 	close: () -> (),
@@ -57,6 +58,8 @@ type Layout = {
 	photo: Box,
 	play: Box,
 	skin: Box,
+	trend: Box,
+	publishTrend: Box, -- where it sits while the publish sheet is up
 	note: Box,
 	cash: Box,
 	list: Box,
@@ -69,27 +72,31 @@ type Layout = {
 }
 
 local WIDE: Layout = {
-	size = Vector2.new(1180, 650),
+	size = Vector2.new(1370, 650),
 	photo = { 30, 34, 470, 306 },
 	play = { 386, 270, 140, 54 },
 	skin = { 14, 50, 104, 42 },
-	note = { 548, 40, 256, 292 },
-	cash = { 836, 38, 254, 96 },
-	list = { 850, 160, 300, 170 },
-	close = { 1106, 36, 50, 50 },
+	trend = { 536, 42, 180, 288 },
+	publishTrend = { 958, 176, 180, 288 },
+	note = { 744, 40, 256, 292 },
+	cash = { 1030, 38, 254, 96 },
+	list = { 1042, 160, 300, 170 },
+	close = { 1298, 36, 50, 50 },
 	heading = { 34, 362, 660, 44 },
-	message = { 714, 364, 436, 40 },
-	cards = { { 34, 422, 352, 212 }, { 414, 422, 352, 212 }, { 794, 422, 352, 212 } },
-	publish = { 350, 170, 480, 300 },
+	message = { 714, 364, 626, 40 },
+	cards = { { 34, 422, 412, 212 }, { 479, 422, 412, 212 }, { 924, 422, 412, 212 } },
+	publish = { 445, 170, 480, 300 },
 	isCompact = false,
 }
 
 -- For phones: no update pictures or feature list, so the text can stay readable.
 local COMPACT: Layout = {
 	size = Vector2.new(780, 372),
-	photo = { 14, 14, 262, 196 },
-	play = { 190, 156, 100, 44 },
+	photo = { 14, 14, 262, 162 },
+	play = { 190, 126, 100, 42 },
 	skin = { 6, 24, 72, 36 },
+	trend = { 14, 184, 274, 28 },
+	publishTrend = { 170, 336, 440, 30 },
 	note = { 304, 14, 226, 196 },
 	cash = { 552, 16, 150, 76 },
 	list = { 0, 0, 0, 0 },
@@ -114,6 +121,9 @@ local skinButton: TextButton
 local picker: ThemePicker.Picker
 local titleLabel: TextLabel
 local note: Paper.Sheet
+local trend: Paper.Sheet
+local trendPanel: TrendPanel.Panel
+local trendHeading: TextLabel
 local noteLabel: TextLabel
 local healthLabel: TextLabel
 local cash: Paper.Sheet
@@ -146,7 +156,7 @@ local function applyLayout()
 		return
 	end
 	local space = screen.AbsoluteSize
-	layout = if space.Y < 520 or space.X < 900 then COMPACT else WIDE
+	layout = if space.Y < 520 or space.X < 1000 then COMPACT else WIDE
 	local compact = layout.isCompact
 	canvas.Size = UDim2.fromOffset(layout.size.X, layout.size.Y)
 	canvasScale.Scale = math.min((space.X - 24) / layout.size.X, (space.Y - 24) / layout.size.Y, 1.6)
@@ -161,6 +171,11 @@ local function applyLayout()
 	place(heading.holder, layout.heading)
 	place(messageLabel, layout.message)
 	place(publish.holder, layout.publish)
+
+	trendHeading.Visible = not compact
+	local tape = trend.sheet:FindFirstChild("Tape") :: Frame
+	tape.Visible = not compact
+	trendPanel.setCompact(compact)
 
 	titleLabel.TextSize = if compact then 18 else 26
 	playButton.TextSize = if compact then 20 else 27
@@ -393,6 +408,21 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		end
 	end)
 
+	-- Today's hot skin
+	trend = Paper.Sheet(canvas, "WhatsHot", Paper.CARD, 1)
+	Paper.Tape(trend.sheet, UDim2.fromScale(0.5, 0), -3, 70)
+	trendHeading = Paper.Label(trend.sheet, "What's hot", Paper.MARKER, 21, Paper.RED)
+	trendHeading.Position = UDim2.fromOffset(12, 14)
+	trendHeading.Size = UDim2.new(1, -20, 0, 28)
+	trendPanel = TrendPanel.Build(trend.sheet, 48, {
+		font = Paper.MARKER,
+		bodyFont = Paper.HAND,
+		ink = Paper.INK,
+		muted = Paper.MUTED,
+		good = Paper.GREEN,
+		bodySize = 19,
+	})
+
 	-- How it's going
 	note = Paper.Sheet(canvas, "NumbersNote", Paper.STICKY, 1.5)
 	Paper.Pin(note.sheet, UDim2.new(0.5, 0, 0, 13))
@@ -529,6 +559,8 @@ function StudioBoard.Render(state: State)
 	list.holder.Visible = isPublished and not layout.isCompact
 	heading.holder.Visible = isPublished
 	publish.holder.Visible = not isPublished
+	place(trend.holder, if isPublished then layout.trend else layout.publishTrend)
+	trendPanel.render(snapshot)
 
 	messageLabel.Text = state.message
 	messageLabel.TextColor3 = if state.messageIsError then Paper.RED else Paper.GREEN

@@ -125,6 +125,15 @@ function Paper.Clock(seconds: number): string
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
+-- 18720 seconds becomes 5h 12m. The last hour counts down by the second.
+function Paper.Countdown(seconds: number): string
+	if seconds <= 3600 then
+		return Paper.Clock(seconds)
+	end
+	local minutes = math.ceil(seconds / 60)
+	return `{minutes // 60}h {minutes % 60}m`
+end
+
 -- 12500 -> "$12,500"
 function Paper.Money(amount: number): string
 	local digits = string.reverse(tostring(math.floor(amount)))

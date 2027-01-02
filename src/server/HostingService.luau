@@ -9,6 +9,7 @@ local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
+local Trending = require(ReplicatedStorage.Shared.Trending)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
@@ -85,6 +86,11 @@ end
 
 local function isHyped(state: PlayerHostingState): boolean
 	return os.clock() < state.hypeEndsAt
+end
+
+-- What the game earns each tick, for both the PC's numbers and the cash paid out.
+local function getPayout(state: PlayerHostingState): number
+	return Trending.Apply(state.activePlayers * getCashPerPlayer(state), state.theme)
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -199,7 +205,7 @@ local function rebalanceCapacity(player: Player, snapshot: Types.PlotSnapshot)
 		state.queuedPlayers -= admitted
 	end
 
-	state.lastCashPerTick = state.activePlayers * getCashPerPlayer(state)
+	state.lastCashPerTick = getPayout(state)
 	broadcast(player)
 end
 
@@ -344,7 +350,7 @@ local function handleReleaseUpdate(player: Player, featureId: any): Types.Action
 	end)
 end
 
--- Skins are free and change nothing but looks.
+-- Skins are free. They change only looks, apart from the bonus for the hot one.
 local function handleSetTheme(player: Player, theme: any): Types.ActionResult
 	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
 		if not state.hasPublishedGame then
@@ -354,6 +360,7 @@ local function handleSetTheme(player: Player, theme: any): Types.ActionResult
 			return { ok = false, error = "That skin doesn't exist." }
 		end
 		state.theme = theme
+		state.lastCashPerTick = getPayout(state)
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -458,7 +465,7 @@ local function stepPlayer(player: Player, now: number)
 		state.queuedPlayers -= admitted
 	end
 
-	local payout = state.activePlayers * getCashPerPlayer(state)
+	local payout = getPayout(state)
 	state.lastCashPerTick = payout
 	if payout > 0 then
 		EconomyService.AddCash(player, payout)

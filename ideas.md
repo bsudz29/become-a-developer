@@ -18,7 +18,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Optional "Dev Sprint" micro-tasks:** While an update counts down (`UPDATE_SECONDS`), let players optionally speed it up at the desk with snappy, non-tedious micro-interactions (such as snapping 2–3 Scratch-style logic blocks like `[Touch Pad] → [+10 Coins]` or quick key bursts) instead of waiting passively.
 - [ ] **Launch events & "SHIP IT" hype moments:** Let players save up 2–3 updates or trigger a timed event (*x2 Coins Weekend*, *Obby Race*, *Boss Raid*) and hit a big **Launch Update** button with a short countdown, sparking a player rush so servers exist to survive your big launch.
 - [ ] **Multiple games (game portfolio):** Instead of **New game** replacing your current game, unlock 2–3 published game slots in the office so players can manage a catalog of games — each earning, tracking fans/themes/updates, and offering update, sequel, or sunset choices.
-- [ ] **Trending genres & themes ("What's Hot"):** Surface rotating genre + theme trends on the corkboard and office software (*"Space Obbies trending"*, *"Simulators peaking"*) so deciding what to build next is a fun creative choice rather than picking the biggest `+` button.
 
 ## UI & UX
 

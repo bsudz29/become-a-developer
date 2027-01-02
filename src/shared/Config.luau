@@ -68,6 +68,10 @@ local Config = {
 	VIRAL_DEMAND_MULTIPLIER = 2.5,
 	MAX_QUEUED_PLAYERS = 24,
 
+	-- What's hot: one skin at a time earns extra cash (placeholder numbers)
+	TREND_SECONDS = 86400, -- a new skin each day at midnight UTC
+	TREND_BONUS_PERCENT = 20,
+
 	-- Launch Hype: the reward for finishing your own obby
 	HYPE_SECONDS = 300, -- finishing again restarts this; it never stacks
 	HYPE_DEMAND_MULTIPLIER = 1.3,
