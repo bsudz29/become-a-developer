@@ -67,6 +67,7 @@ local function isValidDeviceType(value: any): boolean
 		or value == "Server"
 		or value == "Switch"
 		or value == "Outlet"
+		or value == "Rack"
 end
 
 local CABLE_MOVE_MARGIN = 0.6 -- cables this close to equipment are laid again when it moves away
@@ -257,6 +258,17 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 		end
 	end
 
+	-- A server in a rack shares the rack's power and network without cables.
+	for deviceId, device in state.devices do
+		local rackId = device.model:GetAttribute(Config.ATTR_RACK_ID)
+		if typeof(rackId) == "string" and state.devices[rackId] then
+			for _, adjacency in { powerAdj, ethAdj } do
+				table.insert(adjacency[deviceId], rackId)
+				table.insert(adjacency[rackId], deviceId)
+			end
+		end
+	end
+
 	-- Pass 1: Power BFS from every power source
 	local hasPower: { [string]: boolean } = {}
 	local powerQueue: { string } = {}
@@ -312,15 +324,17 @@ local function recomputeAndBroadcast(state: PlotWiringState)
 		local networked = hasNetwork[deviceId] == true
 		local isOnline = if device.deviceType == "Server"
 			then (powered and networked and device.bootProblem == nil)
+			elseif device.deviceType == "Rack" then powered and networked
 			elseif device.deviceType == "Computer" then powered
 			else powered
 
 		local reason: string
-		if not powered and not networked and device.deviceType == "Server" then
+		local needsNetwork = device.deviceType == "Server" or device.deviceType == "Rack"
+		if not powered and not networked and needsNetwork then
 			reason = "No Power & No Network"
 		elseif not powered then
 			reason = "No Power"
-		elseif device.deviceType == "Server" and not networked then
+		elseif needsNetwork and not networked then
 			reason = "No Network"
 		elseif device.bootProblem then
 			reason = device.bootProblem
@@ -446,6 +460,13 @@ end
 
 local function scanPlotDevicesAndPorts(state: PlotWiringState, useDefaultCables: boolean)
 	local plotModel = state.plot.model
+	-- Servers in racks have no ports in use, so the scan below would miss them.
+	for _, child in plotModel:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute(Config.ATTR_RACK_ID) then
+			registerDevice(state, child)
+		end
+	end
+
 	local prewireTargets: { { port: PortRecord, targetKey: string, locked: boolean } } = {}
 
 	for _, descendant in plotModel:GetDescendants() do
@@ -660,6 +681,27 @@ function WiringService.RegisterDevice(player: Player, model: Model)
 	end
 
 	recomputeAndBroadcast(state)
+end
+
+-- Call after a server goes into a rack or comes out. Its cables must already be disconnected.
+function WiringService.RefreshRacked(player: Player, model: Model)
+	local isRacked = model:GetAttribute(Config.ATTR_RACK_ID) ~= nil
+	for _, descendant in model:GetDescendants() do
+		if descendant:IsA("Attachment") and descendant:GetAttribute(Config.ATTR_PORT_TYPE) then
+			if isRacked then
+				CollectionService:RemoveTag(descendant, Config.PORT_TAG)
+			else
+				CollectionService:AddTag(descendant, Config.PORT_TAG)
+			end
+		end
+	end
+	local state = statesByUserId[player.UserId]
+	local deviceId = model:GetAttribute(Config.ATTR_DEVICE_ID)
+	local device = if state and typeof(deviceId) == "string" then state.devices[deviceId] else nil
+	if device then
+		table.clear(device.ports)
+		WiringService.RegisterDevice(player, model)
+	end
 end
 
 -- Updates a server when its parts or power switch change, without touching its cables.

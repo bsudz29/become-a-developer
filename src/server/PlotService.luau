@@ -99,6 +99,21 @@ local function findFreeMarker(): (string?, BasePart?)
 	return nil, nil
 end
 
+-- A building that reaches the street, like the warehouse, has an OpenFront attribute. Its lot's front fence is hidden.
+local function showFrontFence(plotId: string, isShown: boolean)
+	local town = Workspace:FindFirstChild("Town")
+	local lots = if town then town:FindFirstChild("Lots") else nil
+	local lot = if lots then lots:FindFirstChild((string.gsub(plotId, "Plot", "Lot"))) else nil
+	local fence = if lot then lot:FindFirstChild(Config.FRONT_FENCE_NAME) else nil
+	for _, part in if fence then fence:GetDescendants() else {} do
+		if part:IsA("BasePart") then
+			part.Transparency = if isShown then 0 else 1
+			part.CanCollide = isShown
+			part.CanQuery = isShown
+		end
+	end
+end
+
 local function teleportCharacterToPlot(character: Model, plot: PlotRecord)
 	local targetCFrame: CFrame
 	if plot.entranceSpawn then
@@ -135,6 +150,7 @@ local function mountPlot(player: Player, plotId: string, marker: BasePart, clone
 	}
 	plotsByUserId[player.UserId] = record
 	ownerByPlotId[plotId] = player.UserId
+	showFrontFence(plotId, clone:GetAttribute(Config.ATTR_OPEN_FRONT) ~= true)
 	-- Stays loaded while players are far away in a game.
 	clone.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	clone.Parent = getOrCreateActivePlotsFolder()
@@ -178,6 +194,7 @@ local function releasePlot(player: Player)
 	end
 
 	plotsByUserId[player.UserId] = nil
+	showFrontFence(record.plotId, true)
 	if ownerByPlotId[record.plotId] == player.UserId then
 		ownerByPlotId[record.plotId] = nil
 	end

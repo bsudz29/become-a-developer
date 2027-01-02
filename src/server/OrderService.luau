@@ -69,7 +69,7 @@ local function handleOrder(player: Player, orderId: any, cart: any): Types.Actio
 	if problem then
 		return { ok = false, error = problem }
 	end
-	local order = HardwareProducts.ReadCart(cart)
+	local order = HardwareProducts.ReadCart(cart, Buildings.GetLevel(player))
 	if not order then
 		return { ok = false, error = "That order didn't work. Try again." }
 	end

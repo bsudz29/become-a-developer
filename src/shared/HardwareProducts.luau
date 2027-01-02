@@ -3,6 +3,7 @@
 -- Everything the hardware store sells, described the same way for its shelves and for orders from the office PC.
 
 local BuildRules = require(script.Parent.BuildRules)
+local Buildings = require(script.Parent.Buildings)
 local Catalog = require(script.Parent.Catalog)
 local Config = require(script.Parent.Config)
 local GameTypes = require(script.Parent.GameTypes)
@@ -30,6 +31,7 @@ local HardwareProducts = {}
 
 -- What the office PC can order, in the order it's listed. IDs come from Catalog, PartsKits, or PartsCatalog.
 HardwareProducts.SECTIONS = {
+	{ title = "Racks", ids = { "server_rack", "rack_server" } },
 	{ title = "Servers", ids = { "starter_server", "server_chassis_basic", "server_basic" } },
 	{ title = "Power and network", ids = { "network_switch", "power_outlet" } },
 	{
@@ -48,6 +50,8 @@ local DEVICE_DETAILS: { [string]: string } = {
 	server_chassis_basic = "Empty case for a server you build yourself",
 	network_switch = "More Ethernet ports for more servers",
 	power_outlet = "More power sockets",
+	server_rack = "Holds 6 servers on one pair of cables",
+	rack_server = "Holds 40 players. Goes in a rack",
 }
 
 local function describePart(part: PartsCatalog.Part): string
@@ -99,8 +103,14 @@ function HardwareProducts.Get(id: any): Product?
 	return HardwareProducts.GetKit(id) or HardwareProducts.GetPart(id)
 end
 
+-- The building that unlocks a product the player can't order yet, or nil if they can.
+function HardwareProducts.GetLock(id: string, buildingLevel: number): string?
+	local unlockLevel = if Catalog[id] then Catalog[id].unlockLevel else nil
+	return if unlockLevel and unlockLevel > buildingLevel then string.lower(Buildings.Get(unlockLevel).name) else nil
+end
+
 -- Checks a cart of product IDs and quantities. Nil if any line is wrong, so an order is never partly filled.
-function HardwareProducts.ReadCart(cart: any): Order?
+function HardwareProducts.ReadCart(cart: any, buildingLevel: number): Order?
 	if typeof(cart) ~= "table" then
 		return nil
 	end
@@ -111,7 +121,7 @@ function HardwareProducts.ReadCart(cart: any): Order?
 			return nil
 		end
 		local device = Catalog[id]
-		if device and device.unlockRequirement then
+		if device and (device.unlockRequirement or HardwareProducts.GetLock(id, buildingLevel)) then
 			return nil
 		end
 		order.total += product.price * count

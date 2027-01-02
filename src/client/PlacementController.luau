@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 
@@ -51,6 +52,7 @@ local ghostFrontStripe: Part? = nil
 local renderConn: RBXScriptConnection? = nil
 local lastPreviewPos: Vector3? = nil
 local lastPreviewValid = false
+local lastPreviewSlot: Attachment? = nil -- the rack slot being pointed at, or nil for the floor
 
 local deliveryPrompt: ProximityPrompt? = nil
 local displayPrompts: { [Instance]: ProximityPrompt } = {}
@@ -147,7 +149,9 @@ local function openInspectModal(item: Catalog.CatalogItem)
 end
 
 local function getGhostSize(itemId: string, deviceType: Types.DeviceType): Vector3
-	if itemId == "server_chassis_basic" then
+	if deviceType == "Rack" then
+		return Vector3.new(3.5, 7.9, 3.5)
+	elseif itemId == "server_chassis_basic" or itemId == "rack_server" then
 		return Vector3.new(2.64, 0.96, 2.9) -- 4U
 	elseif deviceType == "Server" then
 		return Vector3.new(2.64, 0.48, 2.9) -- 2U
@@ -170,6 +174,7 @@ local function destroyGhost()
 	ghostFrontStripe = nil
 	lastPreviewPos = nil
 	lastPreviewValid = false
+	lastPreviewSlot = nil
 end
 
 local function clearEditHighlights()
@@ -211,7 +216,7 @@ local function refreshEditHighlights()
 		local devType = descendant:GetAttribute(Config.ATTR_DEVICE_TYPE)
 		if
 			typeof(devId) == "string"
-			and (devType == "Server" or devType == "Switch" or devType == "Outlet")
+			and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack")
 		then
 			local hl = Instance.new("Highlight")
 			hl.Name = "EditModeHighlight"
@@ -281,7 +286,7 @@ local function updateCarryUI()
 	elseif isEditMode then
 		carryBar.Visible = true
 		if carryText then
-			carryText.Text = "Tap a Server / Switch / Outlet to move it"
+			carryText.Text = "Tap the equipment you want to move"
 		end
 		if rotateButton then
 			rotateButton.Visible = false
@@ -295,6 +300,33 @@ local function updateCarryUI()
 	else
 		carryBar.Visible = false
 	end
+end
+
+-- The rack of this player's being pointed at: the rack itself, or one of the servers in it.
+local function findRackFrom(instance: Instance?, plotModel: Model): Model?
+	local current = instance
+	while current and current.Parent ~= plotModel do
+		current = current.Parent
+	end
+	if not current or not current:IsA("Model") then
+		return nil
+	end
+	return if Racks.IsRack(current) then current else Racks.Find(plotModel, current:GetAttribute(Config.ATTR_RACK_ID))
+end
+
+local function findRackNear(position: Vector3, plotModel: Model): Model?
+	local best: Model? = nil
+	local bestDistance = Config.RACK_SNAP_DISTANCE
+	for _, child in plotModel:GetChildren() do
+		if Racks.IsRack(child) then
+			local offset = (child :: Model):GetPivot().Position - position
+			local distance = Vector2.new(offset.X, offset.Z).Magnitude
+			if distance < bestDistance then
+				best, bestDistance = child :: Model, distance
+			end
+		end
+	end
+	return best
 end
 
 local function startGhostPreview(item: Types.CarriedItemSnapshot)
@@ -410,9 +442,11 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 
 		local plotModel = getOwnPlotModel()
 		local targetPos: Vector3
+		local hitInstance: Instance? = nil
+		local isTouch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 		local camera = Workspace.CurrentCamera
 
-		if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+		if isTouch then
 			targetPos = root.Position + root.CFrame.LookVector * 5
 		elseif camera then
 			local mousePos = UserInputService:GetMouseLocation()
@@ -425,6 +459,7 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 			local hit = Workspace:Raycast(ray.Origin, ray.Direction * 40, params)
 			if hit then
 				targetPos = hit.Position
+				hitInstance = hit.Instance
 			else
 				targetPos = root.Position + root.CFrame.LookVector * 5
 			end
@@ -437,12 +472,36 @@ local function startGhostPreview(item: Types.CarriedItemSnapshot)
 			and isPositionInsideOwnPlot(plotModel, targetPos)
 			and (root.Position - targetPos).Magnitude <= Config.PLACEMENT_MAX_DISTANCE
 
-		lastPreviewPos = Vector3.new(targetPos.X, floorY, targetPos.Z)
-		lastPreviewValid = valid
-
 		local yaw = math.rad((rotationSteps % 4) * 90)
 		local targetCFrame = CFrame.new(targetPos.X, floorY + currentGhost.Size.Y * 0.5, targetPos.Z)
 			* CFrame.Angles(0, yaw, 0)
+		lastPreviewPos = Vector3.new(targetPos.X, floorY, targetPos.Z)
+
+		-- Servers snap into a rack.
+		local slot: Attachment? = nil
+		local rack = if item.deviceType ~= "Server" or not plotModel then nil
+			elseif isTouch then findRackNear(targetPos, plotModel)
+			else findRackFrom(hitInstance, plotModel)
+		if rack and plotModel then
+			local moving: Model? = nil
+			for _, child in plotModel:GetChildren() do
+				if selectedMoveDeviceId and child:IsA("Model") and child:GetAttribute(Config.ATTR_DEVICE_ID) == selectedMoveDeviceId then
+					moving = child
+				end
+			end
+			slot = Racks.GetFreeSlot(plotModel, rack, if isTouch then nil else targetPos.Y, moving)
+			if slot then
+				lastPreviewPos = slot.WorldPosition
+				valid = (root.Position - slot.WorldPosition).Magnitude <= Config.PLACEMENT_MAX_DISTANCE
+				targetCFrame = slot.WorldCFrame * CFrame.new(0, currentGhost.Size.Y * 0.5, 0)
+			else
+				valid = false
+			end
+		elseif Catalog[item.itemId] and Catalog[item.itemId].rackOnly then
+			valid = false
+		end
+		lastPreviewSlot = slot
+		lastPreviewValid = valid
 		currentModel:PivotTo(targetCFrame)
 		currentGhost.Color = if valid then Config.HIGHLIGHT_COMPATIBLE_COLOR else Config.HIGHLIGHT_OCCUPIED_COLOR
 		if ghostFrontStripe then
@@ -453,14 +512,19 @@ end
 
 local function submitPlace()
 	if not lastPreviewPos or not lastPreviewValid then
-		showFeedback("Move the preview inside your plot (green) first.", true)
+		local item = if carriedItem then Catalog[carriedItem.itemId] else nil
+		showFeedback(if item and item.rackOnly then "Point at a free slot in a server rack." else "Move the preview inside your plot (green) first.", true)
 		return
 	end
+	local slot = lastPreviewSlot
+	local rack = if slot then slot:FindFirstAncestorWhichIsA("Model") else nil
+	local rackId = if rack then rack:GetAttribute(Config.ATTR_DEVICE_ID) else nil
+	local slotNumber = if slot then slot:GetAttribute(Config.ATTR_RACK_SLOT) else nil
 
 	if carriedItem then
-		local result = Remotes.Get().RequestPlaceItem:InvokeServer(lastPreviewPos, rotationSteps) :: Types.ActionResult
+		local result = Remotes.Get().RequestPlaceItem:InvokeServer(lastPreviewPos, rotationSteps, rackId, slotNumber) :: Types.ActionResult
 		if result.ok then
-			showFeedback("Placed! Wire Power & Ethernet to bring it online.", false)
+			showFeedback(if rackId then "In the rack! It shares the rack's power and network." else "Placed! Wire Power & Ethernet to bring it online.", false)
 		else
 			showFeedback(result.error or "Could not place item.", true)
 		end
@@ -470,7 +534,7 @@ local function submitPlace()
 	if isEditMode and selectedMoveDeviceId then
 		local movingId = selectedMoveDeviceId
 		local result =
-			Remotes.Get().RequestMoveDevice:InvokeServer(movingId, lastPreviewPos, rotationSteps) :: Types.ActionResult
+			Remotes.Get().RequestMoveDevice:InvokeServer(movingId, lastPreviewPos, rotationSteps, rackId, slotNumber) :: Types.ActionResult
 		if result.ok then
 			selectedMoveDeviceId = nil
 			selectedMoveDeviceType = nil
@@ -535,16 +599,17 @@ local function trySelectMovableDevice(screenPos: Vector2)
 			local devType = current:GetAttribute(Config.ATTR_DEVICE_TYPE)
 			if
 				typeof(devId) == "string"
-				and (devType == "Server" or devType == "Switch" or devType == "Outlet")
+				and (devType == "Server" or devType == "Switch" or devType == "Outlet" or devType == "Rack")
 			then
 				selectedMoveDeviceId = devId
 				selectedMoveDeviceType = devType :: Types.DeviceType
 				selectedMoveDeviceName = current.Name
+				local itemId = current:GetAttribute(Config.ATTR_ITEM_ID)
 				local _, yaw = current:GetPivot():ToEulerAnglesYXZ()
 				rotationSteps = math.floor(math.deg(yaw) / 90 + 0.5) % 4
 				startGhostPreview({
 					ownedItemId = "",
-					itemId = "",
+					itemId = if typeof(itemId) == "string" then itemId else "",
 					name = current.Name,
 					deviceType = devType :: Types.DeviceType,
 				})

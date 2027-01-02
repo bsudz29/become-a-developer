@@ -19,10 +19,11 @@ export type Building = {
 	cost: number, -- to move in
 	title: string, -- "Move into ___?"
 	reward: string,
+	fame: number, -- multiplies how many players want to join
 	goals: { Goal }, -- to finish before moving on
 }
 
--- By level, from 0. Costs and goals are placeholders until the balancing pass.
+-- By level, from 0.
 local BUILDINGS: { [number]: Building } = {
 	[0] = {
 		template = Config.STARTER_PLOT_TEMPLATE_NAME,
@@ -30,6 +31,7 @@ local BUILDINGS: { [number]: Building } = {
 		cost = 0,
 		title = "a shack",
 		reward = "",
+		fame = 1,
 		goals = {
 			{ id = "online", text = "Plug in your server", hint = "Connect it to the wall outlet, then to your PC with a network cable.", need = 1, metric = "servers" },
 			{ id = "publish", text = "Publish a game", hint = "Use your PC and pick a name.", need = 1, metric = "games" },
@@ -43,6 +45,7 @@ local BUILDINGS: { [number]: Building } = {
 		cost = 10000,
 		title = "a garage",
 		reward = "You can run a second game, and there's more room for servers.",
+		fame = 1,
 		goals = {
 			{ id = "two_games", text = "Run two games", hint = "Open My games on your PC.", need = 2, metric = "games" },
 			{ id = "players", text = "Players at once", hint = "More servers hold more players.", need = 25, metric = "players" },
@@ -55,6 +58,7 @@ local BUILDINGS: { [number]: Building } = {
 		cost = 75000,
 		title = "an office",
 		reward = "You can make Simulators, hire a team, order hardware, and run a third game.",
+		fame = 1,
 		goals = {
 			{ id = "simulator_updates", text = "Simulator updates", hint = "Start one from My games, then add to it.", need = 6, metric = "updates", gameType = "simulator" },
 			{ id = "team", text = "Hire your team", hint = "Press Team on your PC.", need = 4, metric = "team" },
@@ -67,6 +71,20 @@ local BUILDINGS: { [number]: Building } = {
 		cost = 400000,
 		title = "a loft",
 		reward = "You can make Tycoons, run a fourth game, and use twice the floor space.",
+		fame = 1,
+		goals = {
+			{ id = "tycoon_updates", text = "Tycoon updates", hint = "Start one from My games, then add to it.", need = 6, metric = "updates", gameType = "tycoon" },
+			{ id = "loft_players", text = "Players at once", hint = "Updates bring players. Servers make room.", need = 150, metric = "players" },
+			{ id = "loft_visits", text = "Total visits", hint = "These add up while people play.", need = 20000, metric = "visits" },
+		},
+	},
+	[4] = {
+		template = Config.WAREHOUSE_PLOT_TEMPLATE_NAME,
+		name = "Warehouse",
+		cost = 1500000,
+		title = "a warehouse",
+		reward = "You can order server racks, which hold 6 servers on one pair of cables, and 50% more players want to join your games.",
+		fame = 1.5,
 		goals = {},
 	},
 }
@@ -75,6 +93,7 @@ local Buildings = {
 	HIGHEST = #BUILDINGS,
 	GARAGE = 1, -- the PC gets real software here
 	OFFICE = 2, -- hiring and hardware orders start here
+	WAREHOUSE = 4, -- server racks start here
 }
 
 function Buildings.Get(level: number): Building

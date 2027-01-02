@@ -13,7 +13,7 @@ local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-export type Placement = { x: number, z: number, yaw: number }
+export type Placement = { x: number, z: number, yaw: number, rackId: string?, rackSlot: number? } -- the last two only in a rack
 -- Carried: in hand or waiting to be carried. Delivery: ordered hardware still in its box. Crate/Shelf: loose parts. Installed: inside a machine's slot.
 export type ItemLocation = "Carried" | "Delivery" | "Placed" | "Crate" | "Shelf" | "Installed"
 export type Item = {
@@ -100,7 +100,12 @@ local function readPlacement(raw: any): Placement?
 	then
 		return nil
 	end
-	return { x = raw.x, z = raw.z, yaw = raw.yaw }
+	local placement: Placement = { x = raw.x, z = raw.z, yaw = raw.yaw }
+	if isId(raw.rackId) and isInteger(raw.rackSlot, 1) then
+		placement.rackId = raw.rackId
+		placement.rackSlot = raw.rackSlot
+	end
+	return placement
 end
 
 local function readPort(raw: any): Types.PortRef?

@@ -1,12 +1,13 @@
 --!strict
 
+local Buildings = require(script.Parent.Buildings)
 local PartsCatalog = require(script.Parent.PartsCatalog)
 local Types = require(script.Parent.Types)
 
 export type CatalogItem = {
 	id: string,
 	name: string,
-	category: "Server" | "Networking" | "Power",
+	category: "Server" | "Networking" | "Power" | "Rack",
 	deviceType: Types.DeviceType,
 	templateName: string,
 	price: number,
@@ -14,6 +15,8 @@ export type CatalogItem = {
 	compatibility: string,
 	slotCapacity: number?,
 	unlockRequirement: string?,
+	unlockLevel: number?, -- the building level that can order it; missing means any
+	rackOnly: boolean?, -- goes in a rack, never on the floor
 }
 
 local Catalog: { [string]: CatalogItem } = {
@@ -65,6 +68,31 @@ local Catalog: { [string]: CatalogItem } = {
 		compatibility = "Connects Power cables to any equipment inside your plot.",
 		slotCapacity = 0,
 		unlockRequirement = nil,
+	},
+	server_rack = {
+		id = "server_rack",
+		name = "Server Rack",
+		category = "Rack",
+		deviceType = "Rack",
+		templateName = "ServerRack",
+		price = 5000,
+		benefit = "Holds 6 servers on one power cable and one network cable.",
+		compatibility = "Any server fits. Racks can be chained together.",
+		slotCapacity = 0,
+		unlockLevel = Buildings.WAREHOUSE,
+	},
+	rack_server = {
+		id = "rack_server",
+		name = "Rack Server",
+		category = "Server",
+		deviceType = "Server",
+		templateName = "RackServer",
+		price = 12000,
+		benefit = "Holds 40 players. Ready to run as soon as it's in a rack.",
+		compatibility = "Goes in a Server Rack.",
+		slotCapacity = 40,
+		unlockLevel = Buildings.WAREHOUSE,
+		rackOnly = true,
 	},
 }
 

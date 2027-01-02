@@ -6,7 +6,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **Ten buildings, stage 3:** Warehouse, glass office, production studio, high-rise, and downtown tower, each with its new feature.
+- [ ] **Ten buildings, stage 3:** The warehouse is built. Next: glass office, production studio, high-rise, and downtown tower, each with its new feature.
 - [ ] **Ten buildings, stage 4:** Campus buildings and skyscraper floors.
 - [ ] **Building organization:** Get servers off the floor. Add shelves and racks that servers and other equipment snap onto, starting in the shack, plus tidy spots for cables and spare parts. Do this after buildings 5 to 9, using the warehouse racks' placement system.
 - [ ] **Final price tuning:** After all ten buildings are in, tune them together using how long real players take.

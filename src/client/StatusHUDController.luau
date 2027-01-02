@@ -586,6 +586,7 @@ local function updateDeviceIndicator(model: Model)
 		return
 	end
 
+	gui.Enabled = model:GetAttribute(Config.ATTR_RACK_ID) == nil -- a rack's label speaks for its servers
 	local hasPower = model:GetAttribute(Config.ATTR_HAS_POWER) == true
 	local hasNetwork = model:GetAttribute(Config.ATTR_HAS_NETWORK) == true
 	local isOnline = model:GetAttribute(Config.ATTR_IS_ONLINE) == true
@@ -621,7 +622,7 @@ local function attachDeviceIndicator(model: Model)
 	end
 
 	local deviceType = model:GetAttribute(Config.ATTR_DEVICE_TYPE)
-	if deviceType ~= "Computer" and deviceType ~= "Server" and deviceType ~= "Switch" then
+	if deviceType ~= "Computer" and deviceType ~= "Server" and deviceType ~= "Switch" and deviceType ~= "Rack" then
 		return
 	end
 	if model:GetAttribute(Config.ATTR_OWNER_USER_ID) ~= localPlayer.UserId then
@@ -636,7 +637,7 @@ local function attachDeviceIndicator(model: Model)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "DeviceStatusBillboard"
 	gui.Size = UDim2.fromOffset(130, 44)
-	gui.StudsOffset = Vector3.new(0, 3.2, 0)
+	gui.StudsOffset = Vector3.new(0, if deviceType == "Rack" then 5.4 else 3.2, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = Config.STATUS_INDICATOR_MAX_DISTANCE
 	gui.Adornee = adornee
@@ -685,7 +686,7 @@ local function attachDeviceIndicator(model: Model)
 
 	local conns: { RBXScriptConnection } = {}
 	for _, attrName in
-		{ Config.ATTR_HAS_POWER, Config.ATTR_HAS_NETWORK, Config.ATTR_IS_ONLINE, Config.ATTR_STATUS_REASON }
+		{ Config.ATTR_HAS_POWER, Config.ATTR_HAS_NETWORK, Config.ATTR_IS_ONLINE, Config.ATTR_STATUS_REASON, Config.ATTR_RACK_ID }
 	do
 		table.insert(
 			conns,

@@ -1,7 +1,7 @@
 --!strict
 
 -- Boxes shown on a player while they carry hardware or parts. The models are Studio-built, in
--- ServerStorage.CarryBoxes: Server, Switch, Outlet, and Parts. Each has its pivot at the bottom centre, front at -Z.
+-- ServerStorage.CarryBoxes: Server, Switch, Outlet, Rack, and Parts. Each has its pivot at the bottom centre, front at -Z.
 
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -9,17 +9,18 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local CarryBoxes = {}
 
-export type BoxKind = "Server" | "Switch" | "Outlet" | "Parts"
+export type BoxKind = "Server" | "Switch" | "Outlet" | "Rack" | "Parts"
 
 local FALLBACK_SIZES: { [BoxKind]: Vector3 } = {
 	Server = Vector3.new(2.7, 1.05, 2.9),
 	Switch = Vector3.new(2.3, 0.75, 1.5),
 	Outlet = Vector3.new(2.05, 0.55, 0.95),
+	Rack = Vector3.new(3.5, 1.35, 3.75),
 	Parts = Vector3.new(1.8, 1.25, 1.05),
 }
 
 function CarryBoxes.GetKind(deviceType: string): BoxKind
-	return if deviceType == "Server" then "Server" elseif deviceType == "Switch" then "Switch" else "Outlet"
+	return if deviceType == "Server" or deviceType == "Switch" or deviceType == "Rack" then deviceType else "Outlet"
 end
 
 local function buildPlainBox(kind: BoxKind): Model

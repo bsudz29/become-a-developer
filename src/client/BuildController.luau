@@ -15,6 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local PartsCatalog = require(ReplicatedStorage.Shared.PartsCatalog)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Paper = require(script.Parent.Paper)
 
@@ -469,6 +470,23 @@ refresh = function()
 	end
 end
 
+-- The rack a server is in, and the other servers in it. They turn invisible while building, to leave a clear view.
+local function getRackAround(model: Model): { Instance }
+	local plot = model.Parent
+	local rackId = model:GetAttribute(Config.ATTR_RACK_ID)
+	local rack = if plot and plot:IsA("Model") then Racks.Find(plot, rackId) else nil
+	if not rack then
+		return {}
+	end
+	local around: { Instance } = { rack }
+	for _, other in Racks.GetContents(plot :: Model, rackId :: string) do
+		if other ~= model then
+			table.insert(around, other)
+		end
+	end
+	return around
+end
+
 local function getLeanInView(model: Model): CFrame
 	local case = getCase(model)
 	local view = case:FindFirstChild("LeanInView", true)
@@ -480,7 +498,8 @@ local function getLeanInView(model: Model): CFrame
 	local wanted = view.WorldCFrame
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	local ignored: { Instance } = { model }
+	local ignored = getRackAround(model)
+	table.insert(ignored, model)
 	if localPlayer.Character then
 		table.insert(ignored, localPlayer.Character)
 	end
@@ -526,6 +545,14 @@ local function open(machineId: string, model: Model)
 	light.Parent = lamp
 	lamp.Parent = Workspace
 	workLight = lamp
+	for _, instance in getRackAround(model) do
+		for _, descendant in instance:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				hiddenParts[descendant] = descendant.LocalTransparencyModifier
+				descendant.LocalTransparencyModifier = 1
+			end
+		end
+	end
 	RunService:BindToRenderStep(CAMERA_BINDING, Enum.RenderPriority.Last.Value, function()
 		local character = localPlayer.Character
 		local root = if character then character:FindFirstChild("HumanoidRootPart") else nil

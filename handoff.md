@@ -24,7 +24,8 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 ## Builder To-Do
 
 - [ ] **Look at the four team desks:** They are new in `OfficePlot`, along the left wall as you walk in, and `PlacementBounds` is narrower to make room. Restyle them freely, but keep each `TeamDesk` tag, its `RoleId`, and the parts named `Seat` and `Screen`. [Notes](references/how-it-works.md#hire-dev-roles)
-- [ ] **Look at the garage and the loft:** `GaragePlot` and `StudioPlot` are new in `ServerStorage`. Restyle the `Garage` and `Loft` models freely, but keep the tags, attributes, and equipment. [Notes](references/how-it-works.md#ten-buildings)
+- [ ] **Look at the garage, loft, and warehouse:** `GaragePlot`, `StudioPlot`, and `WarehousePlot` are new in `ServerStorage`. Restyle the `Garage`, `Loft`, and `Warehouse` models freely, but keep the tags, attributes, and equipment. [Notes](references/how-it-works.md#ten-buildings)
+- [ ] **Look at the bigger town lots:** All eight are 104 x 92 studs now, and the road and island run farther west. Keep each lot's `FrontFence` model and the `PlotSpawns` markers. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Look at the campus island and skyscraper:** `CampusIsland` is new in `Workspace`, and `CampusTower` in `ServerStorage`. Restyle them freely, but keep `CampusLots`, the tower's name signs, and the `Floor` numbers on its windows. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Look at the Play Now signs:** They work now, as a wooden sign outside the fence by each path. To move one, tag a part `KioskSpot` in the studio template. If you want to model a nicer sign, agree on the board size with the Coder first. [Notes](references/how-it-works.md#neighbor-play-kiosks)
 - [ ] **Look at the wall frames and plaques:** New in `StarterPlot` and `OfficePlot`, in a model named `WallDisplays` on the back wall. Move or restyle them freely, but keep the tags and attributes. [Notes](references/how-it-works.md#wall-covers-and-plaques)
@@ -42,6 +43,6 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 - The Builder never edits scripts in Studio, because Rojo overwrites them.
 - The main game loop comes first. Prices are placeholders until balancing.
 - Nothing tedious: fitting a part is one click, and parts never break. Bugs and ratings are on hold.
-- Servers have no GPUs. Server racks start at the office.
+- Servers have no GPUs. Server racks start at the warehouse.
 - Studio builds are edited in Studio, with no build scripts in this repo.
 - Ask before uploading a new kind of model, because uploads are permanent.

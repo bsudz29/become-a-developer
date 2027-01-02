@@ -11,6 +11,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CarryBoxes = require(script.Parent.CarryBoxes)
 local EconomyService = require(script.Parent.EconomyService)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
 local WiringService = require(script.Parent.WiringService)
@@ -181,6 +182,30 @@ local function placeOnFloor(plot: PlotService.PlotRecord, model: Model, worldPos
 	model:PivotTo(CFrame.new(worldPosition.X, plot.marker.Position.Y + pivotToBottom, worldPosition.Z) * CFrame.Angles(0, yaw, 0))
 end
 
+-- Stands a server in a slot. Its front faces the way the rack's does.
+local function placeInRack(rack: Model, slot: Attachment, model: Model)
+	local boxCFrame, boxSize = model:GetBoundingBox()
+	local pivotToBottom = model:GetPivot().Position.Y - (boxCFrame.Position.Y - boxSize.Y * 0.5)
+	model:PivotTo(slot.WorldCFrame * CFrame.new(0, pivotToBottom, 0))
+	model:SetAttribute(Config.ATTR_RACK_ID, rack:GetAttribute(Config.ATTR_DEVICE_ID))
+	model:SetAttribute(Config.ATTR_RACK_SLOT, slot:GetAttribute(Config.ATTR_RACK_SLOT))
+end
+
+-- The slot with that number, or nil if it isn't there or something else is in it.
+local function findSlot(plot: PlotService.PlotRecord, rack: Model, number: any, moving: Model?): Attachment?
+	for _, model in Racks.GetContents(plot.model, rack:GetAttribute(Config.ATTR_DEVICE_ID) :: string) do
+		if model ~= moving and model:GetAttribute(Config.ATTR_RACK_SLOT) == number then
+			return nil
+		end
+	end
+	for _, slot in Racks.GetSlots(rack) do
+		if slot:GetAttribute(Config.ATTR_RACK_SLOT) == number then
+			return slot
+		end
+	end
+	return nil
+end
+
 local function getYaw(rotationSteps: any): number
 	local steps = if typeof(rotationSteps) == "number" and math.abs(rotationSteps) < math.huge
 		then math.floor(rotationSteps) % 4
@@ -197,6 +222,7 @@ local function makePlacedModel(
 ): Model
 	local model = cloneDeviceTemplate(catalogItem)
 	placeOnFloor(plot, model, position, yaw)
+	model:SetAttribute(Config.ATTR_ITEM_ID, catalogItem.id)
 	model:SetAttribute(Config.ATTR_DEVICE_ID, owned.ownedItemId)
 	model:SetAttribute(Config.ATTR_DEVICE_TYPE, catalogItem.deviceType)
 	model:SetAttribute(Config.ATTR_OWNER_USER_ID, plot.ownerUserId)
@@ -207,6 +233,36 @@ local function makePlacedModel(
 	model.Parent = plot.model
 	owned.model = model
 	return model
+end
+
+-- Puts an owned server into a rack that is already standing. The caller registers it for wiring.
+local function makeRackedModel(plot: PlotService.PlotRecord, player: Player, owned: OwnedItem, rack: Model, slot: Attachment): Model
+	local model = makePlacedModel(plot, owned, Catalog[owned.itemId], slot.WorldPosition, 0)
+	placeInRack(rack, slot, model)
+	WiringService.RefreshRacked(player, model)
+	owned.location = "Placed"
+	owned.unavailablePlacement = nil
+	return model
+end
+
+-- Servers stay in a rack while it's boxed up, so they come back with it.
+local function fillRack(player: Player, plot: PlotService.PlotRecord, rack: Model)
+	local rackId = rack:GetAttribute(Config.ATTR_DEVICE_ID)
+	for _, owned in ownedItemsByUserId[player.UserId] or {} do
+		local placement = owned.unavailablePlacement
+		if not owned.model and placement and placement.rackId == rackId and Catalog[owned.itemId] then
+			local slot = findSlot(plot, rack, placement.rackSlot)
+			if slot then
+				WiringService.RegisterDevice(player, makeRackedModel(plot, player, owned, rack, slot))
+				for _, callback in devicePlacedCallbacks do
+					callback(player, owned)
+				end
+			else
+				owned.unavailablePlacement = nil
+				owned.location = "Delivery"
+			end
+		end
+	end
 end
 
 local function carryNextItem(player: Player)
@@ -281,7 +337,26 @@ local function handlePurchaseRequest(player: Player, itemId: any): Types.ActionR
 	return result
 end
 
-local function handlePlaceRequest(player: Player, targetPosition: any, rotationSteps: any): Types.ActionResult
+-- Reads the rack and slot a request names. All nil means the floor.
+local function readRackTarget(
+	plot: PlotService.PlotRecord,
+	rackId: any,
+	slotNumber: any,
+	deviceType: any,
+	moving: Model?
+): (Model?, Attachment?, string?)
+	if rackId == nil then
+		return nil, nil, nil
+	end
+	local rack = Racks.Find(plot.model, rackId)
+	if not rack or deviceType ~= "Server" then
+		return nil, nil, "Only servers go in a rack."
+	end
+	local slot = findSlot(plot, rack, slotNumber, moving)
+	return rack, slot, if slot then nil else "That slot is taken."
+end
+
+local function handlePlaceRequest(player: Player, targetPosition: any, rotationSteps: any, rackId: any, slotNumber: any): Types.ActionResult
 	local carried = carriedItemByUserId[player.UserId]
 	if not carried or carried.model then
 		return { ok = false, error = "You aren't carrying any hardware." }
@@ -314,9 +389,21 @@ local function handlePlaceRequest(player: Player, targetPosition: any, rotationS
 		return { ok = false, error = "Place hardware inside your own plot." }
 	end
 
-	local placedModel = makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
+	local rack, slot, problem = readRackTarget(plot, rackId, slotNumber, catalogItem.deviceType)
+	if problem then
+		return { ok = false, error = problem }
+	elseif catalogItem.rackOnly and not rack then
+		return { ok = false, error = "This server goes in a rack." }
+	end
+
+	local placedModel = if rack and slot
+		then makeRackedModel(plot, player, carried, rack, slot)
+		else makePlacedModel(plot, carried, catalogItem, targetPosition, getYaw(rotationSteps))
 	carried.location = "Placed"
 	WiringService.RegisterDevice(player, placedModel)
+	if Racks.IsRack(placedModel) then
+		fillRack(player, plot, placedModel)
+	end
 	WiringService.RefreshCables(player)
 	for _, callback in devicePlacedCallbacks do
 		callback(player, carried)
@@ -329,6 +416,7 @@ local MOVABLE_DEVICE_TYPES: { [string]: boolean } = {
 	Server = true,
 	Switch = true,
 	Outlet = true,
+	Rack = true,
 }
 
 local function isWallMounted(model: Model, plotModel: Model): boolean
@@ -366,7 +454,9 @@ local function handleMoveDeviceRequest(
 	player: Player,
 	deviceId: any,
 	targetPosition: any,
-	rotationSteps: any
+	rotationSteps: any,
+	rackId: any,
+	slotNumber: any
 ): Types.ActionResult
 	if typeof(deviceId) ~= "string" or deviceId == "" then
 		return { ok = false, error = "Invalid device." }
@@ -398,13 +488,40 @@ local function handleMoveDeviceRequest(
 		return { ok = false, error = "Move hardware inside your own plot bounds." }
 	end
 
+	local rack, slot, problem = readRackTarget(plot, rackId, slotNumber, deviceModel:GetAttribute(Config.ATTR_DEVICE_TYPE), deviceModel)
+	local item = Catalog[deviceModel:GetAttribute(Config.ATTR_ITEM_ID) :: any]
+	if problem then
+		return { ok = false, error = problem }
+	elseif item and item.rackOnly and not rack then
+		return { ok = false, error = "This server goes in a rack." }
+	end
+
 	-- The player reconnects cables after moving the device.
 	local disconnected = WiringService.DisconnectDeviceCables(player, deviceId)
 	local oldFrame, oldSize = deviceModel:GetBoundingBox()
-	placeOnFloor(plot, deviceModel, targetPosition, getYaw(rotationSteps))
+	local wasRacked = deviceModel:GetAttribute(Config.ATTR_RACK_ID) ~= nil
+	if rack and slot then
+		placeInRack(rack, slot, deviceModel)
+	else
+		deviceModel:SetAttribute(Config.ATTR_RACK_ID, nil)
+		deviceModel:SetAttribute(Config.ATTR_RACK_SLOT, nil)
+		placeOnFloor(plot, deviceModel, targetPosition, getYaw(rotationSteps))
+	end
+	if rack or wasRacked then
+		WiringService.RefreshRacked(player, deviceModel)
+	end
+	if Racks.IsRack(deviceModel) then
+		for _, server in Racks.GetContents(plot.model, deviceId) do
+			for _, each in Racks.GetSlots(deviceModel) do
+				if each:GetAttribute(Config.ATTR_RACK_SLOT) == server:GetAttribute(Config.ATTR_RACK_SLOT) then
+					placeInRack(deviceModel, each, server)
+				end
+			end
+		end
+	end
 	WiringService.RefreshCables(player, oldFrame, oldSize)
 
-	if disconnected > 0 then
+	if disconnected > 0 and not rack then
 		return { ok = true, error = `Disconnected {disconnected} cable(s). Reconnect to bring it online.` }
 	end
 	return { ok = true }
@@ -420,14 +537,20 @@ end
 local function savePlacement(plot: PlotService.PlotRecord, model: Model): SaveData.Placement
 	local relative = plot.marker.CFrame:ToObjectSpace(model:GetPivot())
 	local _, yaw = relative:ToOrientation()
-	return { x = relative.X, z = relative.Z, yaw = yaw }
+	return {
+		x = relative.X,
+		z = relative.Z,
+		yaw = yaw,
+		rackId = model:GetAttribute(Config.ATTR_RACK_ID) :: any,
+		rackSlot = model:GetAttribute(Config.ATTR_RACK_SLOT) :: any,
+	}
 end
 
 function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, profile: SaveData.Profile)
 	for deviceId, placement in profile.layout do
 		local model = findOwnedMovableDevice(plot, deviceId)
 		local position, yaw = resolvePlacement(plot, placement)
-		if model and position then
+		if model and position and not placement.rackId then
 			placeOnFloor(plot, model, position, yaw)
 		end
 	end
@@ -447,7 +570,9 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 		local catalogItem = Catalog[savedItem.itemId]
 		local placement = savedItem.placement
 		if placement then
-			if catalogItem then
+			if catalogItem and placement.rackId then
+				owned.unavailablePlacement = placement -- goes in below, once every rack is standing
+			elseif catalogItem then
 				local position, yaw = resolvePlacement(plot, placement)
 				if position then
 					makePlacedModel(plot, owned, catalogItem, position, yaw)
@@ -458,6 +583,36 @@ function StoreService.StartPlayer(player: Player, plot: PlotService.PlotRecord, 
 			else
 				owned.unavailablePlacement = placement
 			end
+		end
+	end
+
+	local rackIds: { [string]: boolean } = {}
+	for _, owned in ownedList do
+		local catalogItem = Catalog[owned.itemId]
+		if catalogItem and catalogItem.deviceType == "Rack" then
+			rackIds[owned.ownedItemId] = true
+		end
+	end
+	for _, owned in ownedList do
+		local placement = owned.unavailablePlacement
+		if placement and placement.rackId and Catalog[owned.itemId] then
+			local rack = Racks.Find(plot.model, placement.rackId)
+			local slot = if rack then findSlot(plot, rack, placement.rackSlot) else nil
+			if rack and slot then
+				makeRackedModel(plot, player, owned, rack, slot)
+			elseif rack or not rackIds[placement.rackId] then
+				owned.unavailablePlacement = nil
+				owned.location = "Delivery"
+			end
+		end
+	end
+	for deviceId, placement in profile.layout do
+		local model = if placement.rackId then findOwnedMovableDevice(plot, deviceId) else nil
+		local rack = if model then Racks.Find(plot.model, placement.rackId) else nil
+		local slot = if rack then findSlot(plot, rack, placement.rackSlot) else nil
+		if model and rack and slot then
+			placeInRack(rack, slot, model)
+			WiringService.RefreshRacked(player, model)
 		end
 	end
 
@@ -543,9 +698,15 @@ end
 -- Call after the old building, and every model in it, is gone.
 function StoreService.BoxUp(player: Player)
 	for _, owned in ownedItemsByUserId[player.UserId] or {} do
-		if owned.model then
+		local model = owned.model
+		if model then
+			local rackId = model:GetAttribute(Config.ATTR_RACK_ID) :: any
 			owned.model = nil
-			owned.location = "Delivery"
+			if rackId then
+				owned.unavailablePlacement = { x = 0, z = 0, yaw = 0, rackId = rackId, rackSlot = model:GetAttribute(Config.ATTR_RACK_SLOT) :: any }
+			else
+				owned.location = "Delivery"
+			end
 		end
 	end
 end

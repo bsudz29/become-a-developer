@@ -214,7 +214,7 @@ All numbers are placeholders.
 
 ## Ten Buildings
 
-**Plan, approved by the user.** Costs for buildings 5 to 10 are placeholders, and need raising to match the balancing pass. Stage 1 is built: the shack, garage, office, and loft, with goals and moves that reset nothing.
+**Plan, approved by the user.** Buildings 1 to 5 are built. Costs for 6 to 10 are placeholders, and need raising to match the balancing pass.
 
 | # | Building | What's new there | Cost |
 | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ All numbers are placeholders.
 | 2 | Garage | Second game | $10,000 |
 | 3 | Office | Simulator, team, third game | $75,000 |
 | 4 | Loft | Tycoon, fourth game | $400,000 |
-| 5 | Warehouse | Server racks | $500,000 |
+| 5 | Warehouse | Server racks, 50% more players want to join | $1.5 million |
 | 6 | Glass office | Horror, bigger team | $1.5 million |
 | 7 | Production studio | Motion capture stage, fifth game | $5 million |
 | 8 | High-rise | FPS | $15 million |
@@ -231,9 +231,17 @@ All numbers are placeholders.
 
 - **Moving up (built):** Finish the building's goals, then pay the cost. Games, team, cash, and hardware come along. Placed hardware arrives as a delivery, and a hand-built server keeps its parts inside its box. Cables don't come along, so the server needs plugging in again.
 - **Where things are:** `Buildings.luau` lists every building's template, cost, wording, and goals. `GoalService.luau` measures goals and keeps the best each has reached, as `Goal_` attributes on the player. `GoalPanel.luau` is the checklist, and its hints are the starter guide. Small screens show only the next goal.
-- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft. The PC gets its software at the garage. Team and hardware orders start at the office.
+- **Levels:** `BuildingLevel` is 0 for the shack, 1 garage, 2 office, 3 loft, 4 warehouse. The PC gets its software at the garage. Team and hardware orders start at the office.
 - **Saving:** Save version 9. Older saves move from rebirth levels to buildings when they load, so office owners stay in the office. Servers still running older code can't load it, so restart all servers when publishing.
 - **Garage template:** `GaragePlot` has the `OfficePlot` contract and prewires, two `CoverDisplay` frames, and its own `DeliverySpot`. The building itself is the `Garage` model, which can be restyled freely.
+- **Town lots (built):** All eight lots are 104 x 92 studs, so every building up to the downtown tower fits on the plot a player starts with. The town island and main road run farther west for them. Small buildings stand near the street with a yard behind. The marker is 51 studs from the middle of the road, so a deep building sits farther back from its own pivot, as `WarehousePlot` does.
+- **Front fence:** Each lot's `FrontFence` model is hidden while its building has the `OpenFront` attribute. `MiniatureOffset` on a template moves the floating game above a taller roof.
+- **Warehouse template:** `WarehousePlot` has the `StudioPlot` contract: tags, prewires, four `CoverDisplay` frames, and a `DeliverySpot`. The building itself is the `Warehouse` model, which can be restyled freely.
+- **Server racks (built):** The `server_rack` ($5,000) holds 6 servers of any kind. The `rack_server` ($12,000) holds 40 players and only goes in a rack. Both are ordered on the PC from the warehouse on, which `unlockLevel` in `Catalog.luau` sets.
+  - **Using one:** Point at a rack while carrying a server, or moving one in Edit Layout, and it snaps to the nearest free slot. On touch, stand near the rack. Moving a rack takes its servers along.
+  - **Cables:** A rack needs one power and one network cable, and its servers share them. The second socket of each kind leads to the next rack.
+  - **Code:** `Racks.luau` finds racks and free slots. A server in a rack has `RackId` and `RackSlot` attributes, and its saved placement has the same two. `WiringService` links it to the rack. Shelves for earlier buildings can use the same system.
+  - **Model:** `HardwareTemplates.ServerRack` faces `-Z`, with a `RackSlot` attachment where the bottom of each server goes. Cables run from its roof down the back, through the `CableGuide` points.
 - **Campus:** Skyscraper (floors light up as they're bought), server hall, power and cooling plant, game studios, motion capture stage, esports arena, visitor center, and a park. It goes in a new district outside town with eight large lots. Far-away campuses show as simple versions.
 - **Skyscraper look:** Based on the user's five photos of 270 Park Avenue in New York. Keep the shapes, but use the player's studio name, and no real company's name, logo, or flag.
   - **Base:** The tower sits on dark bronze columns that fan out from a few points at street level, with rounded inner corners. Between them are big triangles: dark dimpled metal at the top, sloped glass below.
@@ -257,6 +265,8 @@ All numbers are placeholders.
 | Quick | 10 min | 13 min | 14 min | 11 min |
 | Average | 16 min | 14 min | 22 min | 24 min |
 | Relaxed | 25 min | 13 min | 31 min | 51 min |
+
+In the loft, meeting the goals and saving for the warehouse takes about 18, 25, and 37 minutes.
 
 - **Before:** An average player spent 3 minutes in the garage, then 51 in the office buying 17 identical servers.
 - **Demand:** GPUs bring +2, +5, and +9 players to each game, down from +4, +12, and +26. They multiplied with every game, so they made all other upgrades pointless.

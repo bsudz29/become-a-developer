@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Config = require(ReplicatedStorage.Shared.Config)
 local HardwareProducts = require(ReplicatedStorage.Shared.HardwareProducts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -31,7 +32,7 @@ export type Window = {
 	close: () -> (),
 	render: (snapshot: Types.HostingSnapshot?, busy: boolean) -> (),
 }
-type Row = { product: HardwareProducts.Product, count: TextLabel, less: TextButton, more: TextButton }
+type Row = { product: HardwareProducts.Product, detail: TextLabel, count: TextLabel, less: TextButton, more: TextButton }
 
 local SIZE = Vector2.new(772, 362)
 local TOP = 50
@@ -163,7 +164,9 @@ function OrdersWindow.Build(parent: GuiObject, style: Style, placeOrder: (cart: 
 			row.count.Text = tostring(count)
 			row.count.TextColor3 = if count > 0 then style.ink else style.muted
 			setEnabled(row.less, count > 0 and not isOrdering, style.plain, style.off)
-			setEnabled(row.more, count < Config.MAX_PARTS_PER_LINE and not isOrdering, style.plain, style.off)
+			local lock = HardwareProducts.GetLock(row.product.id, Buildings.GetLevel(Players.LocalPlayer))
+			row.detail.Text = if lock then `Unlocks with the {lock}` else row.product.detail
+			setEnabled(row.more, not lock and count < Config.MAX_PARTS_PER_LINE and not isOrdering, style.plain, style.off)
 		end
 		local isEmpty = total == 0
 		local isShort = total > snapshot.cash
@@ -251,6 +254,7 @@ function OrdersWindow.Build(parent: GuiObject, style: Style, placeOrder: (cart: 
 		count.TextXAlignment = Enum.TextXAlignment.Center
 		table.insert(rows, {
 			product = product,
+			detail = detail,
 			count = count,
 			less = addButton("Less", "-", -74, -1),
 			more = addButton("More", "+", -2, 1),
@@ -274,7 +278,7 @@ function OrdersWindow.Build(parent: GuiObject, style: Style, placeOrder: (cart: 
 	end
 
 	orderButton.Activated:Connect(function()
-		local sent = HardwareProducts.ReadCart(cart)
+		local sent = HardwareProducts.ReadCart(cart, Buildings.GetLevel(Players.LocalPlayer))
 		if not orderButton.Active or not sent then
 			return
 		end

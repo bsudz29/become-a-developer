@@ -810,7 +810,7 @@ local function handleFinishPlaytest(player: Player): Types.PlaytestResult
 end
 
 -- Moves the number of players who want one game toward its demand. They still need slots; see shareServers.
-local function stepDemand(state: GameState, studioDemand: number, now: number)
+local function stepDemand(state: GameState, studioDemand: number, fame: number, now: number)
 	local updateBonus = GameTypes.GetBonuses(state.picks)
 	local toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
@@ -829,7 +829,7 @@ local function stepDemand(state: GameState, studioDemand: number, now: number)
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
 		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + studioDemand
 	local targetDemand = math.round(
-		math.max(1, baseDemand)
+		math.max(1, baseDemand) * fame
 			* (if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1)
 			* (if isHyped(state) then Config.HYPE_DEMAND_MULTIPLIER else 1)
 			* (if isRush then Config.RUSH_DEMAND_MULTIPLIER else 1)
@@ -860,8 +860,9 @@ local function stepPlayer(player: Player, now: number)
 		return
 	end
 	local studioDemand = BuildService.GetPcStats(player).demand + Team.GetDemand(TeamService.Get(player))
+	local fame = Buildings.Get(Buildings.GetLevel(player)).fame
 	for _, state in studio.games do
-		stepDemand(state, studioDemand, now)
+		stepDemand(state, studioDemand, fame, now)
 	end
 	shareServers(player, studio)
 	local payout = 0

@@ -53,8 +53,10 @@ local function check(plot: Model, parent: Folder): boolean
 	if not shown then
 		return false
 	end
+	local offset = plot:GetAttribute(Config.ATTR_MINIATURE_OFFSET)
+	local frame = plot:GetPivot() * CFrame.new(if typeof(offset) == "Vector3" then offset else Vector3.zero)
 	entries[plot] = {
-		miniature = GameMiniature.New(parent, plot:GetPivot(), shown),
+		miniature = GameMiniature.New(parent, frame, shown),
 		text = text,
 		ownerUserId = ownerUserId,
 		waited = FRAME_SECONDS, -- people appear on the first frame
