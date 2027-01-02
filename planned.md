@@ -6,7 +6,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## Core Loop
 
-- [ ] **Ten buildings, stage 2:** The skyscraper's outside is built, as `CampusTower` in `ServerStorage`. Next is the campus district: a second island across a bridge, with eight large lots. [Look, from the user's photos](references/how-it-works.md#ten-buildings)
 - [ ] **Ten buildings, stage 3:** Warehouse, glass office, production studio, high-rise, and downtown tower, each with its new feature.
 - [ ] **Ten buildings, stage 4:** Campus buildings and skyscraper floors.
 - [ ] **Final price tuning:** After all ten buildings are in, tune them together using how long real players take.

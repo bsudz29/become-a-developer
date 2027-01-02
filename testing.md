@@ -6,6 +6,7 @@ Implemented features waiting on playtests, edge-case checks, or tuning before mo
 
 ## Systems & Mechanics
 
+- [ ] **Ten buildings, stage 2:** The campus island, its bridge, eight lots, and the skyscraper's outside. The lots stay empty until players can own a campus. Checked in Studio: walking over the bridge and into the lobby, and all eight towers at once. Still to check by hand: how it runs on a real phone, and how the island feels to walk around while empty. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Balancing pass:** New prices, goals, and building costs for the first four buildings. Simulated only, so time a real player from an empty save: about 16 minutes in the shack, 14 in the garage, and 22 in the office. [Numbers](references/how-it-works.md#balancing)
 - [ ] **Ten buildings, stage 1:** A checklist shows each building's goals and what moving costs. Nothing resets on a move, and a garage sits between the shack and the office. Checked in Studio: shack to garage to office, old saves, boxed servers keeping their parts, goals saving, small screens, and a visitor during a move. Still to check by hand: whether the goals feel fair, rejoining a live server, and a real phone. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Starter wiring onboarding:** The shack's checklist is the guide: plug in, publish, upgrade the PC, then add updates, with a hint for the next step. Watch a new player try it. Next step if they get stuck: highlight the cables and sockets
