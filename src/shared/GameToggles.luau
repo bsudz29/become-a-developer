@@ -58,6 +58,22 @@ local TOGGLES: { Toggle } = {
 		players = -3,
 		cash = 2,
 	},
+	{
+		id = "glowing_keys",
+		gameType = "horror",
+		name = "Glowing Keys",
+		summary = "A beam of light shows where each key is.",
+		players = 6,
+		cash = -3,
+	},
+	{
+		id = "nightmare_mode",
+		gameType = "horror",
+		name = "Nightmare Mode",
+		summary = "A darker house, and everything in it is faster.",
+		players = -5,
+		cash = 4,
+	},
 }
 
 local GameToggles = {}

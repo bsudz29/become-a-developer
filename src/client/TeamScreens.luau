@@ -1,6 +1,6 @@
 --!strict
 
--- What's on a hired developer's monitor: code, blocks, paint, or sound. Each returns a function that moves it.
+-- What's on a hired developer's monitor: code, blocks, paint, and so on. Each returns a function that moves it.
 
 local SIZE = Vector2.new(190, 115)
 local rgb = Color3.fromRGB
@@ -88,11 +88,100 @@ local function sound(screen: Frame): Step
 	end
 end
 
+-- A level plan: rooms that appear, then a path through them.
+local function plan(screen: Frame): Step
+	screen.BackgroundColor3 = rgb(36, 74, 128)
+	for index = 1, 8 do
+		box(screen, index * 21, 0, 1, SIZE.Y, rgb(58, 98, 156))
+		box(screen, 0, index * 14, SIZE.X, 1, rgb(58, 98, 156))
+	end
+	local rooms: { Frame } = {}
+	for _, room in { { 16, 62, 40, 36 }, { 70, 62, 44, 36 }, { 70, 14, 44, 34 }, { 128, 14, 46, 84 } } do
+		local frame = box(screen, room[1], room[2], room[3], room[4], rgb(222, 232, 246))
+		table.insert(rooms, frame)
+	end
+	local dots: { Frame } = {}
+	for _, spot in { { 33, 77 }, { 60, 77 }, { 89, 77 }, { 89, 52 }, { 89, 28 }, { 118, 28 }, { 148, 28 }, { 148, 76 } } do
+		table.insert(dots, box(screen, spot[1], spot[2], 7, 7, rgb(226, 72, 66)))
+	end
+	return function(clock: number)
+		local drawn = clock * 1.3 % (#rooms + #dots + 3)
+		for index, room in rooms do
+			room.Visible = drawn >= index
+		end
+		for index, dot in dots do
+			dot.Visible = drawn >= #rooms + index
+		end
+	end
+end
+
+-- A chart that keeps climbing.
+local function chart(screen: Frame): Step
+	screen.BackgroundColor3 = rgb(250, 250, 252)
+	box(screen, 16, 98, 164, 3, rgb(150, 156, 170))
+	box(screen, 16, 10, 3, 90, rgb(150, 156, 170))
+	local bars: { Frame } = {}
+	for index = 1, 7 do
+		local bar = box(screen, 4 + index * 22, 98, 15, 10, if index == 7 then rgb(238, 120, 60) else rgb(76, 140, 226))
+		bar.AnchorPoint = Vector2.new(0, 1)
+		table.insert(bars, bar)
+	end
+	return function(clock: number)
+		local grown = clock * 1.5 % (#bars + 3)
+		for index, bar in bars do
+			bar.Size = UDim2.fromOffset(15, (10 + index * 10.5) * math.clamp(grown - index + 1, 0, 1))
+		end
+	end
+end
+
+-- A chat, with messages coming in from fans.
+local function chat(screen: Frame): Step
+	screen.BackgroundColor3 = rgb(244, 238, 250)
+	local widths, colors = { 96, 72, 112, 60, 88 }, { rgb(240, 128, 148), rgb(110, 150, 236), rgb(92, 190, 130) }
+	local lines: { Frame } = {}
+	for index, width in widths do
+		local isReply = index % 2 == 0
+		local bubble = box(screen, if isReply then 178 - width else 12, 8 + (index - 1) * 21, width, 15, colors[(index - 1) % #colors + 1])
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = bubble
+		table.insert(lines, bubble)
+	end
+	return function(clock: number)
+		local sent = clock * 1.1 % (#lines + 2)
+		for index, line in lines do
+			line.Visible = sent >= index - 0.5
+		end
+	end
+end
+
+-- A rack of servers with blinking lights.
+local function servers(screen: Frame): Step
+	screen.BackgroundColor3 = rgb(20, 26, 32)
+	local lights: { Frame } = {}
+	for row = 0, 4 do
+		box(screen, 24, 10 + row * 20, 142, 15, rgb(56, 66, 78))
+		for index = 0, 5 do
+			table.insert(lights, box(screen, 34 + index * 12, 15 + row * 20, 6, 5, rgb(86, 226, 130)))
+		end
+		box(screen, 118, 16 + row * 20, 38, 3, rgb(96, 110, 126))
+	end
+	return function(clock: number)
+		for index, light in lights do
+			light.BackgroundTransparency = if math.noise(clock * 2.4, index * 3.7) > -0.1 then 0 else 0.75
+		end
+	end
+end
+
 local SCREENS: { [string]: (Frame) -> Step } = {
 	scripter = code,
 	builder = blocks,
 	artist = paint,
 	sound_designer = sound,
+	game_designer = plan,
+	marketer = chart,
+	community_manager = chat,
+	server_engineer = servers,
 }
 
 local TeamScreens = {}

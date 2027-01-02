@@ -50,6 +50,18 @@ local SCRIPTS: { [string]: Script } = {
 	golden_statue = { goal = "Copy the owner, then paint it gold.", blocks = { "When button touched", "Copy the owner", "Paint it gold" } },
 	new_wing = { goal = "Build the wing, then tell everyone.", blocks = { "When wing bought", "Build the wing", "Tell everyone" } },
 	shiny_bricks = { goal = "Make the brick shine, then add value.", blocks = { "When brick drops", "Make it shine", "Add 1 to its value" } },
+
+	the_lurker = { goal = "Look around, then chase who it sees.", blocks = { "Forever", "Look for players", "Chase the closest" } },
+	flickering_lights = { goal = "Keep turning it off, then on again.", blocks = { "Forever", "Turn lamp off", "Turn lamp on" } },
+	thunderstorm = { goal = "Flash the windows, then play thunder.", blocks = { "When lightning strikes", "Flash the windows", "Play thunder" } },
+	haunted_portrait = { goal = "Jump out, then go back in the frame.", blocks = { "When player walks by", "Jump out", "Go back in the frame" } },
+	hiding_closets = { goal = "Hide the player, then lose the Lurker.", blocks = { "When player steps in", "Hide the player", "Make the Lurker leave" } },
+	east_wing = { goal = "Open the door, then hide a key inside.", blocks = { "When game starts", "Open the east door", "Hide the fourth key" } },
+	creepy_doll = { goal = "Check nobody is looking, then move.", blocks = { "Forever", "If nobody is looking", "Move closer" } },
+	fuse_box = { goal = "Turn on the power, then light the lamps.", blocks = { "When switch flipped", "Turn on the power", "Light every lamp" } },
+	secret_room = { goal = "Slide the bookcase, then show the treasure.", blocks = { "When red book pulled", "Slide the bookcase", "Show the treasure" } },
+	new_chapter = { goal = "Load the chapter, then lock the doors.", blocks = { "When chapter starts", "Load the house", "Lock the doors" } },
+	better_scares = { goal = "Play a scream, then shake the screen.", blocks = { "When player caught", "Play a scream", "Shake the screen" } },
 }
 
 local DevSprints = { Keys = KEYS }

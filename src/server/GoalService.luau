@@ -8,8 +8,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Racks = require(ReplicatedStorage.Shared.Racks)
 local Types = require(ReplicatedStorage.Shared.Types)
 local HostingService = require(script.Parent.HostingService)
+local PlotService = require(script.Parent.PlotService)
 
 local GoalService = {}
 
@@ -44,6 +46,16 @@ local METRICS: { [string]: (Player, Types.HostingSnapshot, Buildings.Goal) -> nu
 	end,
 	visits = function(player)
 		return HostingService.GetTotalVisits(player)
+	end,
+	racked = function(player)
+		local plot = PlotService.GetPlot(player)
+		local count = 0
+		for _, device in if plot then plot.model:GetChildren() else {} do
+			if device:IsA("Model") and device:GetAttribute(Config.ATTR_DEVICE_TYPE) == "Server" and Racks.SharesCables(device) then
+				count += 1
+			end
+		end
+		return count
 	end,
 	team = function(_, snapshot)
 		return #snapshot.team

@@ -11,7 +11,7 @@ local Themes = require(ReplicatedStorage.Shared.Themes)
 
 type Floater = { part: BasePart, home: CFrame, height: number, speed: number, turn: number, phase: number }
 
--- Everything the player walks on, from ObbyCourse, SimulatorWorld, and TycoonWorld.
+-- Everything the player walks on, from each game type's world.
 local SURFACES: { [string]: boolean } = {
 	SpawnPlat = true, MidPlat = true, FinishPlat = true, Step1 = true, Step2 = true, Step3 = true,
 	UpperDeck = true, CrownIsland = true, Ground = true,

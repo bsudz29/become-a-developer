@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local HorrorWorld = require(ReplicatedStorage.Shared.HorrorWorld)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
@@ -45,18 +46,31 @@ local SHOTS: { [string]: { Vector3 } } = {
 	golden_statue = { Vector3.new(31, 6, 24), Vector3.new(36, 4, 12.5) },
 	starter_cash = { Vector3.new(12, 4.5, 14), Vector3.new(8.5, 1.3, 6.5) },
 	double_cash = { Vector3.new(16, 6, 21), Vector3.new(21, 0.4, 12.5) },
+	the_lurker = { Vector3.new(21, 9, 9), Vector3.new(27, 4, 0) },
+	flickering_lights = { Vector3.new(8, 9, 13), Vector3.new(22, 2, 0) },
+	thunderstorm = { Vector3.new(8, 11, 26), Vector3.new(22, 5, -6) },
+	haunted_portrait = { Vector3.new(18, 4.5, 5), Vector3.new(22, 1.6, -2.6) },
+	hiding_closets = { Vector3.new(14, 9, 2), Vector3.new(19.9, 1.6, 13) },
+	east_wing = { Vector3.new(49, 17, 20), Vector3.new(57, 0, 0) },
+	creepy_doll = { Vector3.new(43, 5, -4), Vector3.new(44.8, 1.7, -11.6) },
+	fuse_box = { Vector3.new(57, 7, 4), Vector3.new(63, 1.8, 10) },
+	secret_room = { Vector3.new(60, 11, 0), Vector3.new(68, 0.5, -9.5) },
+	glowing_keys = { Vector3.new(8, 15, 16), Vector3.new(20, 2, -2) },
+	nightmare_mode = { Vector3.new(14, 10, 10), Vector3.new(23, 2, -10) },
 	coin_golem = { Vector3.new(130, 7, 4), Vector3.new(143, 4.8, -5) },
 }
 local GAME_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(4, 12, 34), Vector3.new(24, 0, 0) },
 	simulator = { Vector3.new(7, 15, 26), Vector3.new(17, 0, -1) },
 	tycoon = { Vector3.new(14, 15, 25), Vector3.new(24, 1, -3) },
+	horror = { Vector3.new(15, 25, 25), Vector3.new(26, 0, -1) },
 }
 -- Close up, so a skin's colors and edging show in a small picture.
 local SKIN_SHOTS: { [string]: { Vector3 } } = {
 	obby = { Vector3.new(14, 10, 16), Vector3.new(22, -0.5, 0) },
 	simulator = { Vector3.new(5, 12, 24), Vector3.new(17, 0, 1) },
 	tycoon = { Vector3.new(14, 13, 23), Vector3.new(24, 0, -1) },
+	horror = { Vector3.new(11, 15, 18), Vector3.new(20, 0, -2) },
 }
 local BUILDERS: { [string]: (Instance, GameTypes.Picks, Placements.Layout, Themes.Theme) -> any } = {
 	obby = ObbyCourse.Build,
@@ -64,7 +78,12 @@ local BUILDERS: { [string]: (Instance, GameTypes.Picks, Placements.Layout, Theme
 	tycoon = function(world, picks, layout, theme)
 		TycoonBelt.Fill(world, TycoonWorld.Build(world, picks, layout, theme))
 	end,
+	horror = HorrorWorld.Build,
 }
+
+local NIGHT_BACKDROP = Color3.fromRGB(22, 24, 44)
+local NIGHT_AMBIENT = Color3.fromRGB(92, 92, 132)
+local NIGHT_LIGHT = Color3.fromRGB(150, 156, 206)
 
 local StagePictures = {}
 
@@ -81,11 +100,12 @@ function StagePictures.MakeViewport(parent: Instance): ViewportFrame
 	return viewport
 end
 
--- The sky and light behind a picture.
-function StagePictures.SetTheme(viewport: ViewportFrame, theme: Themes.Theme)
-	viewport.BackgroundColor3 = theme.backdrop
-	viewport.Ambient = theme.pictureAmbient
-	viewport.LightColor = theme.pictureLight
+-- The sky and light behind a picture. Horror is at night in every skin.
+function StagePictures.SetTheme(viewport: ViewportFrame, theme: Themes.Theme, gameType: string?)
+	local night = if gameType == "horror" then 1 else 0
+	viewport.BackgroundColor3 = theme.backdrop:Lerp(NIGHT_BACKDROP, 0.8 * night)
+	viewport.Ambient = theme.pictureAmbient:Lerp(NIGHT_AMBIENT, 0.6 * night)
+	viewport.LightColor = theme.pictureLight:Lerp(NIGHT_LIGHT, 0.6 * night)
 end
 
 local function show(viewport: ViewportFrame, gameType: string, picks: GameTypes.Picks, shot: { Vector3 }, themeId: string)
@@ -96,7 +116,7 @@ local function show(viewport: ViewportFrame, gameType: string, picks: GameTypes.
 	local world = Instance.new("WorldModel")
 	world.Parent = viewport
 	local theme = Themes.Get(themeId)
-	StagePictures.SetTheme(viewport, theme)
+	StagePictures.SetTheme(viewport, theme, gameType)
 	BUILDERS[gameType](world, picks, {}, theme)
 	local camera = viewport.CurrentCamera
 	if camera then

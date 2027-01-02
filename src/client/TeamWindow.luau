@@ -1,9 +1,11 @@
 --!strict
 
--- The office PC's Team window: the four people to hire, what they do, and one button each.
+-- The office PC's Team window: the people to hire, what they do, and one button each.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Team = require(ReplicatedStorage.Shared.Team)
 local Types = require(ReplicatedStorage.Shared.Types)
 local OrdersWindow = require(script.Parent.OrdersWindow)
@@ -16,18 +18,23 @@ export type Window = {
 	close: () -> (),
 	render: (snapshot: Types.HostingSnapshot?, busy: boolean, message: string, messageIsError: boolean) -> (),
 }
-type Card = { role: Team.Role, button: TextButton }
+type Card = { role: Team.Role, frame: Frame, button: TextButton }
 
-local SIZE = Vector2.new(772, 346)
+local WIDTH = 772
 local TOP = 76
-local CARD_WIDTH = 176
+local COLUMNS = 4
+local CARD_SIZE = Vector2.new(176, 222)
 local GAP = 12
-local PICTURE_HEIGHT = 112
+local PICTURE_HEIGHT = 80
 local BACKDROPS = {
 	Color3.fromRGB(188, 208, 232),
 	Color3.fromRGB(246, 218, 172),
 	Color3.fromRGB(236, 200, 212),
 	Color3.fromRGB(190, 226, 208),
+	Color3.fromRGB(214, 204, 240),
+	Color3.fromRGB(250, 208, 180),
+	Color3.fromRGB(196, 224, 244),
+	Color3.fromRGB(222, 222, 200),
 }
 
 local TeamWindow = {}
@@ -44,7 +51,7 @@ local function addPicture(parent: GuiObject, index: number, roleId: string)
 	end
 	-- They face -Z.
 	local camera = picture.CurrentCamera :: Camera
-	camera.CFrame = CFrame.lookAt(Vector3.new(-2.1, 3.2, -5), Vector3.new(0, 2.25, 0.3))
+	camera.CFrame = CFrame.lookAt(Vector3.new(-1.7, 2.9, -4), Vector3.new(0, 2.15, 0.3))
 end
 
 -- Fits itself to `parent`, which should be the whole PC screen.
@@ -68,7 +75,7 @@ function TeamWindow.Build(parent: GuiObject, style: OrdersWindow.Style, hire: (r
 	panel.BackgroundColor3 = style.panel
 	panel.BorderSizePixel = 0
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(SIZE.X, SIZE.Y)
+	panel.Size = UDim2.fromOffset(WIDTH, 300)
 	panel.Parent = cover
 	Paper.Border(panel, style.edge, 1)
 	local scale = Instance.new("UIScale")
@@ -92,8 +99,11 @@ function TeamWindow.Build(parent: GuiObject, style: OrdersWindow.Style, hire: (r
 		frame.Name = role.id
 		frame.BackgroundColor3 = style.tile
 		frame.BorderSizePixel = 0
-		frame.Position = UDim2.fromOffset(16 + (index - 1) * (CARD_WIDTH + GAP), TOP)
-		frame.Size = UDim2.fromOffset(CARD_WIDTH, SIZE.Y - TOP - 14)
+		frame.Position = UDim2.fromOffset(
+			16 + (index - 1) % COLUMNS * (CARD_SIZE.X + GAP),
+			TOP + (index - 1) // COLUMNS * (CARD_SIZE.Y + GAP)
+		)
+		frame.Size = UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y)
 		frame.Parent = panel
 		Paper.Border(frame, style.edge, 1)
 		addPicture(frame, index, role.id)
@@ -115,14 +125,23 @@ function TeamWindow.Build(parent: GuiObject, style: OrdersWindow.Style, hire: (r
 				hire(role.id)
 			end
 		end)
-		table.insert(cards, { role = role, button = button })
+		table.insert(cards, { role = role, frame = frame, button = button })
 	end
 
 	local function fit()
 		local space = parent.AbsoluteSize
 		local parentScale = parent:FindFirstChildOfClass("UIScale")
 		local zoom = if parentScale then parentScale.Scale else 1
-		scale.Scale = math.min(1, (space.X / zoom - 16) / SIZE.X, (space.Y / zoom - 16) / SIZE.Y)
+		-- Only the people this building has desks for.
+		local level = Buildings.GetLevel(Players.LocalPlayer)
+		local shown = 0
+		for _, card in cards do
+			card.frame.Visible = level >= card.role.unlockLevel
+			shown += if card.frame.Visible then 1 else 0
+		end
+		local height = TOP + math.ceil(shown / COLUMNS) * (CARD_SIZE.Y + GAP) + 4
+		panel.Size = UDim2.fromOffset(WIDTH, height)
+		scale.Scale = math.min(1, (space.X / zoom - 16) / WIDTH, (space.Y / zoom - 16) / height)
 	end
 	local function close()
 		cover.Visible = false

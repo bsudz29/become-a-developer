@@ -30,6 +30,7 @@ export type Run = {
 	restart: (isRace: boolean) -> (),
 	step: (number) -> (string, boolean), -- returns the status text and whether the game is beaten
 	getPlatformZ: (() -> number)?, -- how far the sliding platform has drifted, for the crowd riding it
+	stop: (() -> ())?, -- puts back anything outside the playtest's folder
 }
 
 local PlaytestTools = {}

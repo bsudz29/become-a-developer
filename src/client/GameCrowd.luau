@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local ObbyPath = require(script.Parent.ObbyPath)
@@ -151,6 +152,20 @@ local function makeTycoonist(picks: GameTypes.Picks, index: number, isComplete: 
 	return makeLoop(loops[(index - 1) % #loops + 1], 0, nil, index)
 end
 
+-- People in a horror game walk up and down the hall, or through the rooms on one side.
+local function makeVisitor(picks: GameTypes.Picks, index: number): Walker
+	local sections = HorrorPlan.GetSections(picks)
+	local stops: { Vector3 } = {}
+	local row = index % 3 - 1
+	for section = 1, sections do
+		table.insert(stops, HorrorPlan.GetSpot({ section = section, row = row }) + Vector3.new(0, 0, if row == 0 then 1.2 else 0))
+	end
+	for section = sections, 1, -1 do
+		table.insert(stops, HorrorPlan.GetSpot({ section = section, row = 0 }) + Vector3.new(0, 0, if row == 0 then -1.2 else 0))
+	end
+	return makeLoop(stops, 0, nil, index)
+end
+
 function GameCrowd.GetLook(index: number): RunnerRig.Look
 	return {
 		skin = SKINS[(index - 1) % #SKINS + 1],
@@ -166,6 +181,7 @@ function GameCrowd.MakeWalkers(gameType: string, picks: GameTypes.Picks, layout:
 	return function(index: number): Walker
 		return if gameType == "obby" then makeObbyRunner(path, index)
 			elseif gameType == "tycoon" then makeTycoonist(picks, index, isComplete == true)
+			elseif gameType == "horror" then makeVisitor(picks, index)
 			else makeCollector(picks, layout, index)
 	end
 end

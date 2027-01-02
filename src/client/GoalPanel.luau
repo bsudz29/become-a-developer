@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Buildings = require(ReplicatedStorage.Shared.Buildings)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Visits = require(ReplicatedStorage.Shared.Visits)
 local Paper = require(script.Parent.Paper)
 
 local WIDTH = 236
@@ -52,7 +53,7 @@ local function makeRow(): Row
 end
 
 local function formatCount(value: number): string
-	return if value >= 1000 then string.gsub(string.format("%d", value), "^(%d+)(%d%d%d)$", "%1,%2") else tostring(value)
+	return if value >= 10000 then Visits.Format(value) elseif value >= 1000 then string.gsub(string.format("%d", value), "^(%d+)(%d%d%d)$", "%1,%2") else tostring(value)
 end
 
 function GoalPanel.Refresh()

@@ -9,6 +9,7 @@ local Config = {
 	OFFICE_PLOT_TEMPLATE_NAME = "OfficePlot",
 	STUDIO_PLOT_TEMPLATE_NAME = "StudioPlot",
 	WAREHOUSE_PLOT_TEMPLATE_NAME = "WarehousePlot",
+	GLASS_PLOT_TEMPLATE_NAME = "GlassPlot",
 	PLOT_SPAWNS_FOLDER_NAME = "PlotSpawns",
 	FRONT_FENCE_NAME = "FrontFence", -- in each Workspace.Town.Lots model
 	ATTR_OPEN_FRONT = "OpenFront", -- optional on a studio template; hides that fence
@@ -88,7 +89,7 @@ local Config = {
 	ATTR_VISITS = "Visits", -- on that model: how many visits earn it
 	ATTR_GAME_VISITS = "GameVisits", -- on the plot's Model: each game's visits as written, separated by semicolons
 
-	-- Hired developers, office only (placeholder numbers; prices are in Team)
+	-- Hired developers (placeholder numbers; prices are in Team)
 	TEAM_DESK_TAG = "TeamDesk", -- on each desk's Model in the office template
 	ATTR_ROLE_ID = "RoleId", -- whose desk it is
 	ATTR_TEAM = "Team", -- on the plot's Model: who is hired, separated by commas
@@ -98,6 +99,10 @@ local Config = {
 	TEAM_UPDATE_TIME_CUT = 0.25, -- with the Scripter
 	TEAM_TREND_BONUS_PERCENT = 35, -- with the Artist
 	TEAM_DEMAND = 3, -- extra players for each game, with the Sound Designer
+	TEAM_CASH = 3, -- extra cash per player, with the Game Designer
+	TEAM_DEMAND_MULTIPLIER = 1.15, -- with the Marketer
+	TEAM_RUSH_MULTIPLIER = 1.5, -- how much longer a rush lasts, with the Community Manager
+	TEAM_CAPACITY_MULTIPLIER = 1.1, -- with the Server Engineer
 
 	-- Launch Hype: the reward for finishing your own obby
 	HYPE_SECONDS = 300, -- finishing again restarts this; it never stacks

@@ -13,6 +13,8 @@ local Workspace = game:GetService("Workspace")
 
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
+local HorrorWorld = require(ReplicatedStorage.Shared.HorrorWorld)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
@@ -60,6 +62,8 @@ local SPOT_SIZES: { [string]: Vector3 } = {
 	golden_sell_pad = Vector3.new(7.5, 0.3, 7.5),
 	brick_upgrader = Vector3.new(2, 4.6, 5.6),
 	golden_statue = Vector3.new(4, 0.3, 3.6),
+	haunted_portrait = Vector3.new(2.6, 2.6, 0.8),
+	creepy_doll = Vector3.new(2.6, 0.3, 2.6),
 }
 
 local SpotPicker = {}
@@ -113,6 +117,8 @@ local function showWorld(current: Session)
 		course = ObbyCourse.Build(current.world, picks, layout, theme, current.origin)
 	elseif snapshot.gameType == "tycoon" then
 		TycoonWorld.Build(current.world, picks, layout, theme, current.origin)
+	elseif snapshot.gameType == "horror" then
+		HorrorWorld.Build(current.world, picks, layout, theme, current.origin)
 	else
 		SimulatorWorld.Build(current.world, picks, layout, theme, current.origin)
 	end
@@ -264,6 +270,13 @@ local function getViewPoints(current: Session): { Vector3 }
 		end
 		return points
 	end
+	if current.snapshot.gameType == "horror" then
+		for _, x in { 2, HorrorPlan.GetEnd(HorrorPlan.GetSections(picks)) + 4 } do
+			table.insert(points, Vector3.new(x, 0, HorrorPlan.HALF_DEPTH))
+			table.insert(points, Vector3.new(x, 4, -HorrorPlan.HALF_DEPTH))
+		end
+		return points
+	end
 	local function addIsland(frame: CFrame)
 		for _, x in { 0, SimulatorWorld.ZONE_LENGTH } do
 			for _, z in { -SimulatorWorld.HALF_DEPTH, SimulatorWorld.HALF_DEPTH } do
@@ -285,7 +298,8 @@ end
 
 -- The closest view that fits every point below the card.
 local function getView(current: Session, points: { Vector3 }, screen: Vector2, fieldOfView: number): CFrame
-	local tilt = if ZONES[current.featureId] then -0.95 elseif current.snapshot.gameType == "obby" then -0.5 else -0.75
+	local tilt = if ZONES[current.featureId] then -0.95 elseif current.snapshot.gameType == "obby" then -0.5
+		elseif current.snapshot.gameType == "horror" then -0.95 else -0.75
 	-- Zones are seen from behind the first island, so the left side is on the left.
 	local yaw = if ZONES[current.featureId] then -math.pi / 2 elseif current.snapshot.gameType == "obby" then -0.18 else 0
 	local turn = CFrame.Angles(0, yaw, 0) * CFrame.Angles(tilt, 0, 0)

@@ -167,11 +167,11 @@ local function getUpdateCost(state: GameState): number
 	return cost * GameTypes.Get(state.gameType).costMultiplier
 end
 
-local function getCashPerPlayer(state: GameState): number
+local function getCashPerPlayer(state: GameState, team: Team.Roster): number
 	local _, updateBonus = GameTypes.GetBonuses(state.picks)
 	local _, toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local upgradeBonus = math.max(0, state.upgradeLevel - 1) * Config.CASH_BONUS_PER_UPGRADE
-	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus)
+	return math.max(1, GameTypes.Get(state.gameType).cashPerPlayer + updateBonus + toggleBonus + upgradeBonus + Team.GetCash(team))
 end
 
 local function isHyped(state: GameState): boolean
@@ -184,7 +184,8 @@ end
 
 -- What one game earns each tick, for both the PC's numbers and the cash paid out.
 local function getPayout(player: Player, state: GameState): number
-	return Trending.Apply(state.activePlayers * getCashPerPlayer(state), state.theme, Team.GetTrendPercent(TeamService.Get(player)))
+	local team = TeamService.Get(player)
+	return Trending.Apply(state.activePlayers * getCashPerPlayer(state, team), state.theme, Team.GetTrendPercent(team))
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -311,7 +312,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		totalCapacity = studio.totalCapacity,
 		onlineServers = studio.onlineServers,
 		isViral = state.isViral,
-		cashPerPlayer = getCashPerPlayer(state),
+		cashPerPlayer = getCashPerPlayer(state, team),
 		cashPerTick = state.lastCashPerTick,
 		maxVersion = pc.maxVersion,
 		pcTiers = pc.tiers,
@@ -378,7 +379,7 @@ local function rebalance(player: Player)
 	end
 	local plotSnapshot = WiringService.GetSnapshot(player)
 	if plotSnapshot then
-		studio.totalCapacity = plotSnapshot.totalCapacity
+		studio.totalCapacity = Team.GetCapacity(TeamService.Get(player), plotSnapshot.totalCapacity)
 		studio.onlineServers = plotSnapshot.onlineServers
 		studio.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
 	end
@@ -591,10 +592,8 @@ local function handleHire(player: Player, roleId: any): Types.ActionResult
 		return { ok = false, error = problem }
 	end
 	local result = TeamService.Hire(player, roleId)
-	local studio = studioByUserId[player.UserId]
-	if result.ok and studio then
-		shareServers(player, studio) -- the Artist changes what the games earn
-		broadcast(player)
+	if result.ok then
+		rebalance(player) -- some of them change what the games earn or how many players fit
 	end
 	return result
 end
@@ -693,7 +692,7 @@ end
 local function sendRush(player: Player, state: GameState, count: number)
 	local before = state.activePlayers
 	state.queuedPlayers += count
-	state.rushEndsAt = os.clock() + Config.RUSH_SECONDS
+	state.rushEndsAt = os.clock() + Team.GetRushSeconds(TeamService.Get(player))
 	state.rushAdmitted = 0
 	rebalance(player)
 	state.rushAdmitted = math.max(0, state.activePlayers - before)
@@ -860,7 +859,7 @@ local function stepPlayer(player: Player, now: number)
 		return
 	end
 	local studioDemand = BuildService.GetPcStats(player).demand + Team.GetDemand(TeamService.Get(player))
-	local fame = Buildings.Get(Buildings.GetLevel(player)).fame
+	local fame = Buildings.Get(Buildings.GetLevel(player)).fame * Team.GetDemandMultiplier(TeamService.Get(player))
 	for _, state in studio.games do
 		stepDemand(state, studioDemand, fame, now)
 	end

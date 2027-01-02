@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
+local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
+local HorrorWorld = require(ReplicatedStorage.Shared.HorrorWorld)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
 local Themes = require(ReplicatedStorage.Shared.Themes)
@@ -33,6 +35,9 @@ local function buildWorld(world: WorldModel, gameType: string, cover: Covers.Cov
 	elseif gameType == "tycoon" then
 		TycoonBelt.Fill(world, TycoonWorld.Build(world, everything, cover.layout, theme))
 		spot = TycoonWorld.SPAWN_SPOT
+	elseif gameType == "horror" then
+		HorrorWorld.Build(world, everything, cover.layout, theme)
+		spot = HorrorPlan.GetSpot({ section = 1, row = 0 })
 	else
 		SimulatorWorld.Build(world, everything, cover.layout, theme)
 		spot = SimulatorWorld.SPAWN_SPOT
@@ -74,7 +79,7 @@ function CoverPicture.Build(parent: Instance): Picture
 				shownWorld = key
 				world:ClearAllChildren()
 				local theme = Themes.Get(cover.theme)
-				StagePictures.SetTheme(viewport, theme)
+				StagePictures.SetTheme(viewport, theme, gameType)
 				buildWorld(world, gameType, cover, theme)
 			end
 			camera.CFrame = Covers.GetCamera(cover.framing)

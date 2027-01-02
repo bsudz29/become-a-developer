@@ -85,6 +85,19 @@ local BUILDINGS: { [number]: Building } = {
 		title = "a warehouse",
 		reward = "You can order server racks, which hold 6 servers on one pair of cables, and 50% more players want to join your games.",
 		fame = 1.5,
+		goals = {
+			{ id = "racked", text = "Servers in racks", hint = "Order racks on your PC, then place servers in them.", need = 6, metric = "racked" },
+			{ id = "warehouse_players", text = "Players at once", hint = "Updates bring players. Servers make room.", need = 225, metric = "players" },
+			{ id = "warehouse_visits", text = "Total visits", hint = "These add up while people play.", need = 60000, metric = "visits" },
+		},
+	},
+	[5] = {
+		template = Config.GLASS_PLOT_TEMPLATE_NAME,
+		name = "Glass Office",
+		cost = 5000000,
+		title = "a glass office",
+		reward = "You can make Horror games and hire four more people.",
+		fame = 1.5,
 		goals = {},
 	},
 }
@@ -94,6 +107,7 @@ local Buildings = {
 	GARAGE = 1, -- the PC gets real software here
 	OFFICE = 2, -- hiring and hardware orders start here
 	WAREHOUSE = 4, -- server racks start here
+	GLASS_OFFICE = 5, -- the bigger team starts here
 }
 
 function Buildings.Get(level: number): Building

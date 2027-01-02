@@ -9,6 +9,9 @@ local Themes = require(ReplicatedStorage.Shared.Themes)
 
 type Change = { object: any, property: string, old: any }
 
+local NIGHT_AIR = Color3.fromRGB(16, 18, 30)
+local NIGHT_AMBIENT = Color3.fromRGB(30, 30, 42)
+
 local ThemeSky = {}
 
 local changes: { Change } = {}
@@ -35,7 +38,8 @@ local function add(instance: Instance)
 	table.insert(added, instance)
 end
 
-function ThemeSky.Apply(theme: Themes.Theme, gpuTier: number)
+-- `isNight` is for horror, which is dark in every skin. The skin still tints the air.
+function ThemeSky.Apply(theme: Themes.Theme, gpuTier: number, isNight: boolean?)
 	ThemeSky.Restore()
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if sky then
@@ -59,6 +63,10 @@ function ThemeSky.Apply(theme: Themes.Theme, gpuTier: number)
 		add(color)
 	end
 	local mood = theme.mood
+	if isNight then
+		local air = if mood then mood.air else Color3.fromRGB(60, 70, 110)
+		mood = { clock = 0, haze = 1.5, density = 0.3, air = NIGHT_AIR:Lerp(air, 0.2), glow = NIGHT_AIR, ambient = NIGHT_AMBIENT, brightness = 0.6, exposure = 0.1 }
+	end
 	if not mood then
 		return
 	end

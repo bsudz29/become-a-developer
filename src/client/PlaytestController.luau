@@ -21,6 +21,7 @@ local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GameCrowd = require(script.Parent.GameCrowd)
 local GameGraphics = require(script.Parent.GameGraphics)
+local HorrorRun = require(script.Parent.HorrorRun)
 local JoinScreen = require(script.Parent.JoinScreen)
 local ObbyRun = require(script.Parent.ObbyRun)
 local Paper = require(script.Parent.Paper)
@@ -74,6 +75,7 @@ local RUNS: { [string]: (PlaytestTools.Playtest) -> PlaytestTools.Run } = {
 	obby = ObbyRun,
 	simulator = SimulatorRun,
 	tycoon = TycoonRun,
+	horror = HorrorRun,
 }
 
 -- The game's own look, so nothing on screen belongs to the studio.
@@ -215,6 +217,10 @@ local function stop(goBack: boolean)
 		connection:Disconnect()
 	end
 	local playtest = current.playtest
+	local stopRun = current.run.stop
+	if stopRun then
+		stopRun()
+	end
 	if playtest.humanoid.Parent then
 		playtest.humanoid.WalkSpeed = playtest.walkSpeed
 	end
@@ -386,12 +392,15 @@ function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit:
 	}
 	task.wait(JOIN_SECONDS - (os.clock() - joinedAt))
 	if humanoid.Health <= 0 or not character.Parent or (visit and not visit.plot.Parent) then
+		if run.stop then
+			run.stop()
+		end
 		folder:Destroy()
 		return giveUp("That game didn't load. Try again.")
 	end
 	session = current
 	starting = false
-	ThemeSky.Apply(playtest.theme, pcTiers.gpu)
+	ThemeSky.Apply(playtest.theme, pcTiers.gpu, gameType == "horror")
 	table.insert(current.connections, humanoid.Died:Connect(function()
 		stop(false)
 	end))

@@ -4,6 +4,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HorrorPlan = require(ReplicatedStorage.Shared.HorrorPlan)
+local HorrorWorld = require(ReplicatedStorage.Shared.HorrorWorld)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
 local SimulatorWorld = require(ReplicatedStorage.Shared.SimulatorWorld)
@@ -34,7 +36,7 @@ local MIN_FIGURE_SCALE = 0.5 -- people stay easy to see in a big game
 local MAX_FIGURES = 6
 local BOTTOM = 17.5 -- clears the shack's roof, the taller of the two
 local FORWARD = 2 -- toward the street
--- Leaned toward the street, so people on the ground see the top. Simulators and tycoons are flat and need more.
+-- Leaned toward the street, so people on the ground see the top. Every other kind is flat and needs more.
 local OBBY_LEAN = math.rad(24)
 local FLAT_LEAN = math.rad(38)
 local PLATFORM_DRIFT = 2.5
@@ -51,10 +53,13 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 	local course: ObbyCourse.Course? = nil
 	local piles: { [string]: Pile } = {}
 	local factory: TycoonWorld.World? = nil
+	local house: HorrorWorld.World? = nil
 	if isObby then
 		course = ObbyCourse.Build(model, shown.picks, shown.layout, theme)
 	elseif shown.gameType == "tycoon" then
 		factory = TycoonWorld.Build(model, shown.picks, shown.layout, theme)
+	elseif shown.gameType == "horror" then
+		house = HorrorWorld.Build(model, shown.picks, shown.layout, theme)
 	else
 		local world = SimulatorWorld.Build(model, shown.picks, shown.layout, theme)
 		local counts: { [number]: number } = {}
@@ -176,6 +181,14 @@ function GameMiniature.New(parent: Instance, plotFrame: CFrame, shown: ShownGame
 			belt.step(math.min(dt, 0.1), function()
 				return true
 			end, 1)
+		end
+		if house and house.lurker then
+			-- Up and down the hall, after everyone.
+			local length = house.endX - HorrorPlan.HOUSE_X - 6
+			local way = clock * 5 % (length * 2)
+			local isBack = way > length
+			local x = HorrorPlan.HOUSE_X + 3 + (if isBack then length * 2 - way else way)
+			house.lurker:PivotTo(toWorld(CFrame.lookAlong(Vector3.new(x, 0, 0), Vector3.new(if isBack then -1 else 1, 0, 0))))
 		end
 		for _, pile in piles do
 			local count = left[pile]

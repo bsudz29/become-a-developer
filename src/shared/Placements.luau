@@ -47,6 +47,16 @@ local SPOTS: { [string]: { Spot } } = {
 		{ id = "gate", name = "By the entrance", space = "statue_gate", position = Vector3.new(14.5, 0, 13) },
 		{ id = "deck", name = "Second floor", space = "statue_deck", needs = "second_floor", position = Vector3.new(48.5, 8, -12.5) },
 	},
+	haunted_portrait = {
+		{ id = "front", name = "Front hall", space = "portrait_front", position = Vector3.new(22, 0, -2.6) },
+		{ id = "back", name = "Back hall", space = "portrait_back", position = Vector3.new(36, 0, 2.6) },
+		{ id = "exit", name = "By the exit", space = "portrait_exit", position = Vector3.new(47.2, 0, -2.6) },
+	},
+	creepy_doll = {
+		{ id = "nursery", name = "Nursery", space = "doll_nursery", position = Vector3.new(45, 0, -11.6) },
+		{ id = "library", name = "Library", space = "doll_library", position = Vector3.new(9.8, 0, 11.8) },
+		{ id = "bedroom", name = "Bedroom", space = "doll_bedroom", position = Vector3.new(44.9, 0, 11.4) },
+	},
 	-- SimulatorWorld turns these into bridges and islands.
 	beach_zone = {
 		{ id = "ahead", name = "Straight ahead", space = "ahead", position = Vector3.zero },

@@ -23,12 +23,12 @@ function TeamService.Hire(player: Player, roleId: any): Types.ActionResult
 	if not roster then
 		return { ok = false, error = "Wait for your plot to load." }
 	end
-	if Buildings.GetLevel(player) < Buildings.OFFICE then
-		return { ok = false, error = "Hiring unlocks with the office." }
-	end
 	local role = Team.Get(roleId)
 	if not role then
 		return { ok = false, error = "Nobody does that job." }
+	end
+	if Buildings.GetLevel(player) < role.unlockLevel then
+		return { ok = false, error = `The {role.name} needs {Buildings.Get(role.unlockLevel).title}.` }
 	end
 	if Team.Has(roster, role.id) then
 		return { ok = true }

@@ -1,6 +1,6 @@
 --!strict
 
--- The four developers a player can hire, sitting down. Used at their desks and in the Team window's pictures.
+-- The developers a player can hire, sitting down. Used at their desks and in the Team window's pictures.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -60,6 +60,50 @@ local OUTFITS: { [string]: Outfit } = {
 			{ size = Vector3.new(0.6, 0.66, 0.24), offset = CFrame.new(0, 0, -0.72), color = rgb(214, 58, 72) },
 			{ size = Vector3.new(0.6, 0.66, 0.24), offset = CFrame.new(0, 0, 0.72), color = rgb(214, 58, 72) },
 		},
+	},
+}
+-- The glass office's team
+OUTFITS.game_designer = {
+	-- A pencil behind the ear
+	look = { skin = rgb(240, 204, 160), shirt = rgb(98, 76, 170), pants = rgb(50, 52, 64) },
+	hair = rgb(222, 182, 96),
+	extras = {
+		{ size = Vector3.new(0.9, 0.14, 0.14), offset = CFrame.new(0.1, 0.3, 0.7) * CFrame.Angles(0, 0, 0.25), color = rgb(246, 200, 46) },
+		{ size = Vector3.new(0.14, 0.14, 0.14), offset = CFrame.new(-0.4, 0.17, 0.7) * CFrame.Angles(0, 0, 0.25), color = rgb(236, 120, 130) },
+		{ size = Vector3.new(0.34, 1, 1.36), offset = CFrame.new(-0.6, -0.3, 0), color = rgb(222, 182, 96) },
+	},
+}
+OUTFITS.marketer = {
+	-- Sunglasses and a tie
+	look = { skin = rgb(142, 96, 68), shirt = rgb(244, 244, 246), pants = rgb(36, 40, 52) },
+	hair = rgb(26, 22, 24),
+	extras = {
+		{ size = Vector3.new(0.1, 0.3, 1.16), offset = CFrame.new(0.64, 0.08, 0), color = DARK },
+		{ size = Vector3.new(0.08, 1.1, 0.28), offset = CFrame.new(0.56, -1.3, 0), color = rgb(206, 50, 60) },
+		{ size = Vector3.new(0.1, 0.24, 0.36), offset = CFrame.new(0.56, -0.74, 0), color = rgb(206, 50, 60) },
+	},
+}
+OUTFITS.community_manager = {
+	-- A headset with a microphone, and a ponytail
+	look = { skin = rgb(204, 142, 100), shirt = rgb(240, 128, 148), pants = rgb(70, 88, 130) },
+	hair = rgb(86, 48, 34),
+	extras = {
+		{ size = Vector3.new(0.24, 0.12, 1.4), offset = CFrame.new(0, 0.84, 0), color = DARK },
+		{ size = Vector3.new(0.4, 0.44, 0.18), offset = CFrame.new(0, 0, 0.68), color = DARK },
+		{ size = Vector3.new(0.7, 0.08, 0.08), offset = CFrame.new(0.4, -0.3, 0.66), color = DARK },
+		{ size = Vector3.new(0.14, 0.14, 0.2), offset = CFrame.new(0.72, -0.32, 0.54), color = DARK },
+		{ size = Vector3.new(0.4, 1.3, 0.44), offset = CFrame.new(-0.84, -0.1, 0), color = rgb(86, 48, 34) },
+	},
+}
+OUTFITS.server_engineer = {
+	-- A cap and a beard
+	look = { skin = rgb(234, 184, 146), shirt = rgb(64, 110, 92), pants = rgb(62, 58, 56) },
+	extras = {
+		{ size = Vector3.new(1.32, 0.5, 1.32), offset = CFrame.new(0, 0.6, 0), color = rgb(40, 62, 110) },
+		{ size = Vector3.new(0.7, 0.12, 1.2), offset = CFrame.new(0.9, 0.42, 0), color = rgb(32, 50, 92) },
+		{ size = Vector3.new(0.4, 0.44, 1.28), offset = CFrame.new(0.46, -0.46, 0), color = rgb(140, 76, 42) },
+		{ size = Vector3.new(0.5, 0.5, 0.06), offset = CFrame.new(0.1, -0.1, 0.62), color = rgb(140, 76, 42) },
+		{ size = Vector3.new(0.5, 0.5, 0.06), offset = CFrame.new(0.1, -0.1, -0.62), color = rgb(140, 76, 42) },
 	},
 }
 local HAIR: { { size: Vector3, offset: CFrame } } = {

@@ -25,6 +25,7 @@ local SpotPicker = require(script.Parent.SpotPicker)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
 local StudioSoftware = require(script.Parent.StudioSoftware)
+local HorrorPreview = require(script.Parent.HorrorPreview)
 local TycoonPreview = require(script.Parent.TycoonPreview)
 local WiringController = require(script.Parent.WiringController)
 
@@ -68,6 +69,7 @@ local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Placements.Layout, The
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
 	tycoon = TycoonPreview,
+	horror = HorrorPreview,
 }
 
 local SUCCESS_TEXT: { [string]: string } = {
@@ -217,7 +219,7 @@ refreshUI = function()
 		shownPreview = preview
 		previewWorld:ClearAllChildren()
 		local theme = Themes.Get(snapshot.theme)
-		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme)
+		StagePictures.SetTheme(previewWorld.Parent :: ViewportFrame, theme, snapshot.gameType)
 		stepPreview = PREVIEWS[snapshot.gameType](previewWorld, everything, snapshot.layout, theme, tiers.gpu)
 		getPreviewStep = PcEffects.MakeStepper(tiers.cpu)
 	end
