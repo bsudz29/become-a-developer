@@ -89,6 +89,22 @@ function Covers.ReadFraming(raw: any): Framing?
 	return framing :: any
 end
 
+-- A game with no cover shows how it looks now, without a badge.
+function Covers.GetPicture(
+	of: { cover: Cover?, gameType: string, version: number, picks: GameTypes.Picks, layout: Placements.Layout, toggles: GameToggles.Toggles, theme: string },
+	gpuTier: number
+): Cover
+	return of.cover or {
+		version = of.version,
+		picks = of.picks,
+		layout = of.layout,
+		toggles = of.toggles,
+		theme = of.theme,
+		gpuTier = gpuTier,
+		framing = Covers.GetDefaultFraming(of.gameType),
+	}
+end
+
 function Covers.GetCamera(framing: Framing): CFrame
 	return CFrame.new(framing.x, framing.y, framing.z)
 		* CFrame.Angles(0, framing.yaw, 0)

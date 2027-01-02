@@ -8,6 +8,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local BuildService = require(script.BuildService)
 local EconomyService = require(script.EconomyService)
 local HostingService = require(script.HostingService)
+local KioskService = require(script.KioskService)
 local OrderService = require(script.OrderService)
 local PlayerDataService = require(script.PlayerDataService)
 local PlotService = require(script.PlotService)
@@ -21,6 +22,7 @@ HostingService.Init()
 StoreService.Init()
 BuildService.Init()
 OrderService.Init()
+KioskService.Init()
 
 Remotes.Get().RebirthStudio.OnServerInvoke = function(player: Player, confirmed: any): Types.ActionResult
 	if confirmed ~= true then

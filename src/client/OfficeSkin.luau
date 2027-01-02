@@ -28,6 +28,7 @@ local SKIPPED: { [string]: boolean } = {
 	StudioSoftwareBackdrop = true,
 	StudioInstaller = true,
 	OfficeHud = true,
+	KioskFace = true, -- the signs on the street look the same to everyone
 }
 local PAPER_ONLY: { [string]: boolean } = { Tape = true, Pin = true, Shadow = true }
 -- Panels that get the website's blue strip along the top.

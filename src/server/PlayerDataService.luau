@@ -8,6 +8,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local HostingService = require(script.Parent.HostingService)
+local KioskService = require(script.Parent.KioskService)
 local OrderService = require(script.Parent.OrderService)
 local PlotService = require(script.Parent.PlotService)
 local ProfileStore = require(script.Parent.ProfileStore)
@@ -53,6 +54,7 @@ local function capture(player: Player): SaveData.Profile?
 end
 
 local function teardown(player: Player)
+	KioskService.StopPlayer(player)
 	OrderService.StopPlayer(player)
 	HostingService.StopPlayer(player)
 	BuildService.StopPlayer(player)
@@ -131,6 +133,7 @@ local function restore(player: Player, profile: SaveData.Profile): boolean
 	StoreService.StartPlayer(player, plot, profile)
 	WiringService.StartPlot(plot, profile.cables)
 	BuildService.StartPlayer(player)
+	KioskService.StartPlayer(player)
 	HostingService.StartPlayer(player, profile.portfolio)
 	OrderService.StartPlayer(player)
 	return true

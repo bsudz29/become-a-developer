@@ -355,7 +355,15 @@ local function buildScreens()
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
 				return
 			end
-			local started, problem = PlaytestController.Start(snapshot.gameId, snapshot.gameType, snapshot.picks, snapshot.layout, snapshot.toggles, snapshot.gameTitle, snapshot.theme, snapshot.pcTiers)
+			local started, problem = PlaytestController.Start({
+				id = snapshot.gameId,
+				title = snapshot.gameTitle,
+				gameType = snapshot.gameType,
+				theme = snapshot.theme,
+				picks = snapshot.picks,
+				layout = snapshot.layout,
+				toggles = snapshot.toggles,
+			}, snapshot.pcTiers)
 			if started then
 				setOSOpen(false)
 			elseif problem then

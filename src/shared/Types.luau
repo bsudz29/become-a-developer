@@ -157,4 +157,41 @@ export type BuildSnapshot = {
 	looseParts: { LoosePart },
 }
 
+-- One game at a studio's kiosk, as visitors see it.
+export type KioskGame = {
+	id: number,
+	title: string, -- filtered, so it can differ from what the owner typed
+	gameType: string,
+	theme: string,
+	version: number,
+	picks: { string },
+	layout: { [string]: string },
+	toggles: { [string]: boolean },
+	cover: Covers.Cover?,
+	gpuTier: number,
+	likes: number,
+	isLiked: boolean, -- by the player asking
+}
+
+export type Kiosk = {
+	ownerName: string,
+	games: { KioskGame },
+	selectedId: number, -- the game on the sign
+}
+
+export type VisitResult = {
+	ok: boolean,
+	error: string?,
+	game: KioskGame?,
+	pcTiers: PcTiers?, -- the owner's, because their PC decides how the game looks
+	activePlayers: number?,
+	eventSecondsLeft: number?,
+}
+
+export type LikeResult = {
+	ok: boolean,
+	error: string?,
+	likes: number?,
+}
+
 return {}

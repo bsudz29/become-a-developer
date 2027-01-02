@@ -40,6 +40,7 @@ export type SavedGame = {
 	toggles: GameToggles.Toggles,
 	theme: string,
 	cover: Covers.Cover?,
+	likes: { number }, -- the user IDs of everyone who gave it a thumbs-up
 }
 export type Portfolio = {
 	games: { SavedGame }, -- published games, in slot order
@@ -57,7 +58,7 @@ export type Profile = {
 }
 
 local SaveData = {}
-local VERSION = 4 -- 3 added the portfolio; 4 added deliveries
+local VERSION = 5 -- 3 added the portfolio; 4 added deliveries; 5 added likes
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
@@ -137,6 +138,21 @@ local function readHeld(raw: any): { any }
 	return if typeof(raw) == "table" and #raw <= Launches.MOST_UPDATES then raw else {}
 end
 
+-- Saves from before kiosks have none. Each player counts once.
+local function readLikes(raw: any): { number }
+	local likes: { number } = {}
+	local seen: { [number]: boolean } = {}
+	if typeof(raw) == "table" then
+		for _, userId in raw do
+			if #likes < Config.MAX_LIKES and isInteger(userId, 1) and not seen[userId] then
+				seen[userId] = true
+				table.insert(likes, userId)
+			end
+		end
+	end
+	return likes
+end
+
 local function readGame(progress: any, id: number): SavedGame?
 	if typeof(progress) ~= "table" or typeof(progress.title) ~= "string" or #progress.title > 128 or not utf8.len(progress.title)
 		or not isInteger(progress.version, 1) or not isInteger(progress.upgradeLevel, 1)
@@ -175,6 +191,7 @@ local function readGame(progress: any, id: number): SavedGame?
 		toggles = GameToggles.Read(gameType.id, progress.toggles),
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 		cover = Covers.Read(gameType.id, progress.cover, progress.version),
+		likes = readLikes(progress.likes),
 	}
 end
 

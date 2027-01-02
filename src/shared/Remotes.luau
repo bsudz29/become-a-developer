@@ -39,6 +39,11 @@ export type RemoteSet = {
 	SetMachinePower: RemoteFunction,
 	BuildStateUpdated: RemoteEvent,
 	GetBuildState: RemoteFunction,
+	GetKiosk: RemoteFunction,
+	StartVisit: RemoteFunction,
+	SetLike: RemoteFunction,
+	SendTip: RemoteFunction,
+	KioskNotice: RemoteEvent,
 }
 
 local cachedRemotes: RemoteSet? = nil
@@ -110,6 +115,11 @@ local function getRemotes(): RemoteSet
 		SetMachinePower = getOrCreateChild(folder, "RemoteFunction", "SetMachinePower") :: RemoteFunction,
 		BuildStateUpdated = getOrCreateChild(folder, "RemoteEvent", "BuildStateUpdated") :: RemoteEvent,
 		GetBuildState = getOrCreateChild(folder, "RemoteFunction", "GetBuildState") :: RemoteFunction,
+		GetKiosk = getOrCreateChild(folder, "RemoteFunction", "GetKiosk") :: RemoteFunction,
+		StartVisit = getOrCreateChild(folder, "RemoteFunction", "StartVisit") :: RemoteFunction,
+		SetLike = getOrCreateChild(folder, "RemoteFunction", "SetLike") :: RemoteFunction,
+		SendTip = getOrCreateChild(folder, "RemoteFunction", "SendTip") :: RemoteFunction,
+		KioskNotice = getOrCreateChild(folder, "RemoteEvent", "KioskNotice") :: RemoteEvent,
 	}
 
 	cachedRemotes = remotes

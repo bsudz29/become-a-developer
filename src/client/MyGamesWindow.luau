@@ -63,19 +63,6 @@ local function setEnabled(button: TextButton, enabled: boolean, color: Color3, o
 	button.BackgroundColor3 = if enabled then color else off
 end
 
--- A game with no cover shows how it looks now, without a badge.
-local function getPicture(summary: Types.GameSummary, gpuTier: number): Covers.Cover
-	return summary.cover or {
-		version = summary.version,
-		picks = summary.picks,
-		layout = summary.layout,
-		toggles = summary.toggles,
-		theme = summary.theme,
-		gpuTier = gpuTier,
-		framing = Covers.GetDefaultFraming(summary.gameType),
-	}
-end
-
 -- Fits itself to `parent`, which should be the whole PC screen.
 function MyGamesWindow.Build(parent: GuiObject, style: Style, actions: Actions): Window
 	local cover = Instance.new("TextButton")
@@ -213,7 +200,7 @@ function MyGamesWindow.Build(parent: GuiObject, style: Style, actions: Actions):
 			setEnabled(card.newButton, canAct, style.go, style.off)
 			return
 		end
-		card.picture.show(summary.gameType, getPicture(summary, snapshot.pcTiers.gpu))
+		card.picture.show(summary.gameType, Covers.GetPicture(summary, snapshot.pcTiers.gpu))
 		card.title.Text = summary.title
 		card.kind.Text = `{GameTypes.Get(summary.gameType).name} {GameTypes.FormatVersion(summary.version)}`
 		card.players.Text = `{summary.activePlayers} playing{if summary.queuedPlayers > 0 then `, {summary.queuedPlayers} in line` else ""}`

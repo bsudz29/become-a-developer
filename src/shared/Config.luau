@@ -91,6 +91,15 @@ local Config = {
 	ATTR_SHOWN_GAME = "ShownGame", -- see ShownGame
 	ATTR_SHOWN_PLAYERS = "ShownPlayers", -- how many people are playing it
 
+	-- Play Now kiosks outside each studio
+	KIOSK_TAG = "PlayKiosk",
+	KIOSK_SPOT_TAG = "KioskSpot", -- optional part in a studio template; the sign stands on the ground below it, facing its front
+	KIOSK_OFFSET = Vector3.new(-10, -1.1, -26.5), -- from the plot, when there is no such part; just outside the fence
+	ATTR_KIOSK_REVISION = "KioskRevision", -- goes up whenever the sign would look different
+	TIP_AMOUNTS = { 25, 100, 500 },
+	TIP_WAIT_SECONDS = 5, -- between one player's tips
+	MAX_LIKES = 5000, -- for each game, because each one is saved
+
 	-- Dev Sprint: one quick challenge per update
 	SPRINT_TIME_CUT = 0.3, -- the share of the time left that it takes off
 

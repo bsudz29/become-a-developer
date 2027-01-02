@@ -1,8 +1,8 @@
 --!strict
 
--- Lets players try their own game. Its world exists only on their screen, high above their plot,
--- while hosting keeps running. Finishing an obby asks the server for Launch Hype, which also finishes
--- the update being built. Simulators give no reward.
+-- Lets players try their own game, or visit someone else's from its kiosk. The world exists only on their screen,
+-- high above the owner's plot, while hosting keeps running. Finishing your own obby asks the server for Launch Hype,
+-- which also finishes the update being built. Simulators and visits give no reward.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,8 +25,27 @@ local PlaytestTools = require(script.Parent.PlaytestTools)
 local SimulatorRun = require(script.Parent.SimulatorRun)
 local ThemeSky = require(script.Parent.ThemeSky)
 
+export type Game = {
+	id: number,
+	title: string,
+	gameType: string,
+	theme: string,
+	picks: GameTypes.Picks,
+	layout: Placements.Layout,
+	toggles: GameToggles.Toggles,
+}
+-- Someone else's game.
+export type Visit = {
+	plot: Model, -- the visit ends if this goes away
+	ownerName: string,
+	activePlayers: number,
+	eventEndsAt: number, -- os.clock() time
+	onEnd: (isClosed: boolean) -> (), -- whether the owner's studio went away
+}
+
 type Session = {
 	gameId: number, -- the reward goes to this game
+	visit: Visit?,
 	playtest: PlaytestTools.Playtest,
 	updateCount: number, -- without the extras
 	run: PlaytestTools.Run,
@@ -65,6 +84,7 @@ local titleLabel: TextLabel? = nil
 local statusLabel: TextLabel? = nil
 local rewardLabel: TextLabel? = nil
 local againButton: TextButton? = nil
+local backButton: TextButton? = nil
 
 local function getParts(): (Model?, BasePart?, Humanoid?)
 	local character = localPlayer.Character
@@ -86,6 +106,10 @@ local function findOwnPlot(): Model?
 		end
 	end
 	return nil
+end
+
+local function getOriginAbove(plot: Model): CFrame
+	return CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET)
 end
 
 local function isEventOn(): boolean
@@ -124,6 +148,14 @@ local function claimReward(current: Session)
 end
 
 local function getRewardText(current: Session): (string, Color3)
+	local visit = current.visit
+	if visit then
+		local left = visit.eventEndsAt - os.clock()
+		if left > 0 and current.playtest.isEventOn() then
+			return `2x Coins! {Paper.Clock(left)} left`, Paper.GREEN
+		end
+		return `Made by {visit.ownerName}`, INK_TEXT
+	end
 	local snapshot = hosting
 	if not snapshot then
 		return "", INK_TEXT
@@ -171,9 +203,18 @@ local function stop(goBack: boolean)
 	if gui then
 		gui.Enabled = false
 	end
+	local visit = current.visit
+	if visit then
+		visit.onEnd(visit.plot.Parent == nil)
+	end
 end
 
 local function step(current: Session, dt: number)
+	local visit = current.visit
+	if visit and not visit.plot.Parent then
+		stop(true) -- the owner left or rebirthed
+		return
+	end
 	local position = PlaytestTools.GetPosition(current.playtest)
 	if math.abs(position.X - 45) > 200 or math.abs(position.Z) > 200 or position.Y < -80 then
 		stop(false) -- Something else moved the player, such as a rebirth.
@@ -184,7 +225,7 @@ local function step(current: Session, dt: number)
 	local crowdStep = current.getCrowdStep(dt)
 	if crowdStep > 0 then
 		local getPlatformZ = current.run.getPlatformZ
-		local activePlayers = if hosting then hosting.activePlayers else 0
+		local activePlayers = if visit then visit.activePlayers elseif hosting then hosting.activePlayers else 0
 		current.stepCrowd(
 			crowdStep,
 			PcEffects.GetCrowd(current.playtest.pcTiers.ram, activePlayers),
@@ -208,20 +249,16 @@ end
 -- Where the player's floating game goes. Nil until they have a plot.
 function PlaytestController.GetOrigin(): CFrame?
 	local plot = findOwnPlot()
-	return if plot then CFrame.new(plot:GetPivot().Position + Config.PLAYTEST_OFFSET) else nil
+	return if plot then getOriginAbove(plot) else nil
 end
 
--- Returns false with a reason when the player can't start right now.
-function PlaytestController.Start(
-	gameId: number,
-	gameType: string,
-	picks: GameTypes.Picks,
-	layout: Placements.Layout,
-	toggles: GameToggles.Toggles,
-	title: string,
-	themeId: string,
-	pcTiers: Types.PcTiers
-): (boolean, string?)
+function PlaytestController.IsPlaying(): boolean
+	return session ~= nil or starting
+end
+
+-- Returns false with a reason when the player can't start right now. `pcTiers` is the PC of whoever made the game.
+function PlaytestController.Start(playable: Game, pcTiers: Types.PcTiers, visit: Visit?): (boolean, string?)
+	local gameType, picks, layout = playable.gameType, playable.picks, playable.layout
 	if session or starting then
 		return false, nil
 	end
@@ -234,12 +271,12 @@ function PlaytestController.Start(
 		return false, "Place the box you're carrying first."
 	end
 	local character, root, humanoid = getParts()
-	local origin = PlaytestController.GetOrigin()
+	local origin = if visit then getOriginAbove(visit.plot) else PlaytestController.GetOrigin()
 	if not character or not root or not humanoid or not origin then
 		return false, "Your character isn't ready yet."
 	end
 
-	local everything = GameToggles.AddTo(picks, toggles)
+	local everything = GameToggles.AddTo(picks, playable.toggles)
 	local folder = Instance.new("Folder")
 	folder.Name = "Playtest"
 	folder.Parent = Workspace
@@ -247,18 +284,23 @@ function PlaytestController.Start(
 		folder = folder,
 		picks = everything,
 		layout = layout,
-		theme = Themes.Get(themeId),
+		theme = Themes.Get(playable.theme),
 		pcTiers = pcTiers,
 		origin = origin,
 		character = character,
 		root = root,
 		humanoid = humanoid,
 		walkSpeed = humanoid.WalkSpeed,
-		isEventOn = isEventOn,
+		isEventOn = if visit
+			then function()
+				return gameType == "simulator" and os.clock() < visit.eventEndsAt
+			end
+			else isEventOn,
 	}
 	local run = RUNS[gameType](playtest)
 	local current: Session = {
-		gameId = gameId,
+		gameId = playable.id,
+		visit = visit,
 		playtest = playtest,
 		updateCount = #picks,
 		run = run,
@@ -267,7 +309,7 @@ function PlaytestController.Start(
 		getCrowdStep = PcEffects.MakeStepper(pcTiers.cpu),
 		returnCFrame = character:GetPivot(),
 		connections = {},
-		givesReward = gameType == "obby",
+		givesReward = gameType == "obby" and not visit,
 		attempt = 0,
 		hasClaimed = false,
 		finishedUpdate = false,
@@ -289,7 +331,10 @@ function PlaytestController.Start(
 	end))
 
 	if titleLabel then
-		titleLabel.Text = `{title} ({GameTypes.FormatVersion(#picks + 1)})`
+		titleLabel.Text = `{playable.title} ({GameTypes.FormatVersion(#picks + 1)})`
+	end
+	if backButton then
+		backButton.Text = if visit then "Leave game" else "Back to PC"
 	end
 	if gui then
 		gui.Enabled = true
@@ -353,7 +398,7 @@ function PlaytestController.Init()
 			startRun(session)
 		end
 	end)
-	makeButton(card, "Back to PC", RED_BTN, 0.5, function()
+	backButton = makeButton(card, "Back to PC", RED_BTN, 0.5, function()
 		stop(true)
 	end)
 

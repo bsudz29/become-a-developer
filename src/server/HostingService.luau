@@ -57,6 +57,8 @@ type GameState = {
 	sprint: DevSprints.Sprint?, -- for the update being built, until it's done
 	raceBest: number?,
 	hypeEndsAt: number,
+	likes: { [number]: boolean }, -- by the user ID of whoever liked it
+	likeCount: number,
 }
 
 -- A run through one of the studio's own obbies.
@@ -85,6 +87,7 @@ local actionInFlight: { [number]: boolean } = {}
 local rng = Random.new()
 local initialized = false
 local nextSprintId = 0
+local changedCallbacks: { (player: Player) -> () } = {}
 
 local function newGame(id: number): GameState
 	return {
@@ -112,6 +115,8 @@ local function newGame(id: number): GameState
 		nextViralAllowedAt = os.clock() + Config.VIRAL_COOLDOWN_SECONDS,
 		lastCashPerTick = 0,
 		hypeEndsAt = 0,
+		likes = {},
+		likeCount = 0,
 	}
 end
 
@@ -328,6 +333,9 @@ local function broadcast(player: Player)
 		plot.model:SetAttribute(Config.ATTR_SHOWN_PLAYERS, if state then state.activePlayers else nil)
 	end
 	Remotes.Get().HostingStateUpdated:FireClient(player, snapshot)
+	for _, callback in changedCallbacks do
+		callback(player)
+	end
 end
 
 -- Gives each game its part of the studio's player slots. Everyone without a slot waits in that game's line.
@@ -834,11 +842,84 @@ function HostingService.GetSnapshot(player: Player): Types.HostingSnapshot
 	return buildSnapshot(player, studioByUserId[player.UserId] or newStudio())
 end
 
+-- Runs after anything about a player's games may have changed, which is at least once a second. It must not yield.
+function HostingService.OnChanged(callback: (player: Player) -> ())
+	table.insert(changedCallbacks, callback)
+end
+
+local function describeForVisitor(owner: Player, state: GameState, visitorId: number): Types.KioskGame
+	return {
+		id = state.id,
+		title = state.gameTitle,
+		gameType = state.gameType,
+		theme = state.theme,
+		version = state.version,
+		picks = state.picks,
+		layout = state.layout,
+		toggles = state.toggles,
+		cover = state.cover,
+		gpuTier = BuildService.GetPcStats(owner).tiers.gpu,
+		likes = state.likeCount,
+		isLiked = state.likes[visitorId] == true,
+	}
+end
+
+-- The studio's published games as another player sees them, and the one selected on the PC.
+-- Titles are exactly as typed. KioskService filters them before anyone else sees them.
+function HostingService.GetPublicGames(owner: Player, visitorId: number): ({ Types.KioskGame }, number)
+	local studio = studioByUserId[owner.UserId]
+	local games: { Types.KioskGame } = {}
+	if studio then
+		for _, state in studio.games do
+			table.insert(games, describeForVisitor(owner, state, visitorId))
+		end
+	end
+	return games, if studio and studio.selected then studio.selected.id else 0
+end
+
+-- What a visitor needs to play one game. Nothing here touches the owner's playtest, so a visit never earns rewards.
+function HostingService.GetVisit(owner: Player, gameId: any, visitorId: number): Types.VisitResult
+	local studio = studioByUserId[owner.UserId]
+	local state = if studio then findGame(studio, gameId) else nil
+	if not state then
+		return { ok = false, error = "That game isn't live anymore." }
+	end
+	return {
+		ok = true,
+		game = describeForVisitor(owner, state, visitorId),
+		pcTiers = BuildService.GetPcStats(owner).tiers,
+		activePlayers = state.activePlayers,
+		eventSecondsLeft = if isEventOn(state) then state.eventEndsAt - os.time() else nil,
+	}
+end
+
+-- One thumbs-up for each player. Asking for the same thing twice changes nothing.
+function HostingService.SetLike(owner: Player, gameId: any, visitorId: number, isLiked: boolean): Types.LikeResult
+	local studio = studioByUserId[owner.UserId]
+	local state = if studio then findGame(studio, gameId) else nil
+	if not state then
+		return { ok = false, error = "That game isn't live anymore." }
+	end
+	if (state.likes[visitorId] == true) ~= isLiked then
+		if isLiked and state.likeCount >= Config.MAX_LIKES then
+			return { ok = false, error = "This game can't hold any more likes!" }
+		end
+		state.likes[visitorId] = if isLiked then true else nil
+		state.likeCount += if isLiked then 1 else -1
+		broadcast(owner)
+	end
+	return { ok = true, likes = state.likeCount }
+end
+
 -- An update that is still building is already paid for, so it saves as finished.
 local function getSavedGame(state: GameState): SaveData.SavedGame
 	local picks, layout = table.clone(state.picks), table.clone(state.layout)
 	local held, heldLayout = table.clone(state.held), table.clone(state.heldLayout)
 	local version = state.version
+	local likes: { number } = {}
+	for userId in state.likes do
+		table.insert(likes, userId)
+	end
 	local buildingId = state.buildingId
 	if buildingId and state.isHolding then
 		table.insert(held, buildingId)
@@ -864,6 +945,7 @@ local function getSavedGame(state: GameState): SaveData.SavedGame
 		cover = state.cover,
 		version = version,
 		upgradeLevel = state.upgradeLevel,
+		likes = likes,
 	}
 end
 
@@ -896,6 +978,10 @@ local function restoreGame(saved: SaveData.SavedGame): GameState
 	state.toggles = table.clone(saved.toggles)
 	state.cover = saved.cover
 	state.upgradeLevel = saved.upgradeLevel
+	for _, userId in saved.likes do
+		state.likes[userId] = true
+	end
+	state.likeCount = #saved.likes
 	return state
 end
 

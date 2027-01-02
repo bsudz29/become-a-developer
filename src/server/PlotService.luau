@@ -2,12 +2,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
-local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local TextFilter = require(script.Parent.TextFilter)
 
 export type PlotRecord = {
 	plotId: string,
@@ -232,11 +232,8 @@ local function handleRenameStudio(player: Player, rawName: any): Types.ActionRes
 		return { ok = false, error = `You can rename your studio again in {math.ceil(availableAt - now)}s.` }
 	end
 	nextRenameByPlayer[player] = now + RENAME_INTERVAL_SECONDS
-	local ok, filtered = pcall(function()
-		return TextService:FilterStringAsync(name, player.UserId, Enum.TextFilterContext.PublicChat)
-			:GetNonChatStringForBroadcastAsync()
-	end)
-	if not ok or filtered == "" then
+	local filtered = TextFilter.ForEveryone(name, player.UserId)
+	if not filtered then
 		return { ok = false, error = "That name couldn't be checked. Try again in a minute." }
 	end
 	if plotsByUserId[player.UserId] ~= plot or not plot.model.Parent then
