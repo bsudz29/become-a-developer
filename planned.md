@@ -15,3 +15,7 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 ## UI & UX
 
 - [ ] **Custom game thumbnails & cover snaps:** After Launch Events, let owners frame a shot of their published Obby or Simulator, stamp a badge, and save it to a PC app and a studio sign or wall frame. [Full plan](references/how-it-works.md#custom-cover-snaps-plan)
+
+## Systems & Mechanics
+
+- [ ] **PC hardware ordering / delivery (office tier):** After Multi-Game Portfolio, unlock bulk purchases from the office PC with quantity controls, mixed carts, and delivery to the owner's studio. [Full plan](references/how-it-works.md#office-pc-ordering-plan)

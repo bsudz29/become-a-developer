@@ -39,7 +39,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Co-Dev / friend helper mode:** Let a friend temporarily work in your studio (carry hardware, reset breakers, playtest) for a shared bonus.
 - [ ] **Friend avatars as NPC players:** Fetch the plot owner's Roblox friends (via `Players:GetFriendsAsync`, with fallback avatars) to populate the simulated players/preview runners in their games.
 - [ ] **Playable neighbor kiosks ("Play Now" sign):** Place a small arcade/preview sign outside each plot so other real players in the server can launch and play your customized Obby or Simulator and leave a quick thumbs-up or tip.
-- [ ] **PC hardware ordering / delivery (office tier):** Once in the office, allow ordering hardware directly from the PC (with delivery) so players aren't forced to keep jogging to the hardware store when they want to focus on building and launching games.
 
 ## Studio & Visuals
 
