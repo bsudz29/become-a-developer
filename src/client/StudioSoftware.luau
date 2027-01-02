@@ -9,10 +9,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Launches = require(ReplicatedStorage.Shared.Launches)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
+local LaunchWindow = require(script.Parent.LaunchWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
@@ -121,6 +123,8 @@ local newGameButton: TextButton
 local skinButton: TextButton
 local extrasButton: TextButton
 local extrasWindow: ExtrasWindow.Window
+local launchButton: TextButton -- in the ribbon, or under the toolbox on small screens
+local launchWindow: LaunchWindow.Window
 local newGameSkinButton: TextButton
 local picker: ThemePicker.Picker
 local chosenTheme = Themes.DEFAULT -- for the game being published
@@ -134,7 +138,7 @@ local activePanel: PanelName = "Toolbox"
 local shownPicks = "?"
 local logCount = 0
 local lastFullLog = -math.huge
-local lastSeen: { version: number, online: number, full: boolean, viral: boolean, hyped: boolean, buildingId: string? }? = nil
+local lastSeen: { version: number, online: number, full: boolean, viral: boolean, hyped: boolean, rush: boolean, event: boolean, buildingId: string? }? = nil
 
 local function makeFrame(parent: Instance, name: string, color: Color3): Frame
 	local frame = Instance.new("Frame")
@@ -273,7 +277,9 @@ local function applyLayout()
 	skinButton.Position = UDim2.new(1, if isCompact then -154 else -332, 0.5, 0)
 	extrasButton.Size = if isCompact then UDim2.fromOffset(54, 34) else UDim2.fromOffset(84, 44)
 	extrasButton.Position = UDim2.new(1, if isCompact then -210 else -424, 0.5, 0)
-	taskLabel.Size = UDim2.new(1, -780, 1, 0)
+	launchButton.Parent = if isCompact then toolbox else ribbon
+	launchButton.Size = if isCompact then UDim2.fromOffset(104, 34) else UDim2.fromOffset(104, 44)
+	taskLabel.Size = UDim2.new(1, -900, 1, 0)
 	sprintButton.Parent = if isCompact then toolbox else ribbon
 	sprintButton.Size = if isCompact then UDim2.fromOffset(112, 34) else UDim2.fromOffset(112, 44)
 
@@ -290,7 +296,8 @@ local function applyLayout()
 		item.bonus.Size = UDim2.new(1, -210, 0, if isCompact then 18 else 24)
 	end
 	toolboxNote.Position = UDim2.fromOffset(10, 26 + 3 * rowHeight + 5)
-	sprintButton.Position = if isCompact then UDim2.new(1, -121, 0, 26 + 3 * rowHeight + 4) else UDim2.new(0, 136, 0.5, -22)
+	sprintButton.Position = if isCompact then UDim2.new(1, -233, 0, 26 + 3 * rowHeight + 4) else UDim2.new(0, 136, 0.5, -22)
+	launchButton.Position = if isCompact then UDim2.new(1, -113, 0, 26 + 3 * rowHeight + 4) else UDim2.new(1, -620, 0.5, -22)
 	for name, button in tabButtons do
 		local isActive = name == activePanel
 		button.BackgroundColor3 = if isActive then SELECTED else HEADER
@@ -601,6 +608,12 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 			extrasWindow.open()
 		end
 	end)
+	launchButton = makeButton(ribbon, "LaunchButton", "Launch", 15, ORANGE, Color3.new(1, 1, 1))
+	launchButton.Activated:Connect(function()
+		if launchButton.Active then
+			launchWindow.open()
+		end
+	end)
 	taskLabel = Paper.Label(ribbon, "", PLAIN, 16, INK)
 	taskLabel.Name = "Task"
 	taskLabel.Position = UDim2.fromOffset(142, 0)
@@ -717,6 +730,22 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		bodyFont = PLAIN,
 		dims = true,
 	}, handlers.setToggle)
+	launchWindow = LaunchWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		go = GREEN,
+		plain = BLUE,
+		off = Color3.fromRGB(128, 134, 142),
+		good = GREEN,
+		bad = RED,
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+		dims = true,
+	}, handlers.setHolding, handlers.startLaunch)
 	sprintWindow = DevSprintWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -745,6 +774,7 @@ function StudioSoftware.SetOpen(open: boolean)
 		picker.close()
 		sprintWindow.close()
 		extrasWindow.close()
+		launchWindow.close()
 		setReplacing(false)
 	end
 	if gui then
@@ -810,6 +840,8 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 		full = isFull,
 		viral = snapshot.isViral,
 		hyped = snapshot.hypeSecondsLeft ~= nil,
+		rush = snapshot.rushSecondsLeft ~= nil,
+		event = snapshot.eventSecondsLeft ~= nil,
 		buildingId = snapshot.buildingId,
 	}
 	if not before then
@@ -833,6 +865,14 @@ function StudioSoftware.Observe(snapshot: Types.HostingSnapshot)
 		lastFullLog = os.clock()
 		addLog("Servers are full and players are waiting. Add another server.", ORANGE)
 	end
+	if snapshot.eventSecondsLeft and not before.event then
+		addLog(`{Launches.GetEvent(snapshot.gameType).name} started`, BLUE)
+	elseif not snapshot.eventSecondsLeft and before.event then
+		addLog("Your event is over", INK)
+	end
+	if snapshot.rushSecondsLeft and not before.rush then
+		addLog(`Launch crowd: {snapshot.rushAdmitted} got in, {snapshot.queuedPlayers} waiting`, if snapshot.queuedPlayers > 0 then ORANGE else GREEN)
+	end
 	if snapshot.isViral and not before.viral then
 		addLog("Your game is going viral!", BLUE)
 	end
@@ -855,19 +895,23 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	trendPanel.render(snapshot)
 	sprintWindow.render(snapshot)
 	extrasWindow.render(snapshot, state.busy)
+	launchWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
-	toolboxNote.Size = UDim2.new(1, if isCompact and sprintButton.Visible then -140 else -20, 0, 36)
+	toolboxNote.Size = UDim2.new(1, if not isCompact then -20 elseif sprintButton.Visible then -252 else -132, 0, 36)
 	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.cashPerTick)} / sec` else ""
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil
 	setEnabled(playButton, isPublished and powered, GREEN, Color3.new(1, 1, 1))
 	setEnabled(skinButton, isPublished and powered and not state.busy, HEADER, INK)
 	setEnabled(extrasButton, isPublished and powered and not state.busy, HEADER, INK)
-	setEnabled(newGameButton, isPublished and powered and not isBuilding, HEADER, INK)
+	local isLaunching = snapshot ~= nil and snapshot.launch ~= nil
+	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
+	launchButton.Text = if snapshot and isPublished then LaunchWindow.GetButtonText(snapshot) else "Launch"
+	setEnabled(newGameButton, isPublished and powered and not isBuilding and not isLaunching, HEADER, INK)
 
 	local warning = if snapshot and isPublished
-		then `This replaces {snapshot.gameTitle}{if #snapshot.picks > 0 then " and its updates" else ""} for good.`
+		then `This replaces {snapshot.gameTitle}{if #snapshot.builtPicks > 0 then " and its updates" else ""} for good.`
 		else nil
 	newGameStatus.Text = if state.message ~= "" then state.message
 		elseif not powered then "The PC has no power. Plug it in first."
@@ -879,7 +923,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 		elseif not warning then "Publish"
 		elseif replaceConfirmed then "Yes, replace it"
 		else "Replace game"
-	setEnabled(publishButton, powered and not state.busy and not isBuilding, if warning then RED else GREEN, Color3.new(1, 1, 1))
+	setEnabled(publishButton, powered and not state.busy and not isBuilding and not isLaunching, if warning then RED else GREEN, Color3.new(1, 1, 1))
 
 	if not snapshot or not isPublished then
 		titleText.Text = "Blok Studio"
@@ -897,12 +941,15 @@ function StudioSoftware.Render(state: StudioBoard.State)
 
 	titleText.Text = `{snapshot.gameTitle} {GameTypes.FormatVersion(snapshot.version)} - Blok Studio`
 	local building = if snapshot.buildingId then GameTypes.GetFeature(snapshot.buildingId) else nil
-	local needsRam = snapshot.version + 1 > snapshot.maxVersion
+	local nextVersion = snapshot.version + snapshot.heldCount + 1
+	local needsRam = nextVersion > snapshot.maxVersion
+	local block = Launches.GetBlock(snapshot.heldCount, if snapshot.launch then snapshot.launch.kind else nil)
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	local cost = Paper.Money(snapshot.updateCost)
 	toolboxHeader.Text = `Toolbox: next update, {cost}, {math.ceil(snapshot.updateSeconds)}s`
 	local task = if building then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s{if snapshot.gameType == "obby" then ", or beat your game" else ""}`
-		elseif needsRam then `This PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} for the next update.`
+		elseif block then block
+		elseif needsRam then `This PC needs {BuildRules.GetRamForVersion(nextVersion)} for the next update.`
 		elseif not canAfford then `The next update costs {cost}.`
 		else "Pick one to add to your game."
 	toolboxNote.Text = if state.message ~= "" then state.message else task
@@ -910,8 +957,8 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	taskLabel.Text = if state.message ~= "" then state.message elseif building then task else ""
 	taskLabel.TextColor3 = if state.messageIsError and state.message ~= "" then RED else INK
 
-	local canPick = not building and not needsRam and canAfford and powered and not state.busy
-	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.picks)
+	local canPick = not building and not block and not needsRam and canAfford and powered and not state.busy
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks)
 	for index, item in items do
 		local feature = offers[index]
 		item.frame.Visible = feature ~= nil

@@ -16,6 +16,7 @@ export type Pile = {
 	position: Vector3,
 	zone: number,
 	value: number, -- for each coin
+	isDouble: boolean, -- in a 2x Coin Zone, which `value` already counts
 }
 export type World = {
 	piles: { Pile },
@@ -255,6 +256,7 @@ function SimulatorWorld.Build(parent: Instance, picks: GameTypes.Picks, layout: 
 			position = position,
 			zone = zone,
 			value = ZONES[zone].value * (if isGem then SimulatorWorld.GEM_MULTIPLIER elseif isDouble then 2 else 1),
+			isDouble = isDouble,
 		})
 	end
 

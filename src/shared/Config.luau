@@ -90,6 +90,16 @@ local Config = {
 	-- Dev Sprint: one quick challenge per update
 	SPRINT_TIME_CUT = 0.3, -- the share of the time left that it takes off
 
+	-- Launches: a big update or a timed event, then a rush of players
+	LAUNCH_COUNTDOWN_SECONDS = 10,
+	LAUNCH_PLAYERS_PER_UPDATE = 4, -- sent at once by a big update
+	EVENT_PLAYERS = 6, -- sent at once when an event starts
+	RUSH_SECONDS = 60, -- how long extra players keep coming
+	RUSH_DEMAND_MULTIPLIER = 1.5,
+	EVENT_SECONDS = 120,
+	EVENT_COOLDOWN_SECONDS = 180, -- from the end of one event until the next can start
+	RACE_HOLD_SECONDS = 3, -- the "three, two, one" before a race
+
 	-- Dev PC upgrades
 	UPDATE_SECONDS = { 10, 15, 20, 30, 40, 50, 60 }, -- by update, with the original CPU; later ones use the last
 	PC_STARTING_MAX_VERSION = 2, -- with the original RAM

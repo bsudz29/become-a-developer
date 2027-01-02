@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -42,7 +43,9 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local spinnerAt = Placements.Get(layout, "spinner_hazard").position
 	local padAt = Placements.Get(layout, "speed_pad").position
 	local respawn = START
-	local hasSkipped = false -- one skip per run
+	local hasSkipped = false -- one skip per run, and none in a race
+	local isRace = false
+	local isHeld = false -- waiting for a race to start
 	local skipPrompts: { [BasePart]: ProximityPrompt } = {}
 	local startedAt = 0
 	local finishedIn: number? = nil
@@ -57,7 +60,8 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 
 	local function getStatus(x: number): string
 		if finishedIn then
-			return if hasSkipped
+			return if isRace then "You finished the race!"
+				elseif hasSkipped
 				then string.format("Finished in %.1fs, with a skip", finishedIn)
 				else string.format("Finished in %.1fs  •  Best %.1fs", finishedIn, bestTimes[courseKey])
 		end
@@ -73,8 +77,8 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 	local function setSkipped(isUsed: boolean)
 		hasSkipped = isUsed
 		for board, prompt in skipPrompts do
-			board.Color = if isUsed then SKIP_USED else SKIP_READY
-			prompt.Enabled = not isUsed
+			board.Color = if isUsed or isRace then SKIP_USED else SKIP_READY
+			prompt.Enabled = not isUsed and not isRace
 		end
 	end
 	for stage, board in course.skipSigns do
@@ -94,21 +98,33 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		end)
 	end
 
-	local function restart()
+	local function restart(race: boolean)
+		isRace = race
+		isHeld = race
 		respawn = START
 		setSkipped(false)
 		finishedIn = nil
-		startedAt = os.clock()
+		startedAt = os.clock() + (if race then Config.RACE_HOLD_SECONDS else 0)
 		if course.checkpointFlag then
 			course.checkpointFlag.Color = FLAG_WAITING
 		end
 		sendTo(respawn)
+		if race then
+			playtest.humanoid.WalkSpeed = 0
+		end
 	end
 
 	-- Moves the course and works out what the player touched, in the course's own space.
 	local function step(_dt: number): (string, boolean)
 		local now = os.clock()
 		local clock = now - startedAt
+		if isHeld then
+			if now < startedAt then
+				return `Race starts in {math.ceil(startedAt - now)}`, false
+			end
+			isHeld = false
+			playtest.humanoid.WalkSpeed = playtest.walkSpeed
+		end
 		local position, footY = PlaytestTools.GetPosition(playtest)
 		if position.Y < -14 then
 			sendTo(respawn)

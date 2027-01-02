@@ -8,10 +8,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Launches = require(ReplicatedStorage.Shared.Launches)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local ExtrasWindow = require(script.Parent.ExtrasWindow)
+local LaunchWindow = require(script.Parent.LaunchWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local ThemePicker = require(script.Parent.ThemePicker)
@@ -22,6 +24,8 @@ export type Handlers = {
 	publish: (title: string, gameType: string, replace: boolean, theme: string) -> boolean, -- true once it is live
 	setTheme: (theme: string) -> (),
 	setToggle: (id: string, isOn: boolean) -> (),
+	setHolding: (isHolding: boolean) -> (),
+	startLaunch: (kind: Launches.Kind) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
 	finishSprint: (sprintId: number, answer: { string }) -> boolean, -- true if it sped up the update
@@ -63,6 +67,7 @@ type Layout = {
 	play: Box,
 	skin: Box,
 	extras: Box,
+	launch: Box,
 	trend: Box,
 	publishTrend: Box, -- where it sits while the publish sheet is up
 	note: Box,
@@ -83,6 +88,7 @@ local WIDE: Layout = {
 	play = { 386, 270, 140, 54 },
 	skin = { 14, 50, 104, 42 },
 	extras = { 14, 102, 104, 42 },
+	launch = { 14, 154, 124, 42 },
 	trend = { 536, 42, 180, 288 },
 	publishTrend = { 958, 176, 180, 288 },
 	note = { 744, 40, 256, 292 },
@@ -104,6 +110,7 @@ local COMPACT: Layout = {
 	play = { 190, 126, 100, 42 },
 	skin = { 6, 24, 72, 36 },
 	extras = { 82, 24, 72, 36 },
+	launch = { 548, 216, 128, 40 },
 	trend = { 14, 184, 274, 28 },
 	publishTrend = { 170, 336, 440, 30 },
 	note = { 304, 14, 226, 196 },
@@ -130,6 +137,8 @@ local playButton: TextButton
 local skinButton: TextButton
 local extrasButton: TextButton
 local extrasWindow: ExtrasWindow.Window
+local launchButton: TextButton
+local launchWindow: LaunchWindow.Window
 local picker: ThemePicker.Picker
 local titleLabel: TextLabel
 local note: Paper.Sheet
@@ -179,6 +188,7 @@ local function applyLayout()
 	place(playButton, layout.play)
 	place(skinButton, layout.skin)
 	place(extrasButton, layout.extras)
+	place(launchButton, layout.launch)
 	place(note.holder, layout.note)
 	place(cash.holder, layout.cash)
 	place(list.holder, layout.list)
@@ -197,6 +207,7 @@ local function applyLayout()
 	playButton.TextSize = if compact then 20 else 27
 	skinButton.TextSize = if compact then 17 else 22
 	extrasButton.TextSize = skinButton.TextSize
+	launchButton.TextSize = if compact then 18 else 20
 	noteLabel.TextSize = if compact then 21 else 28
 	noteLabel.Size = UDim2.new(1, -28, 0, if compact then 104 else 150)
 	noteLabel.Position = UDim2.fromOffset(16, if compact then 14 else 26)
@@ -435,6 +446,15 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		end
 	end)
 
+	launchButton = Paper.Button(canvas, "LaunchButton", "Launch", 20, Paper.RED_TAG)
+	launchButton.Rotation = -2
+	launchButton.ZIndex = 4
+	launchButton.Activated:Connect(function()
+		if launchButton.Active then
+			launchWindow.open()
+		end
+	end)
+
 	-- Today's hot skin
 	trend = Paper.Sheet(canvas, "WhatsHot", Paper.CARD, 1)
 	Paper.Tape(trend.sheet, UDim2.fromScale(0.5, 0), -3, 70)
@@ -540,6 +560,22 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		bodyFont = Paper.HAND,
 		dims = false,
 	}, handlers.setToggle)
+	launchWindow = LaunchWindow.Build(canvas, {
+		panel = Paper.TAPE,
+		tile = Paper.PHOTO,
+		ink = Paper.INK,
+		muted = Paper.MUTED,
+		edge = Paper.CARDBOARD,
+		go = Paper.GREEN_TAG,
+		plain = Paper.BLUE,
+		off = Paper.OFF_TAG,
+		good = Paper.GREEN,
+		bad = Paper.RED,
+		close = Paper.RED_TAG,
+		font = Paper.MARKER,
+		bodyFont = Paper.HAND,
+		dims = false,
+	}, handlers.setHolding, handlers.startLaunch)
 	sprintWindow = DevSprintWindow.Build(canvas, {
 		panel = Paper.CARD,
 		tile = Color3.fromRGB(236, 230, 210),
@@ -568,6 +604,7 @@ function StudioBoard.SetOpen(open: boolean)
 		picker.close()
 		sprintWindow.close()
 		extrasWindow.close()
+		launchWindow.close()
 	end
 	if gui then
 		gui.Enabled = open
@@ -588,7 +625,7 @@ local function escape(text: string): string
 end
 
 local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
-	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.picks)
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks)
 	for index, card in cards do
 		local feature = offers[index]
 		card.paper.holder.Visible = feature ~= nil
@@ -617,6 +654,7 @@ function StudioBoard.Render(state: State)
 	photo.holder.Visible = isPublished
 	skinButton.Visible = isPublished
 	extrasButton.Visible = isPublished
+	launchButton.Visible = isPublished
 	playButton.Visible = isPublished
 	note.holder.Visible = isPublished
 	list.holder.Visible = isPublished and not layout.isCompact
@@ -626,6 +664,7 @@ function StudioBoard.Render(state: State)
 	trendPanel.render(snapshot)
 	sprintWindow.render(snapshot)
 	extrasWindow.render(snapshot, state.busy)
+	launchWindow.render(snapshot, state.busy)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 
 	messageLabel.Text = state.message
@@ -652,12 +691,15 @@ function StudioBoard.Render(state: State)
 	setEnabled(playButton, snapshot.hasPoweredComputer)
 	skinButton.Active = snapshot.hasPoweredComputer and not state.busy
 	extrasButton.Active = skinButton.Active
+	launchButton.Active = skinButton.Active
+	launchButton.BackgroundColor3 = if skinButton.Active then Paper.RED_TAG else Paper.OFF_TAG
+	launchButton.Text = LaunchWindow.GetButtonText(snapshot)
 	extrasButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	skinButton.BackgroundColor3 = if skinButton.Active then Paper.BLUE else Paper.OFF_TAG
 	local queue = if snapshot.queuedPlayers > 0
 		then `<font color="#B02A1C">{snapshot.queuedPlayers}</font>`
 		else "0"
-	noteLabel.Text = `playing: {snapshot.activePlayers} of {snapshot.totalCapacity}\nin line: {queue}{if snapshot.isViral then " (viral!)" elseif snapshot.hypeSecondsLeft then ` (hype {Paper.Clock(snapshot.hypeSecondsLeft)})` else ""}\nmaking: {Paper.Money(snapshot.cashPerTick)} a sec\nservers: {snapshot.onlineServers} running`
+	noteLabel.Text = `playing: {snapshot.activePlayers} of {snapshot.totalCapacity}\nin line: {queue}{if snapshot.rushSecondsLeft then " (launch!)" elseif snapshot.isViral then " (viral!)" elseif snapshot.hypeSecondsLeft then ` (hype {Paper.Clock(snapshot.hypeSecondsLeft)})` else ""}\nmaking: {Paper.Money(snapshot.cashPerTick)} a sec\nservers: {snapshot.onlineServers} running`
 	healthLabel.Text = if layout.isCompact then state.healthTitle else `{state.healthTitle}. {state.healthDetail}`
 	healthLabel.TextColor3 = state.healthColor
 
@@ -673,13 +715,16 @@ function StudioBoard.Render(state: State)
 		else `<b>in the game so far:</b>\n{table.concat(names, ", ")}`
 
 	local building = if snapshot.buildingId then GameTypes.GetFeature(snapshot.buildingId) else nil
-	local needsRam = snapshot.version + 1 > snapshot.maxVersion
+	local nextVersion = snapshot.version + snapshot.heldCount + 1
+	local needsRam = nextVersion > snapshot.maxVersion
+	local block = Launches.GetBlock(snapshot.heldCount, if snapshot.launch then snapshot.launch.kind else nil)
 	local canAfford = snapshot.cash >= snapshot.updateCost
 	headingLabel.Text = if building
 		then `Building {building.name}... {math.ceil(snapshot.updateSecondsLeft or 0)}s{if snapshot.gameType == "obby" then ", or beat your game" else ""}`
-		elseif needsRam then `Your PC needs {BuildRules.GetRamForVersion(snapshot.version + 1)} to add more`
+		elseif block then block
+		elseif needsRam then `Your PC needs {BuildRules.GetRamForVersion(nextVersion)} to add more`
 		else `What do we add next? <font color="#B02A1C">({Paper.Money(snapshot.updateCost)}, {math.ceil(snapshot.updateSeconds)}s{if canAfford then ", pick one" else ", keep saving"})</font>`
-	renderCards(snapshot, not building and not needsRam and canAfford and snapshot.hasPoweredComputer and not state.busy)
+	renderCards(snapshot, not building and not block and not needsRam and canAfford and snapshot.hasPoweredComputer and not state.busy)
 end
 
 return StudioBoard

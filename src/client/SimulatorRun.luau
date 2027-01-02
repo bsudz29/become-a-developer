@@ -111,8 +111,10 @@ return function(playtest: PlaytestTools.Playtest): PlaytestTools.Run
 		end
 		SimulatorWorld.ShowPile(state.pile, state.left)
 		bagCount += 1
-		bagValue += state.pile.value
-		popup(`+{state.pile.value}`, state.pile.position + Vector3.new(0, 3, 0), Color3.fromRGB(255, 220, 92))
+		-- A 2x Coin Zone and a 2x Coins event don't stack.
+		local value = state.pile.value * (if playtest.isEventOn() and not state.pile.isDouble then 2 else 1)
+		bagValue += value
+		popup(`+{value}`, state.pile.position + Vector3.new(0, 3, 0), Color3.fromRGB(255, 220, 92))
 	end
 
 	local function hitGolem()

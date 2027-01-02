@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Launches = require(ReplicatedStorage.Shared.Launches)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -22,7 +23,21 @@ export type Item = {
 	poweredOff: boolean?, -- hand-built machines only; missing means on
 }
 export type Cable = { a: Types.PortRef, b: Types.PortRef }
-export type GameProgress = { title: string, gameType: string, version: number, upgradeLevel: number, picks: GameTypes.Picks, layout: Placements.Layout, toggles: GameToggles.Toggles, theme: string }
+export type GameProgress = {
+	title: string,
+	gameType: string,
+	version: number,
+	upgradeLevel: number,
+	picks: GameTypes.Picks,
+	layout: Placements.Layout,
+	held: GameTypes.Picks, -- finished updates waiting for a launch; not counted in version
+	heldLayout: Placements.Layout,
+	isHolding: boolean,
+	eventEndsAt: number, -- os.time(), as is eventReadyAt
+	eventReadyAt: number,
+	toggles: GameToggles.Toggles,
+	theme: string,
+}
 export type Profile = {
 	version: number,
 	cash: number,
@@ -42,7 +57,21 @@ function SaveData.New(): Profile
 		version = VERSION,
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
-		gameProgress = { title = "", gameType = GameTypes.DEFAULT, version = 0, upgradeLevel = 1, picks = {}, layout = {}, toggles = {}, theme = Themes.DEFAULT },
+		gameProgress = {
+			title = "",
+			gameType = GameTypes.DEFAULT,
+			version = 0,
+			upgradeLevel = 1,
+			picks = {},
+			layout = {},
+			held = {},
+			heldLayout = {},
+			isHolding = false,
+			eventEndsAt = 0,
+			eventReadyAt = 0,
+			toggles = {},
+			theme = Themes.DEFAULT,
+		},
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -104,6 +133,16 @@ local function readItem(raw: any, version: number): Item
 	return item
 end
 
+-- A saved os.time() that can't be further ahead than `most` seconds.
+local function readTime(raw: any, most: number): number
+	return if isInteger(raw, 0) then math.min(raw, os.time() + most) else 0
+end
+
+-- Saves from before launches hold nothing.
+local function readHeld(raw: any): { any }
+	return if typeof(raw) == "table" and #raw <= Launches.MOST_UPDATES then raw else {}
+end
+
 function SaveData.Read(raw: any): Profile?
 	if typeof(raw) ~= "table" or not isInteger(raw.version, OLDEST_READABLE_VERSION)
 		or raw.version > VERSION or not isInteger(raw.cash, 0)
@@ -126,7 +165,20 @@ function SaveData.Read(raw: any): Profile?
 	end
 
 	local gameType = GameTypes.Get(progress.gameType)
-	local picks = GameTypes.ReadPicks(gameType.id, progress.picks, progress.version)
+	-- Held updates are checked together with the live ones they build on.
+	local rawHeld = if progress.version > 0 then readHeld(progress.held) else {}
+	local rawPicks, rawLayout = progress.picks, progress.layout
+	if #rawHeld > 0 and typeof(rawPicks) == "table" then
+		rawPicks, rawLayout = Launches.Combine(
+			rawPicks,
+			if typeof(rawLayout) == "table" then rawLayout else {},
+			rawHeld,
+			if typeof(progress.heldLayout) == "table" then progress.heldLayout else {}
+		)
+	end
+	local allPicks = GameTypes.ReadPicks(gameType.id, rawPicks, progress.version + #rawHeld)
+	local allLayout = Placements.Read(allPicks, rawLayout) -- older saves get the original spots
+	local picks, layout, held, heldLayout = Launches.Split(allPicks, allLayout, #rawHeld)
 	local profile = SaveData.New()
 	profile.cash = raw.cash
 	profile.rebirthLevel = raw.rebirthLevel
@@ -136,7 +188,12 @@ function SaveData.Read(raw: any): Profile?
 		version = progress.version,
 		upgradeLevel = progress.upgradeLevel,
 		picks = picks,
-		layout = Placements.Read(picks, progress.layout), -- older saves get the original spots
+		layout = layout,
+		held = held,
+		heldLayout = heldLayout,
+		isHolding = progress.version > 0 and (progress.isHolding == true or #held > 0),
+		eventEndsAt = readTime(progress.eventEndsAt, Config.EVENT_SECONDS),
+		eventReadyAt = readTime(progress.eventReadyAt, Config.EVENT_SECONDS + Config.EVENT_COOLDOWN_SECONDS),
 		toggles = GameToggles.Read(gameType.id, progress.toggles),
 		theme = Themes.Get(progress.theme).id, -- saves from before skins have none
 	}

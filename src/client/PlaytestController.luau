@@ -38,6 +38,8 @@ type Session = {
 	attempt: number, -- goes up on every restart
 	hasClaimed: boolean, -- this attempt already asked for its reward
 	finishedUpdate: boolean,
+	isRace: boolean, -- this attempt started during an Obby Race
+	raceText: string?, -- its result, once the server has timed it
 }
 
 -- How to play each game type. Each builds its world in the playtest's folder.
@@ -85,6 +87,10 @@ local function findOwnPlot(): Model?
 	return nil
 end
 
+local function isEventOn(): boolean
+	return hosting ~= nil and hosting.eventSecondsLeft ~= nil
+end
+
 local function startRun(current: Session)
 	if againButton then
 		againButton.Text = "Restart"
@@ -92,10 +98,12 @@ local function startRun(current: Session)
 	current.attempt += 1
 	current.hasClaimed = false
 	current.finishedUpdate = false
+	current.raceText = nil
+	current.isRace = current.givesReward and isEventOn()
 	if current.givesReward then
-		Remotes.Get().StartPlaytest:FireServer(current.updateCount)
+		Remotes.Get().StartPlaytest:FireServer(current.updateCount, current.isRace)
 	end
-	current.run.restart()
+	current.run.restart(current.isRace)
 end
 
 local function claimReward(current: Session)
@@ -107,18 +115,29 @@ local function claimReward(current: Session)
 		end)
 		if ok and result.ok and current.attempt == attempt then
 			current.finishedUpdate = result.finishedUpdate == true
+			if result.raceSeconds and result.raceBest then
+				current.raceText = string.format("Race time %.1fs, best %.1fs", result.raceSeconds, result.raceBest)
+			end
 		end
 	end)
 end
 
 local function getRewardText(current: Session): (string, Color3)
 	local snapshot = hosting
-	if not snapshot or not current.givesReward then
+	if not snapshot then
 		return "", INK_TEXT
+	end
+	local eventLeft = snapshot.eventSecondsLeft
+	if not current.givesReward then
+		return if eventLeft then `2x Coins! {Paper.Clock(eventLeft)} left` else "", Paper.GREEN
+	elseif current.raceText then
+		return current.raceText, Paper.GREEN
+	elseif current.isRace and not current.hasClaimed then
+		return if eventLeft then `Obby Race: {Paper.Clock(eventLeft)} left` else "The race is over", INK_TEXT
 	end
 	local hypeLeft = snapshot.hypeSecondsLeft
 	if current.finishedUpdate then
-		return "Update is live, with Launch Hype!", Paper.GREEN
+		return "Update finished, with Launch Hype!", Paper.GREEN
 	elseif snapshot.buildingId and not current.hasClaimed then
 		return "Reach the finish to finish your update", INK_TEXT
 	elseif hypeLeft and current.hasClaimed then
@@ -233,6 +252,7 @@ function PlaytestController.Start(
 		root = root,
 		humanoid = humanoid,
 		walkSpeed = humanoid.WalkSpeed,
+		isEventOn = isEventOn,
 	}
 	local run = RUNS[gameType](playtest)
 	local current: Session = {
@@ -248,6 +268,8 @@ function PlaytestController.Start(
 		attempt = 0,
 		hasClaimed = false,
 		finishedUpdate = false,
+		isRace = false,
+		raceText = nil,
 	}
 	session = current
 	ThemeSky.Apply(playtest.theme, pcTiers.gpu)

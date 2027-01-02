@@ -22,9 +22,10 @@ export type Playtest = {
 	root: BasePart,
 	humanoid: Humanoid,
 	walkSpeed: number,
+	isEventOn: () -> boolean, -- whether the owner's timed event is running
 }
 export type Run = {
-	restart: () -> (),
+	restart: (isRace: boolean) -> (),
 	step: (number) -> (string, boolean), -- returns the status text and whether the game is beaten
 	getPlatformZ: (() -> number)?, -- how far the sliding platform has drifted, for the crowd riding it
 }

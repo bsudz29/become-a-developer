@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Launches = require(ReplicatedStorage.Shared.Launches)
 local PcEffects = require(ReplicatedStorage.Shared.PcEffects)
 local Placements = require(ReplicatedStorage.Shared.Placements)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
@@ -62,6 +63,16 @@ local getPreviewStep = PcEffects.MakeStepper(0) -- moves the preview at the CPU'
 local PREVIEWS: { [string]: (WorldModel, GameTypes.Picks, Placements.Layout, Themes.Theme, number) -> ((number, Camera, number) -> (string?, string?)) } = {
 	obby = ObbyPreview,
 	simulator = SimulatorPreview,
+}
+
+local SUCCESS_TEXT: { [string]: string } = {
+	Publish = "It's live!",
+	Update = "On it!",
+	Extra = "Game changed!",
+	Skin = "New look!",
+	Sprint = "Nice work, that's faster!",
+	Hold = "Got it!",
+	Launch = "Counting down!",
 }
 
 local SIDE_FACES: { Enum.NormalId } = {
@@ -235,7 +246,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult): 
 	if not ok then
 		setFeedback(`{label} failed. Try again.`, true)
 	elseif result.ok then
-		setFeedback(if label == "Update" then "On it!" elseif label == "Extra" then "Game changed!" elseif label == "Skin" then "New look!" elseif label == "Sprint" then "Nice work, that's faster!" else "It's live!", false)
+		setFeedback(SUCCESS_TEXT[label], false)
 	else
 		setFeedback(result.error or `{label} failed.`, true)
 	end
@@ -297,6 +308,16 @@ local function buildScreens()
 				return Remotes.Get().SetToggle:InvokeServer(id, isOn) :: Types.ActionResult
 			end)
 		end,
+		setHolding = function(isHolding: boolean)
+			invokeAction("Hold", function()
+				return Remotes.Get().SetHolding:InvokeServer(isHolding) :: Types.ActionResult
+			end)
+		end,
+		startLaunch = function(kind: Launches.Kind)
+			invokeAction("Launch", function()
+				return Remotes.Get().StartLaunch:InvokeServer(kind) :: Types.ActionResult
+			end)
+		end,
 		play = function()
 			local snapshot = latestSnapshot
 			if not snapshot or not snapshot.hasPublishedGame or not snapshot.hasPoweredComputer then
@@ -318,10 +339,13 @@ local function buildScreens()
 			local snapshot, origin = latestSnapshot, PlaytestController.GetOrigin()
 			if not snapshot or actionBusy then
 				return
-			elseif not origin or #Placements.GetFree(snapshot.picks, snapshot.layout, featureId) == 0 then
+			elseif not origin or #Placements.GetFree(snapshot.builtPicks, snapshot.builtLayout, featureId) == 0 then
 				release(nil)
 				return
 			end
+			-- Shows held updates too, because this one gets built on top of them.
+			snapshot = table.clone(snapshot)
+			snapshot.picks, snapshot.layout = snapshot.builtPicks, snapshot.builtLayout
 			local isPicking = SpotPicker.Open(snapshot, featureId, origin, function(spotId: string?, goBack: boolean)
 				if goBack then
 					setOSOpen(true)

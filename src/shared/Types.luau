@@ -46,7 +46,9 @@ export type ActionResult = {
 export type PlaytestResult = {
 	ok: boolean,
 	error: string?,
-	finishedUpdate: boolean?, -- the update being built went live early
+	finishedUpdate: boolean?, -- the update being built was finished early
+	raceSeconds: number?, -- set if this run counted for an Obby Race
+	raceBest: number?,
 }
 
 export type HostingSnapshot = {
@@ -61,6 +63,15 @@ export type HostingSnapshot = {
 	layout: { [string]: string }, -- where they were put (see Placements)
 	toggles: { [string]: boolean }, -- the extras switched on (see GameToggles)
 	upgradeLevel: number,
+	builtPicks: { string }, -- the live updates plus any held for a launch; the next one is added to these
+	builtLayout: { [string]: string },
+	heldCount: number,
+	isHolding: boolean, -- finished updates wait for a launch
+	launch: { kind: "bundle" | "event", secondsLeft: number }?, -- set while a launch counts down
+	rushSecondsLeft: number?, -- set while a launch is bringing extra players
+	rushAdmitted: number, -- how many got in when it launched
+	eventSecondsLeft: number?, -- set while a timed event is on
+	eventReadyIn: number?, -- set while the next event isn't ready
 	updateCost: number,
 	updateSeconds: number, -- how long the next update would take
 	activePlayers: number,
