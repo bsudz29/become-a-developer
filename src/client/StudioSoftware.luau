@@ -11,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
@@ -94,6 +95,8 @@ local playButton: TextButton
 local cashLabel: TextLabel
 local incomeLabel: TextLabel
 local taskLabel: TextLabel
+local sprintButton: TextButton -- in the ribbon, or under the toolbox on small screens
+local sprintWindow: DevSprintWindow.Window
 local toolbox: Frame
 local toolboxHeader: TextLabel
 local toolboxNote: TextLabel
@@ -265,10 +268,12 @@ local function applyLayout()
 	newGameButton.Position = UDim2.new(1, if isCompact then -104 else -220, 0.5, 0)
 	skinButton.Size = if isCompact then UDim2.fromOffset(52, 34) else UDim2.fromOffset(84, 44)
 	skinButton.Position = UDim2.new(1, if isCompact then -154 else -332, 0.5, 0)
-	taskLabel.Size = UDim2.new(1, -580, 1, 0)
+	taskLabel.Size = UDim2.new(1, -700, 1, 0)
+	sprintButton.Parent = if isCompact then toolbox else ribbon
+	sprintButton.Size = if isCompact then UDim2.fromOffset(112, 34) else UDim2.fromOffset(112, 44)
 
 	-- Shorter rows on small screens, so all three updates and the note fit without scrolling.
-	local rowHeight = if isCompact then math.clamp(math.floor((bodyHeight - 26 - 26) / 3), 56, 92) else 92
+	local rowHeight = if isCompact then math.clamp(math.floor((bodyHeight - 26 - 42) / 3), 56, 92) else 92
 	for index, item in items do
 		item.frame.Position = UDim2.fromOffset(0, 26 + (index - 1) * rowHeight)
 		item.frame.Size = UDim2.new(1, 0, 0, rowHeight)
@@ -280,6 +285,7 @@ local function applyLayout()
 		item.bonus.Size = UDim2.new(1, -210, 0, if isCompact then 18 else 24)
 	end
 	toolboxNote.Position = UDim2.fromOffset(10, 26 + 3 * rowHeight + 5)
+	sprintButton.Position = if isCompact then UDim2.new(1, -121, 0, 26 + 3 * rowHeight + 4) else UDim2.new(0, 136, 0.5, -22)
 	for name, button in tabButtons do
 		local isActive = name == activePanel
 		button.BackgroundColor3 = if isActive then SELECTED else HEADER
@@ -587,6 +593,11 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	taskLabel.Name = "Task"
 	taskLabel.Position = UDim2.fromOffset(142, 0)
 	taskLabel.Size = UDim2.new(1, -380, 1, 0)
+	sprintButton = makeButton(ribbon, "SprintButton", "Dev Sprint", 15, BLUE, Color3.new(1, 1, 1))
+	sprintButton.Visible = false
+	sprintButton.Activated:Connect(function()
+		sprintWindow.open()
+	end)
 	cashLabel = Paper.Label(ribbon, "$0", BOLD, 26, GREEN)
 	cashLabel.AnchorPoint = Vector2.new(1, 0)
 	cashLabel.Position = UDim2.new(1, -12, 0, 4)
@@ -681,6 +692,20 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		dims = true,
 	})
 
+	sprintWindow = DevSprintWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		good = GREEN,
+		bad = RED,
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+		dims = true,
+	}, handlers.finishSprint)
+
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 	applyLayout()
 
@@ -693,6 +718,7 @@ function StudioSoftware.SetOpen(open: boolean)
 	if not open and titleInput then
 		titleInput:ReleaseFocus()
 		picker.close()
+		sprintWindow.close()
 		setReplacing(false)
 	end
 	if gui then
@@ -801,6 +827,10 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	trend.Visible = not newGame.Visible and (not isCompact or activePanel == "Game") -- the window would half cover it
 	cashLabel.Text = Paper.Money(if snapshot then snapshot.cash else 0)
 	trendPanel.render(snapshot)
+	sprintWindow.render(snapshot)
+	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
+	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
+	toolboxNote.Size = UDim2.new(1, if isCompact and sprintButton.Visible then -140 else -20, 0, 36)
 	incomeLabel.Text = if snapshot then `+{Paper.Money(snapshot.cashPerTick)} / sec` else ""
 	local powered = snapshot ~= nil and snapshot.hasPoweredComputer
 	local isBuilding = snapshot ~= nil and snapshot.buildingId ~= nil

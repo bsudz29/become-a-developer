@@ -233,7 +233,7 @@ local function invokeAction(label: string, invokeFn: () -> Types.ActionResult): 
 	if not ok then
 		setFeedback(`{label} failed. Try again.`, true)
 	elseif result.ok then
-		setFeedback(if label == "Update" then "On it!" elseif label == "Skin" then "New look!" else "It's live!", false)
+		setFeedback(if label == "Update" then "On it!" elseif label == "Skin" then "New look!" elseif label == "Sprint" then "Nice work, that's faster!" else "It's live!", false)
 	else
 		setFeedback(result.error or `{label} failed.`, true)
 	end
@@ -283,6 +283,11 @@ local function buildScreens()
 		setTheme = function(theme: string)
 			invokeAction("Skin", function()
 				return Remotes.Get().SetTheme:InvokeServer(theme) :: Types.ActionResult
+			end)
+		end,
+		finishSprint = function(sprintId: number, answer: { string }): boolean
+			return invokeAction("Sprint", function()
+				return Remotes.Get().FinishSprint:InvokeServer(sprintId, answer) :: Types.ActionResult
 			end)
 		end,
 		play = function()

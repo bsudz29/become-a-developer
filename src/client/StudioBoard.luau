@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
+local DevSprintWindow = require(script.Parent.DevSprintWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local ThemePicker = require(script.Parent.ThemePicker)
@@ -21,6 +22,7 @@ export type Handlers = {
 	setTheme: (theme: string) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
+	finishSprint: (sprintId: number, answer: { string }) -> boolean, -- true if it sped up the update
 }
 
 export type State = {
@@ -65,6 +67,7 @@ type Layout = {
 	list: Box,
 	close: Box,
 	heading: Box,
+	sprint: Box,
 	message: Box,
 	cards: { Box },
 	publish: Box,
@@ -83,6 +86,7 @@ local WIDE: Layout = {
 	list = { 1042, 160, 300, 170 },
 	close = { 1298, 36, 50, 50 },
 	heading = { 34, 362, 660, 44 },
+	sprint = { 540, 360, 148, 48 },
 	message = { 714, 364, 626, 40 },
 	cards = { { 34, 422, 412, 212 }, { 479, 422, 412, 212 }, { 924, 422, 412, 212 } },
 	publish = { 445, 170, 480, 300 },
@@ -102,6 +106,7 @@ local COMPACT: Layout = {
 	list = { 0, 0, 0, 0 },
 	close = { 720, 14, 46, 46 },
 	heading = { 14, 220, 516, 32 },
+	sprint = { 416, 216, 112, 40 },
 	message = { 548, 104, 220, 106 },
 	cards = { { 14, 262, 242, 102 }, { 269, 262, 242, 102 }, { 524, 262, 242, 102 } },
 	publish = { 170, 40, 440, 290 },
@@ -134,6 +139,8 @@ local listLabel: TextLabel
 local closeButton: TextButton
 local heading: Paper.Sheet
 local headingLabel: TextLabel
+local sprintButton: TextButton
+local sprintWindow: DevSprintWindow.Window
 local messageLabel: TextLabel
 local cards: { Card } = {}
 local publish: Paper.Sheet
@@ -169,6 +176,7 @@ local function applyLayout()
 	place(list.holder, layout.list)
 	place(closeButton, layout.close)
 	place(heading.holder, layout.heading)
+	place(sprintButton, layout.sprint)
 	place(messageLabel, layout.message)
 	place(publish.holder, layout.publish)
 
@@ -189,6 +197,7 @@ local function applyLayout()
 	cashLabel.TextSize = if compact then 27 else 38
 	goalLabel.TextSize = if compact then 16 else 21
 	headingLabel.TextSize = if compact then 18 else 24
+	sprintButton.TextSize = if compact then 17 else 21
 	messageLabel.TextSize = if compact then 18 else 21
 	messageLabel.TextWrapped = true
 
@@ -472,6 +481,12 @@ function StudioBoard.Build(handlers: Handlers): Photo
 	headingLabel.Position = UDim2.fromOffset(16, 0)
 	headingLabel.RichText = true
 	headingLabel.Size = UDim2.new(1, -24, 1, 0)
+	sprintButton = Paper.Button(canvas, "SprintButton", "Dev Sprint", 21, Paper.BLUE)
+	sprintButton.Rotation = 1.5
+	sprintButton.ZIndex = 4
+	sprintButton.Activated:Connect(function()
+		sprintWindow.open()
+	end)
 	messageLabel = Paper.Label(canvas, "", Paper.HAND, 21, Paper.INK)
 	messageLabel.Name = "Message"
 	messageLabel.BackgroundColor3 = Paper.CARD
@@ -494,6 +509,20 @@ function StudioBoard.Build(handlers: Handlers): Photo
 		dims = false,
 	})
 
+	sprintWindow = DevSprintWindow.Build(canvas, {
+		panel = Paper.CARD,
+		tile = Color3.fromRGB(236, 230, 210),
+		ink = Paper.INK,
+		muted = Paper.MUTED,
+		edge = Paper.CARDBOARD,
+		good = Paper.GREEN_TAG,
+		bad = Paper.RED,
+		close = Paper.RED_TAG,
+		font = Paper.MARKER,
+		bodyFont = Paper.HAND,
+		dims = false,
+	}, handlers.finishSprint)
+
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout)
 	applyLayout()
 
@@ -506,6 +535,7 @@ function StudioBoard.SetOpen(open: boolean)
 	if not open and titleInput then
 		titleInput:ReleaseFocus()
 		picker.close()
+		sprintWindow.close()
 	end
 	if gui then
 		gui.Enabled = open
@@ -561,6 +591,8 @@ function StudioBoard.Render(state: State)
 	publish.holder.Visible = not isPublished
 	place(trend.holder, if isPublished then layout.trend else layout.publishTrend)
 	trendPanel.render(snapshot)
+	sprintWindow.render(snapshot)
+	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 
 	messageLabel.Text = state.message
 	messageLabel.TextColor3 = if state.messageIsError then Paper.RED else Paper.GREEN

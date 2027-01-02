@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DevSprints = require(ReplicatedStorage.Shared.DevSprints)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local ObbyCourse = require(ReplicatedStorage.Shared.ObbyCourse)
 local Placements = require(ReplicatedStorage.Shared.Placements)
@@ -39,6 +40,7 @@ type PlayerHostingState = {
 	updateEndsAt: number?, -- os.clock() time; the update is already paid for
 	buildingId: string?,
 	buildingSpotId: string?,
+	sprint: DevSprints.Sprint?, -- for the update being built, until it's done
 	playtestStartedAt: number?,
 	playtestPicks: GameTypes.Picks, -- the updates in the course being run
 	hypeEndsAt: number,
@@ -50,6 +52,7 @@ local hostingByUserId: { [number]: PlayerHostingState } = {}
 local actionInFlight: { [number]: boolean } = {}
 local rng = Random.new()
 local initialized = false
+local nextSprintId = 0
 
 local function newState(): PlayerHostingState
 	return {
@@ -167,6 +170,7 @@ local function buildSnapshot(player: Player, state: PlayerHostingState): Types.H
 		pcTiers = pc.tiers,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		buildingId = state.buildingId,
+		sprint = state.sprint,
 		hypeSecondsLeft = if isHyped(state) then state.hypeEndsAt - os.clock() else nil,
 	}
 end
@@ -314,6 +318,7 @@ local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: n
 	state.updateEndsAt = nil
 	state.buildingId = nil
 	state.buildingSpotId = nil
+	state.sprint = nil
 	state.version += 1
 	-- Updates draw a small burst of new players immediately
 	local burst = math.min(Config.MAX_QUEUED_PLAYERS - state.queuedPlayers, 2)
@@ -327,6 +332,13 @@ local function finishUpdate(player: Player, state: PlayerHostingState, endsAt: n
 	else
 		broadcast(player)
 	end
+end
+
+-- Replaces any countdown already running, because finishUpdate ignores timers that don't match the latest end time.
+local function startCountdown(player: Player, state: PlayerHostingState, seconds: number)
+	local endsAt = os.clock() + seconds
+	state.updateEndsAt = endsAt
+	task.delay(seconds, finishUpdate, player, state, endsAt)
 end
 
 -- `spotId` is for updates with a choice of spots; see Placements.
@@ -358,9 +370,26 @@ local function handleReleaseUpdate(player: Player, featureId: any, spotId: any):
 
 		state.buildingId = featureId
 		state.buildingSpotId = chosenSpotId
-		local endsAt = os.clock() + pc.updateSeconds
-		state.updateEndsAt = endsAt
-		task.delay(pc.updateSeconds, finishUpdate, player, state, endsAt)
+		nextSprintId += 1
+		state.sprint = DevSprints.New(nextSprintId, featureId, rng)
+		startCountdown(player, state, pc.updateSeconds)
+		broadcast(player)
+		return { ok = true }
+	end)
+end
+
+-- A finished Dev Sprint takes time off the update being built, once.
+local function handleFinishSprint(player: Player, sprintId: any, answer: any): Types.ActionResult
+	return runComputerAction(player, function(state: PlayerHostingState): Types.ActionResult
+		local sprint, endsAt, buildingId = state.sprint, state.updateEndsAt, state.buildingId
+		if not sprint or not endsAt or not buildingId or sprint.id ~= sprintId then
+			return { ok = false, error = "That sprint is already over." }
+		end
+		if not DevSprints.IsCorrect(sprint, buildingId, answer) then
+			return { ok = false, error = "That's not the right order." }
+		end
+		state.sprint = nil
+		startCountdown(player, state, math.max(0, endsAt - os.clock()) * (1 - Config.SPRINT_TIME_CUT))
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -555,6 +584,7 @@ function HostingService.Init()
 	local remotes = Remotes.Get()
 	remotes.PublishGame.OnServerInvoke = handlePublishGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
+	remotes.FinishSprint.OnServerInvoke = handleFinishSprint
 	remotes.SetTheme.OnServerInvoke = handleSetTheme
 	remotes.StartPlaytest.OnServerEvent:Connect(handleStartPlaytest)
 	remotes.FinishPlaytest.OnServerInvoke = handleFinishPlaytest

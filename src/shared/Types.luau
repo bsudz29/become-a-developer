@@ -1,5 +1,7 @@
 --!strict
 
+local DevSprints = require(script.Parent.DevSprints)
+
 export type PortType = "Power" | "Ethernet"
 
 export type DeviceType = "Computer" | "Battery" | "Potato" | "Server" | "Switch" | "Outlet"
@@ -70,6 +72,7 @@ export type HostingSnapshot = {
 	pcTiers: PcTiers, -- how good the game looks, moves, and how busy it is; see PcEffects
 	updateSecondsLeft: number?, -- set while an update is being built
 	buildingId: string?, -- the update being built
+	sprint: DevSprints.Sprint?, -- the Dev Sprint for it, until it's done
 	hypeSecondsLeft: number?, -- set while Launch Hype is on
 }
 
