@@ -214,14 +214,14 @@ All numbers are placeholders.
 
 ## Ten Buildings
 
-**Plan, approved by the user.** Costs, goals, and names are placeholders. Stage 1 is built: the shack, garage, office, and loft, with goals and moves that reset nothing.
+**Plan, approved by the user.** Costs for buildings 5 to 10 are placeholders, and need raising to match the balancing pass. Stage 1 is built: the shack, garage, office, and loft, with goals and moves that reset nothing.
 
 | # | Building | What's new there | Cost |
 | --- | --- | --- | --- |
 | 1 | Shack | Obby, one game | Free |
 | 2 | Garage | Second game | $10,000 |
-| 3 | Office | Simulator, team, third game | $40,000 |
-| 4 | Loft | Tycoon, fourth game | $150,000 |
+| 3 | Office | Simulator, team, third game | $75,000 |
+| 4 | Loft | Tycoon, fourth game | $400,000 |
 | 5 | Warehouse | Server racks | $500,000 |
 | 6 | Glass office | Horror, bigger team | $1.5 million |
 | 7 | Production studio | Motion capture stage, fifth game | $5 million |
@@ -235,9 +235,31 @@ All numbers are placeholders.
 - **Saving:** Save version 9. Older saves move from rebirth levels to buildings when they load, so office owners stay in the office. Servers still running older code can't load it, so restart all servers when publishing.
 - **Garage template:** `GaragePlot` has the `OfficePlot` contract and prewires, two `CoverDisplay` frames, and its own `DeliverySpot`. The building itself is the `Garage` model, which can be restyled freely.
 - **Campus:** Skyscraper (floors light up as they're bought), server hall, power and cooling plant, game studios, motion capture stage, esports arena, visitor center, and a park. It goes in a new district outside town with eight large lots. Far-away campuses show as simple versions.
-- **Skyscraper look:** Inspired by 270 Park Avenue in New York: fanned columns at the street, a tall glass lobby, bronze and glass tiers that step in, and a lit crown. Our own design, with the player's studio name and no real company's name or logo.
+- **Skyscraper look:** Based on the user's five photos of 270 Park Avenue in New York. Keep the shapes, but use the player's studio name, and no real company's name, logo, or flag.
+  - **Base:** The tower sits on dark bronze columns that fan out from a few points at street level, with rounded inner corners. Between them are big triangles: dark dimpled metal at the top, sloped glass below.
+  - **Entrance:** A tall glass lobby with warm light, under a thin, curved, pale bronze canopy. Wide curved steps lead up from a pale stone plaza with bronze bollards, railings, and three flagpoles.
+  - **Broad sides:** Tall vertical strips of bronze and dark blue glass, all the way up.
+  - **Narrow sides:** Large bronze diamond braces over dark glass.
+  - **Top:** Five tiers step in as they rise. The top two glow warm gold at night.
+  - **Night:** Floors light up warm as they're bought, and thin lines of light run up the fins.
 - **Stages:** 1. Goals, moving without resets, and the garage. 2. The campus district and the skyscraper's outside. 3. Buildings 5 to 9. 4. Campus buildings and skyscraper floors. Balance after stage 1 and again at the end.
 - **Playing a game is its own place (built):** `JoinScreen.luau` covers the trip each way and hides every studio window until the player is back. The town unloads while they're away, but studios don't, because `PlotService` marks them `Persistent`. Don't use `ReplicationFocus` for this: it stops the server seeing where the player is, which breaks Launch Hype.
+
+## Balancing
+
+**First pass, done after stage 1.** Tested with a simulation that uses the real tables, not with real players. Estimated time in each building:
+
+| Player | Shack | Garage | Office | Loft, every game finished |
+| --- | --- | --- | --- | --- |
+| Quick | 10 min | 13 min | 14 min | 11 min |
+| Average | 16 min | 14 min | 22 min | 24 min |
+| Relaxed | 25 min | 13 min | 31 min | 51 min |
+
+- **Before:** An average player spent 3 minutes in the garage, then 51 in the office buying 17 identical servers.
+- **Demand:** GPUs bring +2, +5, and +9 players to each game, down from +4, +12, and +26. They multiplied with every game, so they made all other upgrades pointless.
+- **Servers:** A hand-built server holds 16 players, up from 8, and costs $1,000 with its case. An average player reaches the loft with about 8 servers, down from 22.
+- **Updates:** Simulator updates cost 8 times an Obby update, and Tycoon updates 25 times.
+- **Where the numbers are:** `Config.UPDATE_COSTS`, `GameTypes`, `PartsCatalog`, `Catalog`, `Team`, and `Buildings`.
 
 ## PC Building and Models
 

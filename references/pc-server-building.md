@@ -48,6 +48,8 @@
 
 ## 3. Parts and placeholder prices
 
+**Out of date:** These are the original numbers. Current ones are in `PartsCatalog.luau`; see [Balancing](how-it-works.md#balancing).
+
 Prices only need to be affordable enough to test with. They will change in the balancing pass (section 6).
 
 ### Servers
@@ -121,6 +123,8 @@ The first PC keeps its motherboard and accepts every part in this table. The pot
 ---
 
 ## 6. Balancing: deferred
+
+**First pass done:** see [Balancing](how-it-works.md#balancing).
 
 **Decision:** Keep the rebirth at **10,000** coins and keep the current update costs. Balance everything in one pass, alongside the tutorial, after most features are done.
 

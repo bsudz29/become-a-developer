@@ -6,6 +6,7 @@ Implemented features waiting on playtests, edge-case checks, or tuning before mo
 
 ## Systems & Mechanics
 
+- [ ] **Balancing pass:** New prices, goals, and building costs for the first four buildings. Simulated only, so time a real player from an empty save: about 16 minutes in the shack, 14 in the garage, and 22 in the office. [Numbers](references/how-it-works.md#balancing)
 - [ ] **Ten buildings, stage 1:** A checklist shows each building's goals and what moving costs. Nothing resets on a move, and a garage sits between the shack and the office. Checked in Studio: shack to garage to office, old saves, boxed servers keeping their parts, goals saving, small screens, and a visitor during a move. Still to check by hand: whether the goals feel fair, rejoining a live server, and a real phone. [Notes](references/how-it-works.md#ten-buildings)
 - [ ] **Starter wiring onboarding:** The shack's checklist is the guide: plug in, publish, upgrade the PC, then add updates, with a hint for the next step. Watch a new player try it. Next step if they get stuck: highlight the cables and sockets
 - [ ] **First-upgrade onboarding:** The checklist points new players to RAM first, because updates stop at v1.1 without it
