@@ -17,6 +17,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Live NPC Diorama](#live-npc-diorama)
 - [Neighbor Play Kiosks](#neighbor-play-kiosks)
 - [Hire Dev Roles](#hire-dev-roles)
+- [Wall Covers and Plaques](#wall-covers-and-plaques)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -43,6 +44,8 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 | Part shelves | `HardwareStore.Shelves` | Each product's `ShelfSpot` is tagged `PartsShelf` with a `PartId` or `KitId`. The client adds the prompt. |
 | Placement bounds | `StarterPlot.PlacementBounds` (`BasePart`, optional) | 21 × 13.2 stud clear floor area, centered at local `X = 0`, `Z = -1.6`. The rear workbench and doorway spawn sit outside it. |
 | Team desks | Tag: `TeamDesk` on a `Model`; Attribute: `RoleId`; parts `Seat` and `Screen` | In `OfficePlot`. See [Hire Dev Roles](#hire-dev-roles). |
+| Cover frames | Tag: `CoverDisplay` on a part; Attribute: `Slot` (1 to 3) | In both studio templates, with the Front toward the room. See [Wall Covers and Plaques](#wall-covers-and-plaques). |
+| Visit plaques | Tag: `VisitPlaque` on a `Model`; Attribute: `Visits`; part `Plate` | In both studio templates. |
 | Optional spots | Tags: `DeliverySpot`, `KioskSpot` on a part in a studio template | Move the delivery boxes or the Play Now sign. Without them, each uses its offset in `Config`. |
 
 ---
@@ -136,7 +139,7 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **What's saved:** `src/shared/Covers.luau` holds the cover's type, badges, and camera rules. A cover keeps the version, updates, layout, extras, skin, and GPU tier from when it was taken, so it can be drawn again after the game changes. Badge IDs are saved, so never rename one.
 - **Server:** `SaveCover(gameId, framing, badge)` takes only the camera angle and badge from the player and records the rest from the live game. Replacing the game clears the cover.
 - **Drawing:** `CoverPicture.Build(parent)` returns a picture with `show(gameType, cover)`. Keep it 16:9 so the whole shot fits. `CoverWindow` is the editor on both PCs.
-- **Still to build:** the cover on a sign or wall frame in the studio, visible to visitors. Suggested setup, not agreed yet: one flat 16:9 part in each studio template tagged `CoverDisplay`, with its Front face toward the room. The code would find the tagged part in each plot and show that owner's cover on it. Other players don't receive anyone else's cover yet, so that needs adding too.
+- **On the wall:** see [Wall Covers and Plaques](#wall-covers-and-plaques).
 
 ## Multi-Game Portfolio
 
@@ -187,6 +190,14 @@ Office only. Prices and bonuses are placeholders.
 - **People:** The server puts `Team` and `TeamTask` on the plot. Each client builds the people within 90 studs, so neighbors see them too. `TeamPeople.luau` has their looks, and `TeamScreens.luau` has what's on their monitors.
 - **Floor space:** `PlacementBounds` is now 21 x 19.5 studs. Anything saved outside it comes back to the owner's hands as a box when they next join.
 - **Saving:** Save version 6. Servers still running older code can't load it, so restart all servers when publishing this.
+
+## Wall Covers and Plaques
+
+- **Visits:** Each player in a game adds one visit every `Config.VISIT_SECONDS` (10, a placeholder). A real neighbor adds one the first time they play a game in that server. With 4 players, 100 visits take about 4 minutes and 1K about 40. With 40 players, 100K take about 7 hours and 1M about 3 days.
+- **Two counts:** Each game has its own visits, which end when it's replaced. The studio's total never goes down, and the plaques use that one, so they survive replaced games and rebirth.
+- **Frames:** The `Slot` on a `CoverDisplay` part is the game's place in My games. An empty slot leaves the frame dark. `WallCovers.luau` draws within 60 studs, using what the Play Now sign already fetched, so titles are filtered. Keep the part wide enough for a 16:9 picture with a caption below.
+- **Plaques:** `PlaqueService` colors the `Plate` once it's earned. The template's own look is the unearned one. The milestones are in `src/shared/Visits.luau` and must match the `Visits` attributes.
+- **Saving:** Save version 7. Servers still running older code can't load it, so restart all servers when publishing this.
 
 ## PC Building and Models
 

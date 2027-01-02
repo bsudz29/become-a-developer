@@ -18,7 +18,6 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Coder To-Do
 
-- [ ] **Show covers in the studio:** Once the display setup is agreed, draw each owner's saved cover on their sign or frame for everyone to see. The PC side is done. [Notes](references/how-it-works.md#cover-snaps)
 - [ ] **Dedicated source onboarding:** Teach players to connect `wall_power_1:pwr_1` to `server_1:pwr_in` now that the server starts unplugged. The player can then connect Ethernet directly or use the powered wall router.
 - [ ] **Placement ghost faces:** Keep the starter server's front marker on local `-Z` and move its Power/Ethernet preview dots to local `+Z`. Keep the switch dots on `-Z` and the power strip sockets on `+Y`.
 
@@ -26,7 +25,7 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 - [ ] **Look at the four team desks:** They are new in `OfficePlot`, along the left wall as you walk in, and `PlacementBounds` is narrower to make room. Restyle them freely, but keep each `TeamDesk` tag, its `RoleId`, and the parts named `Seat` and `Screen`. [Notes](references/how-it-works.md#hire-dev-roles)
 - [ ] **Look at the Play Now signs:** They work now, as a wooden sign outside the fence by each path. To move one, tag a part `KioskSpot` in the studio template. If you want to model a nicer sign, agree on the board size with the Coder first. [Notes](references/how-it-works.md#neighbor-play-kiosks)
-- [ ] **Cover Snap displays:** Agree on the display setup, then add a sign or frame to each studio template where the cover is readable from the room. Coder's suggestion: one flat part tagged `CoverDisplay`, 16:9 (such as 6.4 x 3.6 studs), with its Front face toward the room.
+- [ ] **Look at the wall frames and plaques:** New in `StarterPlot` and `OfficePlot`, in a model named `WallDisplays` on the back wall. Move or restyle them freely, but keep the tags and attributes. [Notes](references/how-it-works.md#wall-covers-and-plaques)
 - [ ] **Try the new cable routing:** It is pushed now. In a fresh playtest, drag cables around the desk and place equipment on top of them. Details are in `testing.md`.
 - [ ] **Try the PC upgrades:** Fit each GPU, CPU, and RAM, then look at the PC preview and play your game. Note any scenery or glow to change; it is all in `src/client/GameGraphics.luau`.
 - [ ] **Try the 12 skins:** Pick each one on the PC and play it. Compare with the [palette sheet](references/theme-palettes.md) and note anything to change; every color and sky is in `src/shared/Themes.luau`.

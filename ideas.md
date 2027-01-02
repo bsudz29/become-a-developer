@@ -46,7 +46,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Cosmetic studio themes:** Unlockable/purchasable interior styles (*Retro 90s, Cozy Loft, Cyberpunk, Minimalist White, Basement LAN Party*).
 - [ ] **Walk-in furniture & decor store:** Build the interior of the closed town store with four signed sections: **Chairs**, **Tables**, **Decor**, and **Lighting**. Let players click or tap each section's display to open a menu filtered to that category. Stock chairs and stools, desks and tables, shelves and decorations, and lamps and LED strips. Let players buy items from the menu and place them in their studio using Layout Edit Mode. Pair the catalog with studio themes and the Studio Decor Pack pass.
 - [ ] **Living town buzz:** As your game climbs the charts, town billboards and NPCs near the hardware store occasionally mention your studio/game title (*"Bro have you played [Game]?"*).
-- [ ] **Framed game covers & milestone trophies:** Hang framed cover snaps of shipped games alongside visit plaques (`100`, `1K`, `100K`, `1M`) and **Game of the Day** trophies on the studio walls so your creations anchor the room visually.
+- [ ] **Game of the Day trophies:** Award a trophy for the studio wall, next to the visit plaques. Needs a decision first on how a game wins it.
 
 ## Backlog / Ideas
 

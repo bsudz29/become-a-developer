@@ -12,7 +12,6 @@ Active queue of committed tasks ready to build next. Move finished items to `tes
 
 ## UI & UX
 
-- [ ] **Cover on a studio sign or wall frame:** Show each owner's saved cover on a sign or frame in their shack and office, for visitors too. The PC side is built. Waiting on the Builder and Coder agreeing on the [display setup](references/how-it-works.md#cover-snaps).
 
 ## Systems & Mechanics
 
