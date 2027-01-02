@@ -72,6 +72,17 @@ local Config = {
 	TREND_SECONDS = 86400, -- a new skin each day at midnight UTC
 	TREND_BONUS_PERCENT = 20,
 
+	-- Hired developers, office only (placeholder numbers; prices are in Team)
+	TEAM_DESK_TAG = "TeamDesk", -- on each desk's Model in the office template
+	ATTR_ROLE_ID = "RoleId", -- whose desk it is
+	ATTR_TEAM = "Team", -- on the plot's Model: who is hired, separated by commas
+	ATTR_TEAM_TASK = "TeamTask", -- on the plot's Model: the update being built
+	OFFERS = 3, -- updates to choose from
+	TEAM_OFFERS = 4, -- with the Builder
+	TEAM_UPDATE_TIME_CUT = 0.25, -- with the Scripter
+	TEAM_TREND_BONUS_PERCENT = 35, -- with the Artist
+	TEAM_DEMAND = 3, -- extra players for each game, with the Sound Designer
+
 	-- Launch Hype: the reward for finishing your own obby
 	HYPE_SECONDS = 300, -- finishing again restarts this; it never stacks
 	HYPE_DEMAND_MULTIPLIER = 1.3,

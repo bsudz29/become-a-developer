@@ -14,6 +14,7 @@ local PlotService = require(script.Parent.PlotService)
 local ProfileStore = require(script.Parent.ProfileStore)
 local SaveData = require(script.Parent.SaveData)
 local StoreService = require(script.Parent.StoreService)
+local TeamService = require(script.Parent.TeamService)
 local WiringService = require(script.Parent.WiringService)
 
 type Session = {
@@ -47,6 +48,7 @@ local function capture(player: Player): SaveData.Profile?
 	profile.cash = EconomyService.GetCash(player)
 	profile.rebirthLevel = if player:GetAttribute(Config.ATTR_REBIRTH_LEVEL) == 1 then 1 else 0
 	profile.portfolio = HostingService.GetSavePortfolio(player)
+	profile.team = table.clone(TeamService.Get(player))
 	profile.items = items
 	profile.layout = layout
 	profile.cables = WiringService.GetSaveCables(player)
@@ -57,6 +59,7 @@ local function teardown(player: Player)
 	KioskService.StopPlayer(player)
 	OrderService.StopPlayer(player)
 	HostingService.StopPlayer(player)
+	TeamService.StopPlayer(player)
 	BuildService.StopPlayer(player)
 	StoreService.StopPlayer(player)
 	WiringService.StopPlayer(player)
@@ -134,6 +137,7 @@ local function restore(player: Player, profile: SaveData.Profile): boolean
 	WiringService.StartPlot(plot, profile.cables)
 	BuildService.StartPlayer(player)
 	KioskService.StartPlayer(player)
+	TeamService.StartPlayer(player, profile.team)
 	HostingService.StartPlayer(player, profile.portfolio)
 	OrderService.StartPlayer(player)
 	return true

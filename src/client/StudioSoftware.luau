@@ -10,6 +10,7 @@ local BuildRules = require(ReplicatedStorage.Shared.BuildRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
+local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CoverWindow = require(script.Parent.CoverWindow)
@@ -21,6 +22,7 @@ local OrdersWindow = require(script.Parent.OrdersWindow)
 local Paper = require(script.Parent.Paper)
 local StagePictures = require(script.Parent.StagePictures)
 local StudioBoard = require(script.Parent.StudioBoard)
+local TeamWindow = require(script.Parent.TeamWindow)
 local ThemePicker = require(script.Parent.ThemePicker)
 local TrendPanel = require(script.Parent.TrendPanel)
 
@@ -124,6 +126,8 @@ local publishButton: TextButton
 local cancelButton: TextButton
 local ordersButton: TextButton -- under the properties
 local ordersWindow: OrdersWindow.Window
+local teamButton: TextButton -- beside it
+local teamWindow: TeamWindow.Window
 local gamesButton: TextButton
 local gamesWindow: MyGamesWindow.Window
 local skinButton: TextButton
@@ -143,6 +147,7 @@ local replaceId: number? = nil -- the live game it goes over, if any
 local replaceConfirmed = false
 local latestState: StudioBoard.State? = nil
 local isCompact = false
+local shownOffers = Config.OFFERS
 local activePanel: PanelName = "Toolbox"
 local shownPicks = "?"
 local logCount = 0
@@ -293,21 +298,24 @@ local function applyLayout()
 	sprintButton.Parent = if isCompact then toolbox else ribbon
 	sprintButton.Size = if isCompact then UDim2.fromOffset(112, 34) else UDim2.fromOffset(112, 44)
 
-	-- Shorter rows on small screens, so all three updates and the note fit without scrolling.
-	local rowHeight = if isCompact then math.clamp(math.floor((bodyHeight - 26 - 42) / 3), 56, 92) else 92
+	-- Shorter rows on small screens, so every update and the note fit without scrolling.
+	local rowSpace = (toolbox.Size.Y.Offset - 26 - 42) / shownOffers
+	local rowHeight = math.clamp(math.floor(rowSpace), 42, 92)
+	local isTight = rowHeight < 54
 	for index, item in items do
 		item.frame.Position = UDim2.fromOffset(0, 26 + (index - 1) * rowHeight)
 		item.frame.Size = UDim2.new(1, 0, 0, rowHeight)
 		item.picture.Size = UDim2.fromOffset(110, rowHeight - 18)
 		item.name.Position = UDim2.fromOffset(128, if isCompact then 3 else 8)
+		item.summary.Visible = not isTight
 		item.summary.Position = UDim2.fromOffset(128, if isCompact then 20 else 27)
 		item.summary.Size = UDim2.new(1, if isCompact then -220 else -136, 0, if isCompact then 16 else 30)
 		item.bonus.Position = UDim2.new(0, 128, 1, if isCompact then -21 else -32)
 		item.bonus.Size = UDim2.new(1, -210, 0, if isCompact then 18 else 24)
 	end
-	toolboxNote.Position = UDim2.fromOffset(10, 26 + 3 * rowHeight + 5)
-	sprintButton.Position = if isCompact then UDim2.new(1, -233, 0, 26 + 3 * rowHeight + 4) else UDim2.new(0, 136, 0.5, -22)
-	launchButton.Position = if isCompact then UDim2.new(1, -113, 0, 26 + 3 * rowHeight + 4) else UDim2.new(1, -620, 0.5, -22)
+	toolboxNote.Position = UDim2.fromOffset(10, 26 + shownOffers * rowHeight + 5)
+	sprintButton.Position = if isCompact then UDim2.new(1, -233, 0, 26 + shownOffers * rowHeight + 4) else UDim2.new(0, 136, 0.5, -22)
+	launchButton.Position = if isCompact then UDim2.new(1, -113, 0, 26 + shownOffers * rowHeight + 4) else UDim2.new(1, -620, 0.5, -22)
 	for name, button in tabButtons do
 		local isActive = name == activePanel
 		button.BackgroundColor3 = if isActive then SELECTED else HEADER
@@ -666,7 +674,7 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 
 	toolbox, toolboxHeader = makePanel("Toolbox", "Toolbox")
 	table.clear(items)
-	for index = 1, 3 do
+	for index = 1, Config.TEAM_OFFERS do
 		table.insert(items, buildItem(index, handlers.pick))
 	end
 	toolboxNote = Paper.Label(toolbox, "", PLAIN, 14, MUTED)
@@ -727,10 +735,19 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 	buildProperties()
 	ordersButton = makeButton(properties, "OrdersButton", "Order hardware", 15, BLUE, Color3.new(1, 1, 1))
 	ordersButton.Position = UDim2.fromOffset(8, 26 + 26 * #PROPERTIES + 24)
-	ordersButton.Size = UDim2.new(1, -16, 0, 36)
+	ordersButton.Size = UDim2.new(1, -106, 0, 36)
 	ordersButton.Activated:Connect(function()
 		if ordersButton.Active then
 			ordersWindow.open()
+		end
+	end)
+	teamButton = makeButton(properties, "TeamButton", "Team", 15, BLUE, Color3.new(1, 1, 1))
+	teamButton.AnchorPoint = Vector2.new(1, 0)
+	teamButton.Position = UDim2.new(1, -8, 0, 26 + 26 * #PROPERTIES + 24)
+	teamButton.Size = UDim2.fromOffset(82, 36)
+	teamButton.Activated:Connect(function()
+		if teamButton.Active then
+			teamWindow.open()
 		end
 	end)
 	output = makePanel("Output", "Output")
@@ -788,6 +805,21 @@ function StudioSoftware.Build(handlers: StudioBoard.Handlers): StudioBoard.Photo
 		font = BOLD,
 		bodyFont = PLAIN,
 	}, handlers.order)
+	teamWindow = TeamWindow.Build(root, {
+		panel = PANEL,
+		tile = HEADER,
+		ink = INK,
+		muted = MUTED,
+		edge = EDGE,
+		plain = Color3.fromRGB(88, 96, 108),
+		go = GREEN,
+		good = GREEN,
+		bad = RED,
+		off = Color3.fromRGB(128, 134, 142),
+		close = RED,
+		font = BOLD,
+		bodyFont = PLAIN,
+	}, handlers.hire)
 	extrasWindow = ExtrasWindow.Build(root, {
 		panel = PANEL,
 		tile = HEADER,
@@ -863,6 +895,7 @@ function StudioSoftware.SetOpen(open: boolean)
 		coverWindow.close()
 		gamesWindow.close()
 		ordersWindow.close()
+		teamWindow.close()
 		setMakingGame(false)
 	end
 	if gui then
@@ -997,6 +1030,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	coverWindow.render(snapshot, state.busy)
 	gamesWindow.render(snapshot, state.busy)
 	ordersWindow.render(snapshot, state.busy)
+	teamWindow.render(snapshot, state.busy, state.message, state.messageIsError)
 	sprintButton.Visible = snapshot ~= nil and snapshot.sprint ~= nil
 	taskLabel.Position = UDim2.fromOffset(if sprintButton.Visible then 262 else 142, 0)
 	toolboxNote.Size = UDim2.new(1, if not isCompact then -20 elseif sprintButton.Visible then -252 else -132, 0, 36)
@@ -1009,6 +1043,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	setEnabled(launchButton, isPublished and powered and not state.busy, ORANGE, Color3.new(1, 1, 1))
 	launchButton.Text = if snapshot and isPublished then LaunchWindow.GetButtonText(snapshot) else "Launch"
 	setEnabled(ordersButton, powered, BLUE, Color3.new(1, 1, 1))
+	setEnabled(teamButton, snapshot ~= nil, BLUE, Color3.new(1, 1, 1))
 	setEnabled(gamesButton, isPublished and powered, HEADER, INK)
 
 	local replaced: Types.GameSummary? = nil
@@ -1025,7 +1060,7 @@ function StudioSoftware.Render(state: StudioBoard.State)
 		else nil
 	newGameStatus.Text = if state.message ~= "" then state.message
 		elseif not powered then "The PC has no power. Plug it in first."
-		else warning or `{TrendPanel.GetLine()}.\nPlayers show up once a server is running.`
+		else warning or `{TrendPanel.GetLine(Team.GetTrendPercent(if snapshot then snapshot.team else {}))}.\nPlayers show up once a server is running.`
 	newGameStatus.TextColor3 = if state.message ~= "" and not state.messageIsError then GREEN
 		elseif powered and not state.messageIsError and not warning then MUTED
 		else RED
@@ -1068,7 +1103,12 @@ function StudioSoftware.Render(state: StudioBoard.State)
 	taskLabel.TextColor3 = if state.messageIsError and state.message ~= "" then RED else INK
 
 	local canPick = not building and not block and not needsRam and canAfford and powered and not state.busy
-	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks)
+	local offerCount = Team.GetOfferCount(snapshot.team)
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks, offerCount)
+	if offerCount ~= shownOffers then
+		shownOffers = offerCount
+		applyLayout()
+	end
 	for index, item in items do
 		local feature = offers[index]
 		item.frame.Visible = feature ~= nil

@@ -5,8 +5,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
+local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -29,9 +29,9 @@ export type Panel = {
 local TrendPanel = {}
 
 -- One line about what's hot, for places without room for the panel.
-function TrendPanel.GetLine(): string
+function TrendPanel.GetLine(percent: number): string
 	local hot, secondsLeft = Trending.Get()
-	return `What's hot: {Themes.Get(hot).name}, +{Config.TREND_BONUS_PERCENT}% cash ({Paper.Countdown(secondsLeft)} left)`
+	return `What's hot: {Themes.Get(hot).name}, +{percent}% cash ({Paper.Countdown(secondsLeft)} left)`
 end
 
 -- Fills `parent`, starting `top` pixels down.
@@ -75,6 +75,7 @@ function TrendPanel.Build(parent: GuiObject, top: number, style: Style): Panel
 		render = function(snapshot: Types.HostingSnapshot?)
 			local hot, secondsLeft = Trending.Get()
 			local gameType = if snapshot then snapshot.gameType else GameTypes.DEFAULT
+			local percent = Team.GetTrendPercent(if snapshot then snapshot.team else {})
 			local isPublished = snapshot ~= nil and snapshot.hasPublishedGame
 			local isEarning = isPublished and snapshot ~= nil and snapshot.theme == hot
 			local key = `{hot}/{gameType}`
@@ -83,13 +84,13 @@ function TrendPanel.Build(parent: GuiObject, top: number, style: Style): Panel
 				StagePictures.ShowSkin(picture, gameType, hot)
 			end
 			nameLabel.Text = Themes.Get(hot).name
-			bonusLabel.Text = `+{Config.TREND_BONUS_PERCENT}% cash`
+			bonusLabel.Text = `+{percent}% cash`
 			statusLabel.Text = if isEarning then "Your game is earning it!"
 				elseif isPublished then "Switch your game's skin to earn it."
 				else "Publish with this skin to earn it."
 			statusLabel.TextColor3 = if isEarning then style.good else style.ink
 			timeLabel.Text = `next in {Paper.Countdown(secondsLeft)}`
-			line.Text = if isEarning then `Hot skin on: +{Config.TREND_BONUS_PERCENT}% cash, {Paper.Countdown(secondsLeft)} left` else TrendPanel.GetLine()
+			line.Text = if isEarning then `Hot skin on: +{percent}% cash, {Paper.Countdown(secondsLeft)} left` else TrendPanel.GetLine(percent)
 			line.TextColor3 = if isEarning then style.good else style.ink
 		end,
 	}

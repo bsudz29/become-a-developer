@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Covers = require(ReplicatedStorage.Shared.Covers)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
+local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 local CoverWindow = require(script.Parent.CoverWindow)
@@ -32,6 +33,7 @@ export type Handlers = {
 	startLaunch: (kind: Launches.Kind) -> (),
 	play: () -> (),
 	pick: (featureId: string) -> (),
+	hire: (roleId: string) -> (), -- from the office PC
 	order: (cart: { [string]: number }) -> Types.ActionResult, -- hardware, from the office PC
 	finishSprint: (sprintId: number, answer: { string }) -> boolean, -- true if it sped up the update
 }
@@ -661,7 +663,7 @@ local function escape(text: string): string
 end
 
 local function renderCards(snapshot: Types.HostingSnapshot, canPick: boolean)
-	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks)
+	local offers = GameTypes.GetOffers(snapshot.gameType, snapshot.builtPicks, Team.GetOfferCount(snapshot.team))
 	for index, card in cards do
 		local feature = offers[index]
 		card.paper.holder.Visible = feature ~= nil

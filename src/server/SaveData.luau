@@ -8,6 +8,7 @@ local GameToggles = require(ReplicatedStorage.Shared.GameToggles)
 local GameTypes = require(ReplicatedStorage.Shared.GameTypes)
 local Launches = require(ReplicatedStorage.Shared.Launches)
 local Placements = require(ReplicatedStorage.Shared.Placements)
+local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -52,13 +53,14 @@ export type Profile = {
 	cash: number,
 	rebirthLevel: number,
 	portfolio: Portfolio,
+	team: Team.Roster,
 	items: { Item },
 	layout: { [string]: Placement },
 	cables: { Cable }?,
 }
 
 local SaveData = {}
-local VERSION = 5 -- 3 added the portfolio; 4 added deliveries; 5 added likes
+local VERSION = 6 -- 3 added the portfolio; 4 added deliveries; 5 added likes; 6 added the team
 local OLDEST_READABLE_VERSION = 1
 
 function SaveData.New(): Profile
@@ -67,6 +69,7 @@ function SaveData.New(): Profile
 		cash = Config.STARTING_CASH,
 		rebirthLevel = 0,
 		portfolio = { games = {}, selectedId = 0, nextId = 1 },
+		team = {},
 		items = {},
 		layout = {},
 		-- A new plot uses the artist's prewires. A saved empty list means none of the removable cables are connected.
@@ -249,6 +252,7 @@ function SaveData.Read(raw: any): Profile?
 	profile.cash = raw.cash
 	profile.rebirthLevel = raw.rebirthLevel
 	profile.portfolio = portfolio
+	profile.team = Team.Read(raw.team)
 
 	local seenItems: { [string]: boolean } = {}
 	for _, item in raw.items do

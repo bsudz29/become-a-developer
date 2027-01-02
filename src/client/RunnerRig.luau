@@ -75,6 +75,21 @@ function RunnerRig.Pose(rig: Rig, feet: CFrame, legSwing: number, celebrate: boo
 	rig.rightArm.CFrame = armPivotR * offset(0, -0.8, 0)
 end
 
+-- `seat` is the top of a chair. The runner faces its +X. Arm angles are 0 hanging down and 90 degrees straight ahead.
+function RunnerRig.PoseSeated(rig: Rig, seat: CFrame, lean: number, nod: number, leftArm: number, rightArm: number)
+	local scale = rig.scale
+	local function offset(x: number, y: number, z: number): CFrame
+		return CFrame.new(x * scale, y * scale, z * scale)
+	end
+	local body = seat * CFrame.Angles(0, 0, lean)
+	rig.torso.CFrame = body * offset(0, 1.1, 0)
+	rig.head.CFrame = body * offset(0, 2.1, 0) * CFrame.Angles(0, 0, nod) * offset(0, 0.6, 0)
+	rig.leftArm.CFrame = body * offset(0, 1.95, -1.42) * CFrame.Angles(0, 0, leftArm) * offset(0, -0.8, 0)
+	rig.rightArm.CFrame = body * offset(0, 1.95, 1.42) * CFrame.Angles(0, 0, rightArm) * offset(0, -0.8, 0)
+	rig.leftLeg.CFrame = seat * offset(0.75, 0.45, -0.5) * CFrame.Angles(0, 0, math.pi / 2)
+	rig.rightLeg.CFrame = seat * offset(0.75, 0.45, 0.5) * CFrame.Angles(0, 0, math.pi / 2)
+end
+
 function RunnerRig.SetTransparency(rig: Rig, transparency: number)
 	if rig.head.Transparency ~= transparency then
 		for _, part in { rig.head, rig.torso, rig.leftArm, rig.rightArm, rig.leftLeg, rig.rightLeg } do

@@ -20,10 +20,10 @@ function Trending.Get(): (string, number)
 	return Themes.List[index].id, (period + 1) * Config.TREND_SECONDS - now
 end
 
--- Adds the bonus when `theme` is hot. Rounds the bonus up, so even one player's cash shows it.
-function Trending.Apply(cash: number, theme: string): number
+-- Adds `percent` when `theme` is hot; see Team.GetTrendPercent. Rounds the bonus up, so even one player's cash shows it.
+function Trending.Apply(cash: number, theme: string, percent: number): number
 	local hot = Trending.Get()
-	return if theme == hot then cash + math.ceil(cash * Config.TREND_BONUS_PERCENT / 100) else cash
+	return if theme == hot then cash + math.ceil(cash * percent / 100) else cash
 end
 
 return Trending

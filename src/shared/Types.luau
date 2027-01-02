@@ -110,6 +110,7 @@ export type HostingSnapshot = {
 	cashPerTick: number,
 	maxVersion: number, -- highest version the PC's RAM can build
 	pcTiers: PcTiers, -- how good the game looks, moves, and how busy it is; see PcEffects
+	team: { string }, -- who the player has hired; see Team
 	updateSecondsLeft: number?, -- set while an update is being built
 	buildingId: string?, -- the update being built
 	sprint: DevSprints.Sprint?, -- the Dev Sprint for it, until it's done

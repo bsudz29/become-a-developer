@@ -29,7 +29,6 @@ export type GameType = {
 -- The feature IDs a player has chosen, oldest first. The game's version is always #picks + 1.
 export type Picks = { string }
 
-local OFFER_COUNT = 3
 local DEFAULT_TYPE = "obby"
 
 local GAME_TYPES: { GameType } = {
@@ -276,11 +275,12 @@ function GameTypes.HasFeature(picks: Picks, id: string): boolean
 	return table.find(picks, id) ~= nil
 end
 
-function GameTypes.GetOffers(typeId: string, picks: Picks): { Feature }
+-- `count` is how many updates to choose from; see Team.GetOfferCount.
+function GameTypes.GetOffers(typeId: string, picks: Picks, count: number): { Feature }
 	local gameType = GameTypes.Get(typeId)
 	local offers: { Feature } = {}
 	for _, feature in gameType.features do
-		if #offers < OFFER_COUNT and not GameTypes.HasFeature(picks, feature.id)
+		if #offers < count and not GameTypes.HasFeature(picks, feature.id)
 			and (not feature.requires or GameTypes.HasFeature(picks, feature.requires))
 		then
 			table.insert(offers, feature)
@@ -289,8 +289,8 @@ function GameTypes.GetOffers(typeId: string, picks: Picks): { Feature }
 	return if #offers > 0 then offers else gameType.extras
 end
 
-function GameTypes.IsOffered(typeId: string, picks: Picks, id: string): boolean
-	for _, feature in GameTypes.GetOffers(typeId, picks) do
+function GameTypes.IsOffered(typeId: string, picks: Picks, count: number, id: string): boolean
+	for _, feature in GameTypes.GetOffers(typeId, picks, count) do
 		if feature.id == id then
 			return true
 		end

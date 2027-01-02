@@ -15,6 +15,7 @@ local Placements = require(ReplicatedStorage.Shared.Placements)
 local Portfolio = require(ReplicatedStorage.Shared.Portfolio)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local ShownGame = require(ReplicatedStorage.Shared.ShownGame)
+local Team = require(ReplicatedStorage.Shared.Team)
 local Themes = require(ReplicatedStorage.Shared.Themes)
 local Trending = require(ReplicatedStorage.Shared.Trending)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -22,6 +23,7 @@ local BuildService = require(script.Parent.BuildService)
 local EconomyService = require(script.Parent.EconomyService)
 local PlotService = require(script.Parent.PlotService)
 local SaveData = require(script.Parent.SaveData)
+local TeamService = require(script.Parent.TeamService)
 local WiringService = require(script.Parent.WiringService)
 
 -- One published game.
@@ -180,8 +182,8 @@ local function isEventOn(state: GameState): boolean
 end
 
 -- What one game earns each tick, for both the PC's numbers and the cash paid out.
-local function getPayout(state: GameState): number
-	return Trending.Apply(state.activePlayers * getCashPerPlayer(state), state.theme)
+local function getPayout(player: Player, state: GameState): number
+	return Trending.Apply(state.activePlayers * getCashPerPlayer(state), state.theme, Team.GetTrendPercent(TeamService.Get(player)))
 end
 
 local function hasPoweredComputer(snapshot: Types.PlotSnapshot?): boolean
@@ -267,7 +269,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		studioQueued += each.queuedPlayers
 		studioCashPerTick += each.lastCashPerTick
 	end
-	local pc = BuildService.GetPcStats(player)
+	local pc, team = BuildService.GetPcStats(player), TeamService.Get(player)
 	local builtPicks, builtLayout = Launches.Combine(state.picks, state.layout, state.held, state.heldLayout)
 	local now, today = os.clock(), os.time()
 	return {
@@ -301,7 +303,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		eventReadyIn = if today < state.eventReadyAt then state.eventReadyAt - today else nil,
 		upgradeLevel = state.upgradeLevel,
 		updateCost = getUpdateCost(state),
-		updateSeconds = BuildRules.GetUpdateSeconds(getBuiltVersion(state), pc.updateSpeed),
+		updateSeconds = BuildRules.GetUpdateSeconds(getBuiltVersion(state), pc.updateSpeed * Team.GetUpdateSpeed(team)),
 		activePlayers = state.activePlayers,
 		queuedPlayers = if studio.selected then state.queuedPlayers else 0,
 		totalCapacity = studio.totalCapacity,
@@ -311,6 +313,7 @@ local function buildSnapshot(player: Player, studio: Studio): Types.HostingSnaps
 		cashPerTick = state.lastCashPerTick,
 		maxVersion = pc.maxVersion,
 		pcTiers = pc.tiers,
+		team = team,
 		updateSecondsLeft = if state.updateEndsAt then math.max(0, state.updateEndsAt - os.clock()) else nil,
 		buildingId = state.buildingId,
 		sprint = state.sprint,
@@ -331,6 +334,13 @@ local function broadcast(player: Player)
 		local state = studio.selected
 		plot.model:SetAttribute(Config.ATTR_SHOWN_GAME, if state then ShownGame.Write(state) else nil)
 		plot.model:SetAttribute(Config.ATTR_SHOWN_PLAYERS, if state then state.activePlayers else nil)
+		-- For the hired developers at their desks. They work on any of the studio's games, this one first.
+		local task = if state then state.buildingId else nil
+		for _, each in studio.games do
+			task = task or each.buildingId
+		end
+		plot.model:SetAttribute(Config.ATTR_TEAM, table.concat(snapshot.team, ","))
+		plot.model:SetAttribute(Config.ATTR_TEAM_TASK, task)
 	end
 	Remotes.Get().HostingStateUpdated:FireClient(player, snapshot)
 	for _, callback in changedCallbacks do
@@ -339,7 +349,7 @@ local function broadcast(player: Player)
 end
 
 -- Gives each game its part of the studio's player slots. Everyone without a slot waits in that game's line.
-local function shareServers(studio: Studio)
+local function shareServers(player: Player, studio: Studio)
 	local wanted: { number } = {}
 	for _, state in studio.games do
 		table.insert(wanted, state.activePlayers + state.queuedPlayers)
@@ -348,7 +358,7 @@ local function shareServers(studio: Studio)
 	for index, state in studio.games do
 		state.activePlayers = shares[index]
 		state.queuedPlayers = math.min(Config.MAX_QUEUED_PLAYERS, wanted[index] - shares[index])
-		state.lastCashPerTick = getPayout(state)
+		state.lastCashPerTick = getPayout(player, state)
 	end
 end
 
@@ -364,7 +374,7 @@ local function rebalance(player: Player)
 		studio.onlineServers = plotSnapshot.onlineServers
 		studio.hasPoweredComputer = hasPoweredComputer(plotSnapshot)
 	end
-	shareServers(studio)
+	shareServers(player, studio)
 	broadcast(player)
 end
 
@@ -540,7 +550,7 @@ local function handleReleaseUpdate(player: Player, gameId: any, featureId: any, 
 		end
 		local picks, layout = Launches.Combine(state.picks, state.layout, state.held, state.heldLayout)
 		local nextVersion = getBuiltVersion(state) + 1
-		if typeof(featureId) ~= "string" or not GameTypes.IsOffered(state.gameType, picks, featureId) then
+		if typeof(featureId) ~= "string" or not GameTypes.IsOffered(state.gameType, picks, Team.GetOfferCount(TeamService.Get(player)), featureId) then
 			return { ok = false, error = "Choose one of the updates on offer." }
 		end
 		local spotAllowed, chosenSpotId = Placements.Choose(picks, layout, featureId, spotId)
@@ -561,10 +571,24 @@ local function handleReleaseUpdate(player: Player, gameId: any, featureId: any, 
 		state.buildingSpotId = chosenSpotId
 		nextSprintId += 1
 		state.sprint = DevSprints.New(nextSprintId, featureId, rng)
-		startCountdown(player, state, BuildRules.GetUpdateSeconds(nextVersion - 1, pc.updateSpeed))
+		startCountdown(player, state, BuildRules.GetUpdateSeconds(nextVersion - 1, pc.updateSpeed * Team.GetUpdateSpeed(TeamService.Get(player))))
 		broadcast(player)
 		return { ok = true }
 	end)
+end
+
+local function handleHire(player: Player, roleId: any): Types.ActionResult
+	local problem = HostingService.CheckComputer(player)
+	if problem then
+		return { ok = false, error = problem }
+	end
+	local result = TeamService.Hire(player, roleId)
+	local studio = studioByUserId[player.UserId]
+	if result.ok and studio then
+		shareServers(player, studio) -- the Artist changes what the games earn
+		broadcast(player)
+	end
+	return result
 end
 
 -- A finished Dev Sprint takes time off the update being built, once.
@@ -591,7 +615,7 @@ local function handleSetTheme(player: Player, gameId: any, theme: any): Types.Ac
 			return { ok = false, error = "That skin doesn't exist." }
 		end
 		state.theme = theme
-		state.lastCashPerTick = getPayout(state)
+		state.lastCashPerTick = getPayout(player, state)
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -604,7 +628,7 @@ local function handleSetToggle(player: Player, gameId: any, id: any, isOn: any):
 			return { ok = false, error = "Your game doesn't have that extra." }
 		end
 		state.toggles[id] = if isOn then true else nil
-		state.lastCashPerTick = getPayout(state)
+		state.lastCashPerTick = getPayout(player, state)
 		broadcast(player)
 		return { ok = true }
 	end)
@@ -778,7 +802,7 @@ local function handleFinishPlaytest(player: Player): Types.PlaytestResult
 end
 
 -- Moves the number of players who want one game toward its demand. They still need slots; see shareServers.
-local function stepDemand(state: GameState, pcDemand: number, now: number)
+local function stepDemand(state: GameState, studioDemand: number, now: number)
 	local updateBonus = GameTypes.GetBonuses(state.picks)
 	local toggleBonus = GameToggles.GetBonuses(state.picks, state.toggles)
 	local viralChance = math.min(0.25, Config.VIRAL_CHANCE_PER_TICK + math.max(0, state.version - 1) * 0.015)
@@ -795,7 +819,7 @@ local function stepDemand(state: GameState, pcDemand: number, now: number)
 
 	local isRush = now < state.rushEndsAt
 	local baseDemand = rng:NextInteger(Config.BASE_DEMAND_MIN, Config.BASE_DEMAND_MAX)
-		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + pcDemand
+		+ GameTypes.Get(state.gameType).demand + updateBonus + toggleBonus + studioDemand
 	local targetDemand = math.round(
 		math.max(1, baseDemand)
 			* (if state.isViral then Config.VIRAL_DEMAND_MULTIPLIER else 1)
@@ -822,11 +846,11 @@ local function stepPlayer(player: Player, now: number)
 	if not studio or #studio.games == 0 then
 		return
 	end
-	local pcDemand = BuildService.GetPcStats(player).demand
+	local studioDemand = BuildService.GetPcStats(player).demand + Team.GetDemand(TeamService.Get(player))
 	for _, state in studio.games do
-		stepDemand(state, pcDemand, now)
+		stepDemand(state, studioDemand, now)
 	end
-	shareServers(studio)
+	shareServers(player, studio)
 	local payout = 0
 	for _, state in studio.games do
 		payout += state.lastCashPerTick
@@ -1016,6 +1040,7 @@ function HostingService.Init()
 	remotes.SelectGame.OnServerInvoke = handleSelectGame
 	remotes.ReleaseUpdate.OnServerInvoke = handleReleaseUpdate
 	remotes.FinishSprint.OnServerInvoke = handleFinishSprint
+	remotes.HireDev.OnServerInvoke = handleHire
 	remotes.SetToggle.OnServerInvoke = handleSetToggle
 	remotes.SaveCover.OnServerInvoke = handleSaveCover
 	remotes.SetHolding.OnServerInvoke = handleSetHolding

@@ -77,6 +77,7 @@ local SUCCESS_TEXT: { [string]: string } = {
 	Hold = "Got it!",
 	Cover = "Cover saved!",
 	Launch = "Counting down!",
+	Hire = "Welcome to the team!",
 }
 
 local SIDE_FACES: { Enum.NormalId } = {
@@ -335,6 +336,11 @@ local function buildScreens()
 		startLaunch = function(kind: Launches.Kind)
 			invokeAction("Launch", function()
 				return Remotes.Get().StartLaunch:InvokeServer(getGameId(), kind) :: Types.ActionResult
+			end)
+		end,
+		hire = function(roleId: string)
+			invokeAction("Hire", function()
+				return Remotes.Get().HireDev:InvokeServer(roleId) :: Types.ActionResult
 			end)
 		end,
 		order = function(cart: { [string]: number }): Types.ActionResult
