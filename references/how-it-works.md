@@ -199,6 +199,15 @@ Office only. Prices and bonuses are placeholders.
 - **Plaques:** `PlaqueService` colors the `Plate` once it's earned. The template's own look is the unearned one. The milestones are in `src/shared/Visits.luau` and must match the `Visits` attributes.
 - **Saving:** Save version 7. Servers still running older code can't load it, so restart all servers when publishing this.
 
+## Second Rebirth and Tycoon
+
+**Plan, approved by the user.** The numbers are placeholders.
+
+- **Price and building:** $100,000 at the office moves the player into a bigger studio. It is a new template, `StudioPlot`, so the shack and office don't change.
+- **Resets:** The same things as the first rebirth, except that the hired team comes along. The studio's visits and plaques already carry over.
+- **Reward:** A fourth game slot and Tycoon games.
+- **Tycoon:** Buy buttons, droppers make bricks, a conveyor carries them to a collector, and the cash buys the next button. It gets the same parts as the other game types: updates, spots, extras, skins, covers, an event, a crowd, a PC preview, a playable version, and a miniature.
+
 ## PC Building and Models
 
 **Read first:** [`pc-server-building.md`](pc-server-building.md) (design, code risks, build order). Cards are in `planned.md`.

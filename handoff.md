@@ -12,9 +12,9 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 | Role | Who | Task |
 | --- | --- | --- |
-| Coder | – | – |
-| Builder | Brian, while Dom is away | – |
-| Connected to Rojo (one person at a time) | – | – |
+| Coder | Brian | Second rebirth, then Tycoon games. [Plan](references/how-it-works.md#second-rebirth-and-tycoon) |
+| Builder | Brian, while Dom is away | The bigger studio, `StudioPlot` |
+| Connected to Rojo (one person at a time) | Brian | – |
 
 ## Coder To-Do
 
@@ -32,7 +32,6 @@ Keep this page to one screen. Details go in [`references/how-it-works.md`](refer
 
 ## Questions to Decide
 
-- **Second rebirth:** What are its price, building, and reward? Tycoon games need it first.
 - **Leaderboard and donation boards:** Waiting for reference pictures. Don't build any before then.
 - **Furniture store:** Keep or remove the "some assembly required" and arrow stickers?
 
