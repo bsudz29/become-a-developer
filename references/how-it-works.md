@@ -13,6 +13,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Launch Events plan](#launch-events-plan)
 - [Custom Cover Snaps plan](#custom-cover-snaps-plan)
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
+- [Office PC Ordering plan](#office-pc-ordering-plan)
 - [PC building and models](#pc-building-and-models)
 - [Older Studio notes](#older-studio-notes)
 
@@ -137,6 +138,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - Keep each title's version, updates, layout, skin, loop toggles, launch events, and cover attached to its own ID. Migrate the existing single `gameProgress` into the first slot and restore the last selected title on rejoin. Bind playtests and in-progress actions to their game ID so switching titles cannot move an update or reward to another game.
 - Keep published games running when the owner browses the portfolio. Track each title's demand, active NPCs, queue, and earnings against the studio's shared powered server capacity. The combined active count must stay within available slots.
 - Playtest publishing and switching between an Obby and Simulator, an update finishing while a different title is selected, a full portfolio, and rejoining both an older single-game save and a new portfolio save.
+
+## Office PC Ordering Plan
+
+- Unlock a **Hardware Orders** app on the studio PC at the office tier. List available servers, chassis, parts, kits, switches, and outlets using the existing catalogs and prices. Let owners set quantities and check out a mixed cart with one displayed total.
+- Validate office access, catalog IDs, quantities, ownership limits, and cash on the server before accepting the entire order. Keep the existing in-store purchase flow available. A rejected cart leaves cash and inventory as they were.
+- Deliver completed orders to the owner's studio. Use an office pickup crate as the first delivery method. Put small parts into the existing parts inventory and let players collect bulky devices one at a time through the existing carry and placement flow. Save paid inventory, including unclaimed equipment, across rejoins. Use an owner-only pickup point away from entrances and placement space.
+- Verify bulk and mixed orders, insufficient cash, invalid quantities, repeated checkout requests, and rejoining before collecting a delivery. In a two-player test, confirm that one office cannot claim the other's hardware.
 
 ## PC Building and Models
 
