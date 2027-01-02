@@ -38,7 +38,6 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 - [ ] **Visit neighbors & rate / tip:** Walk into other players' garages, inspect their setup/wiring, playtest their game, and leave a rating or tip.
 - [ ] **Co-Dev / friend helper mode:** Let a friend temporarily work in your studio (carry hardware, reset breakers, playtest) for a shared bonus.
 - [ ] **Friend avatars as NPC players:** Fetch the plot owner's Roblox friends (via `Players:GetFriendsAsync`, with fallback avatars) to populate the simulated players/preview runners in their games.
-- [ ] **Simple monetization & loop toggles for your game:** Let players toggle lightweight in-game features (*Skip Stage sign*, *2x Coin Zone*, *Starter Pet*, *Free Daily Chest*) that visibly appear in the playable world and trade off between cash per player and player appeal/hype.
 - [ ] **Playable neighbor kiosks ("Play Now" sign):** Place a small arcade/preview sign outside each plot so other real players in the server can launch and play your customized Obby or Simulator and leave a quick thumbs-up or tip.
 - [ ] **PC hardware ordering / delivery (office tier):** Once in the office, allow ordering hardware directly from the PC (with delivery) so players aren't forced to keep jogging to the hardware store when they want to focus on building and launching games.
 
@@ -54,6 +53,7 @@ Uncommitted concepts, future systems, and backlog items. Move an item to `planne
 
 ## Backlog / Ideas
 
+- [ ] **Free Daily Chest extra:** One more switch for the PC's **Extras** window: a chest in the player's game that opens once a day. It was part of the in-game toggles idea but not in the plan that got built.
 - [ ] **Studio rebirth progression:** Define which equipment and unlocks carry over at rebirth, introducing each property's new infrastructure through a placement and wiring task.
 - [ ] **IT technicians:** Let players hire IT technicians at higher rebirths to handle repeated equipment installations and maintenance.
 - [ ] **Hire game dev roles:** In the office and beyond, hire a **Builder**, **Scripter**, **Artist**, and **Sound Designer** who sit at desks, visibly work, speed up updates, pitch update ideas, and unlock extra themes or features.

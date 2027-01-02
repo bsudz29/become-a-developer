@@ -9,7 +9,7 @@ Technical notes for whoever is building, moved out of [`handoff.md`](../handoff.
 - [Dev PC upgrade effects](#dev-pc-upgrade-effects)
 - [Placement choice](#placement-choice)
 - [Dev Sprint](#dev-sprint)
-- [In-Game Loop Toggles plan](#in-game-loop-toggles-plan)
+- [In-Game Extras](#in-game-extras)
 - [Launch Events plan](#launch-events-plan)
 - [Custom Cover Snaps plan](#custom-cover-snaps-plan)
 - [Multi-Game Portfolio plan](#multi-game-portfolio-plan)
@@ -107,13 +107,13 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 - **Timers:** `startCountdown` in `HostingService` replaces the running countdown. `finishUpdate` ignores any timer that doesn't match the latest end time, so an update goes live only once.
 - **Window:** `DevSprintWindow` is shared by both PCs, each with its own colors and fonts. It closes itself if the update goes live first.
 
-## In-Game Loop Toggles Plan
+## In-Game Extras
 
-- Add switches to both dev PC layouts so owners can enable or disable the features available for their published game type. Save the switches per published game, default them off for existing saves, and use the same settings in the animated preview and playable world.
-- **Skip Stage (Obby):** Place a Skip Stage prompt in the course. Send the player to the next safe platform using the published layout. A skip advances one stage and cannot trigger the finish or grant Launch Hype by itself. Suggested starting limit is one skip per run.
-- **2x Coin Zone (Simulator):** Mark a coin-collecting area in the world and double the value of coins collected there. Keep the simulator's existing sell flow and show the multiplier inside the zone.
-- **Starter Pet (Simulator):** Start the run with a basic pet and show it following the player. Reuse the existing pet system so a starter pet and the same unlocked pet count once, and stronger unlocked pets still work.
-- Verify that switches are independent, their effects reset appropriately on Restart, and settings survive a rejoin or clear when the owner replaces the published game. Keep any hosting cash and appeal tradeoffs tunable separately from in-run coin values and pet effects.
+- **List:** `src/shared/GameToggles.luau` holds each extra's name, game type, and hosting trade (players against cash per player). IDs are saved, so never rename one. Those numbers never affect a run.
+- **Worlds:** `GameToggles.AddTo(picks, toggles)` adds the extras that are on to the updates, and the preview, placement view, and playable world are built from that list. Send the server only the real update count, as `PlaytestController` does.
+- **Skip Stage:** Signs stand at the back of every stage except the last. `ObbyCourse.STAGE_SPOTS` are the landing spots; keep them clear of every hazard spot. A run gets one skip, and a skipped run doesn't set a best time.
+- **Starter Pet:** Uses the Pet Pup model and rules. Once a game has the Pet Pup update, the extra stops counting and its switch says "Has it".
+- **Server:** `SetToggle(id, isOn)` checks the extra belongs to the game type. Extras are saved with the game and cleared when it's replaced.
 
 ## Launch Events Plan
 
@@ -191,7 +191,7 @@ The 12 skins change only how a game looks, never sizes or positions. The one tha
 **Step 4 — Dev PC upgrades (done, needs a person to playtest):**
 - An open tower beside the desk (`Computer.UpgradeTower` in `StarterPlot` and `OfficePlot`) holds three slots: `pc_ram`, `pc_cpu`, `pc_gpu`. The prompt is `F`, the same screen as servers.
 - An empty slot means the original part is still there, so the PC always works. A new part swaps in with one click, and only if it is a better tier. The old one goes to the player's spare parts.
-- RAM sets the highest version that can be built (`PC_STARTING_MAX_VERSION` = 2 with the original RAM). CPU shortens the update time (`UPDATE_SECONDS` = 10). GPU adds demand.
+- RAM sets the highest version that can be built (`PC_STARTING_MAX_VERSION` = 2 with the original RAM). CPU shortens the update time (`UPDATE_SECONDS`, 10 to 60 seconds by version). GPU adds demand.
 - CPU and GPU only work while the PC is cabled to a wall outlet. The potato can't run them.
 - Updates are charged at the start and finish later in `HostingService.finishUpdate`. If the player leaves partway, the update saves as finished.
 - `BuildRules.EvaluatePc` holds the rules. `BuildService.GetPcStats(player)` gives the live result.
